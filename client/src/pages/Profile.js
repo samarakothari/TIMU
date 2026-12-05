@@ -137,7 +137,7 @@ export default function Profile() {
             )}
           </div>
         </div>
-        <h1 className="h-page mt-12 row gap-8 wrap">{p.displayName}{p.isTeam && <span className="badge-team">TIMU Team</span>}{p.isDemo && <span className="badge-demo">Demo</span>}</h1>
+        <h1 className="h-page mt-12 row gap-8 wrap">{p.displayName}{p.isTeam && <span className="badge-team">TIMU Team</span>}</h1>
         <div className="muted small row gap-6 wrap">@{p.username}{p.pronouns && <span>· {p.pronouns}</span>}{p.isPrivate && <span className="row gap-4">· <Icon name="lock" size={13} /> Private</span>}{p.relation.followsYou && <span className="status-pill neutral">Follows you</span>}</div>
         {p.bio && <p className="mt-12" style={{ whiteSpace: 'pre-wrap' }}>{p.bio}</p>}
         <div className="stats mt-16">

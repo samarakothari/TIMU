@@ -117,7 +117,6 @@ function AdviceCard({ q, onChange, onRemove }) {
       <header className="advice-q-head">
         <span className="advice-label">Question</span>
         {topic && <span className="advice-topic">{topic.emoji} {topic.label}</span>}
-        {q.isDemo && <span className="badge-demo">Demo</span>}
         <span className="grow" />
         <Menu trigger={<button className="icon-btn sm" aria-label="More options"><Icon name="more" size={20} /></button>}>
           <MenuItem icon="link" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/p/${q.id}`); toast('Link copied'); }}>Copy link</MenuItem>

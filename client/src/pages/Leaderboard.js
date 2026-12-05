@@ -49,7 +49,6 @@ export default function Leaderboard() {
                 );
               }} />
           )}
-        {items?.some((p) => p.isDemo) && <p className="tiny muted mt-12" style={{ textAlign: 'center' }}>Posts marked “Demo” are fictional examples with sample reactions, added so the board isn’t empty while TIMU grows.</p>}
       </div>
     </main>
   );
