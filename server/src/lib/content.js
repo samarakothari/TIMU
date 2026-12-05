@@ -25,7 +25,7 @@ export const POST_TYPE_KEYS = Object.keys(POST_TYPES);
 export const CATEGORIES = [
   { slug: 'relationships', name: 'Relationships', emoji: '💘', color: '#f43f5e', description: 'Crushes, dating dilemmas, mixed signals and advice.', filters: ['crush', 'dating', 'breakup', 'mixed-signals', 'situationship'] },
   { slug: 'drama', name: 'Drama', emoji: '🍿', color: '#ec4899', description: 'Your own messy storytimes and plot twists. No real names, no call-outs, no screenshots.', filters: ['storytime', 'plot-twist', 'group-chat', 'family-drama', 'ex-drama'] },
-  { slug: 'memes', name: 'Memes', emoji: '😂', color: '#eab308', description: 'Relatable humour, funny moments and memes.', filters: ['relatable', 'school-memes', 'wholesome', 'chaos', 'pets'] },
+  { slug: 'memes', name: 'Memes & Humour', emoji: '😂', color: '#eab308', description: 'Relatable humour, funny moments and memes.', filters: ['relatable', 'school-memes', 'wholesome', 'chaos', 'pets'] },
   { slug: 'hot-takes', name: 'Hot Takes', emoji: '🔥', color: '#f97316', description: 'Opinions, debates and community discussions.', filters: ['unpopular-opinion', 'debate', 'pop-culture', 'school-rules', 'food'] },
   { slug: 'friendship', name: 'Friendship', emoji: '🤝', color: '#f59e0b', description: 'Friendship issues, group dynamics and social experiences.', filters: ['group-chat', 'drama', 'best-friend', 'new-friends', 'falling-out'] },
   { slug: 'confessions', name: 'Confessions', emoji: '🤫', color: '#a855f7', description: 'Things you’ve never said out loud. Best posted anonymously.', filters: ['secret', 'guilty-pleasure', 'embarrassing', 'today-i-messed-up', 'unsent'] },

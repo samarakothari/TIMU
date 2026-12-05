@@ -14,11 +14,12 @@ import { timeAgo, fullDate, compact, timeLeft } from '../lib/format';
 export function PostMeta({ post }) {
   return (
     <span className="meta">
-      {post.community ? (
-        <Link to={`/communities/${post.community.slug}`} onClick={(e) => e.stopPropagation()} className="space-tag" style={{ '--c': post.community.color || '#8b5cf6' }}>{post.community.emoji} {post.community.name}</Link>
-      ) : post.category ? (
-        <Link to={`/c/${post.category.slug}`} onClick={(e) => e.stopPropagation()} className="space-tag" style={{ '--c': post.category.color || '#d946ef' }}>{post.category.emoji} {post.category.name}</Link>
-      ) : null}
+      {post.category && (
+        <Link to={`/c/${post.category.slug}`} onClick={(e) => e.stopPropagation()} className="space-tag" style={{ '--c': post.category.color || '#d946ef' }} title={`Category: ${post.category.name}`}>{post.category.emoji} {post.category.name}</Link>
+      )}
+      {post.community && (
+        <Link to={`/communities/${post.community.slug}`} onClick={(e) => e.stopPropagation()} className="space-tag" style={{ '--c': post.community.color || '#8b5cf6' }} title={`Community: ${post.community.name}`}>{post.community.emoji} {post.community.name}</Link>
+      )}
       {(post.community || post.category) && <span>·</span>}
       <time dateTime={post.createdAt} title={fullDate(post.createdAt)}>{timeAgo(post.createdAt)}</time>
       {post.editedAt && <span title={`Edited ${fullDate(post.editedAt)}`}>· edited</span>}
@@ -157,7 +158,7 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
   const type = TYPE_MAP[post.type];
 
   return (
-    <article className={`card post-card ${full ? '' : 'flush-mobile'}`} onClick={open} style={{ cursor: full ? 'default' : 'pointer', '--cat': post.community?.color || post.category?.color || '#d946ef' }} aria-label={post.title || 'Post'}>
+    <article className={`card post-card ${full ? '' : 'flush-mobile'}`} onClick={open} style={{ cursor: full ? 'default' : 'pointer', '--cat': post.category?.color || post.community?.color || '#d946ef' }} aria-label={post.title || 'Post'}>
       {post.pinned && <div className="pinned-label"><Icon name="pin" size={14} /> Pinned by moderators</div>}
       <header className="post-head">
         {post.author?.anon ? <Avatar user={post.author} size={40} /> : <Link to={`/u/${post.author?.username}`} onClick={(e) => e.stopPropagation()}><Avatar user={post.author} size={40} /></Link>}

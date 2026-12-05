@@ -19,6 +19,7 @@ export function CategoryPage() {
   const purpose = params.get('purpose') || '';
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
+  const [tagQ, setTagQ] = useState('');
   useEffect(() => { setData(null); api.get(`/categories/${slug}`).then(setData).catch(setErr); }, [slug]);
   const feed = useInfinite((cursor) => api.get(`/feed${qs({ tab, category: slug, tag, purpose, cursor, window: tab === 'trending' ? 'month' : undefined })}`), [slug, tab, tag, purpose]);
   const set = (k, v) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }); };
@@ -32,7 +33,12 @@ export function CategoryPage() {
   if (err) return <main className="main-col"><Empty emoji="🧭" title="Category not found" /></main>;
   if (!data) return <main className="main-col"><PageLoading /></main>;
   const c = data.category;
-  const filters = [...new Set([...(c.filters || []), ...data.topTags.map((t) => t.tag)])].slice(0, 10);
+  const filters = [...new Set([...(tag ? [tag] : []), ...(c.filters || []), ...data.topTags.map((t) => t.tag)])].slice(0, 11);
+  const applyTag = (e) => {
+    e.preventDefault();
+    const t = tagQ.trim().replace(/^#/, '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').slice(0, 30);
+    if (t) { set('tag', t); setTagQ(''); }
+  };
   return (
     <main className="main-col">
       <div className="card card-pad flush-mobile" style={{ '--c': c.color, position: 'relative', overflow: 'hidden' }}>
@@ -53,6 +59,11 @@ export function CategoryPage() {
       <div className="sticky-head pad-x mt-8">
         <Tabs tabs={[{ key: 'trending', label: 'Trending' }, { key: 'latest', label: 'Latest' }, { key: 'foryou', label: 'Top for you' }]} value={tab} onChange={(k) => set('tab', k)} layoutId="cattab" />
         <div className="chips" style={{ padding: '10px 0' }}>
+          <form className="tag-filter" onSubmit={applyTag} role="search">
+            <span className="muted bold">#</span>
+            <input value={tagQ} onChange={(e) => setTagQ(e.target.value)} placeholder={`Filter ${c.name} by hashtag`} aria-label={`Filter ${c.name} by hashtag`} maxLength={30} />
+            <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label="Apply hashtag filter"><Icon name="search" size={15} /></button>
+          </form>
           <button className={`chip sm ${!tag && !purpose ? 'active' : ''}`} onClick={() => { const p = new URLSearchParams(params); p.delete('tag'); p.delete('purpose'); setParams(p, { replace: true }); }}>All</button>
           {filters.map((t) => <button key={t} className={`chip sm ${tag === t ? 'active' : ''}`} onClick={() => set('tag', tag === t ? '' : t)}>#{t}</button>)}
           {PURPOSES.map((p) => <button key={p.key} className={`chip sm ${purpose === p.key ? 'active' : ''}`} onClick={() => set('purpose', purpose === p.key ? '' : p.key)}>{p.emoji} {p.label}</button>)}
@@ -60,7 +71,7 @@ export function CategoryPage() {
       </div>
       <div className="pad-x mt-8">
         {c.sensitive && <div className="notice info mb-12"><Icon name="shield" size={18} /><span>{c.name} is a gentle space. Be kind, don’t judge, and remember support is always available. <Link to="/guidelines" className="bold">Guidelines</Link></span></div>}
-        <Feed feed={feed} empty={<Empty emoji={c.emoji} title="No posts here yet" action={<Link to={`/create?category=${c.slug}`} className="btn btn-primary">Start one</Link>} />} />
+        <Feed feed={feed} empty={<Empty emoji={c.emoji} title={tag ? `No #${tag} posts in ${c.name} yet` : 'No posts here yet'} action={<Link to={`/create?category=${c.slug}`} className="btn btn-primary">Start one</Link>} />} />
       </div>
     </main>
   );

@@ -14,8 +14,8 @@ server/   Node 22 + Express API, Postgres (or embedded PGlite), socket.io real-t
 | Area | Highlights |
 | --- | --- |
 | Feeds | For You (follows, categories, communities, tags and your reactions, blended with freshness), Following, Trending, Latest. Category and purpose filters, new-post pill, list or swipe mode. The feed is endless: when a tab runs out it continues with trending, then latest posts, keeping your filters |
-| Spaces | Relationships, Drama, Memes, Hot Takes, Friendship, Confessions, School Life, Vent Space, Advice Corner, Life Lately. Each has its own feed, filters, trending tags and a follow button |
-| Posting | Text, photo, poll, advice, meme and experience posts. A required purpose (venting, advice, am I wrong, sharing, laugh, discussion), tags, drafts, edit and delete, anonymous mode with a stable pseudonym per post |
+| Spaces | Relationships, Drama, Memes & Humour, Hot Takes, Friendship, Confessions, School Life, Vent Space, Advice Corner, Life Lately. Each has its own feed, filters, trending tags and a follow button |
+| Posting | Text, photo, poll, advice, meme and experience posts. Every post must have one category (picked from a large selector at the top of the composer, changeable when editing; community posts need one too), optional searchable hashtags, a required purpose (venting, advice, am I wrong, sharing, laugh, discussion), tags, drafts, edit and delete, anonymous mode with a stable pseudonym per post |
 | Conversation | Threaded comments up to 5 levels, replies, mentions, comment reactions, edit and delete, sorting, live updates |
 | Reactions | Relatable, Helpful, Funny, Support, Interesting. No public popularity rankings |
 | Communities | 8 official communities plus user-created ones, with rules, members, moderators, bans, a mod queue, a mod log, and a text-only moderated group chat |

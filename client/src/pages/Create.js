@@ -30,6 +30,8 @@ export default function Create() {
   const [uploading, setUploading] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [catErr, setCatErr] = useState(false);
+  const catRef = useRef(null);
   const [support, setSupport] = useState(null);
   const fileRef = useRef(null);
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
@@ -73,13 +75,12 @@ export default function Create() {
   const chooseType = (t) => setF((s) => ({ ...s, type: t, purpose: s.purpose || DEFAULT_PURPOSE[t] || s.purpose }));
   const payload = (draft) => ({
     title: f.title, body: f.body, type: f.type, purpose: f.purpose || 'sharing', tags: f.tags, images: f.images, anon: f.anon,
-    categorySlug: f.communitySlug ? (f.categorySlug || null) : (f.categorySlug || null), communitySlug: f.communitySlug || null,
+    categorySlug: f.categorySlug || null, communitySlug: f.communitySlug || null,
     poll: f.type === 'poll' ? { options: f.pollOptions.map((o) => o.trim()).filter(Boolean), durationHours: Number(f.pollHours) } : null,
     promptId: prompt?.id || null, draft,
   });
 
   const validate = () => {
-    if (!f.categorySlug && !f.communitySlug) return 'Choose where to post: a category or one of your communities.';
     if (!f.purpose) return 'Pick what this post is for — it helps people respond the right way.';
     if (f.type === 'poll' && f.pollOptions.filter((o) => o.trim()).length < 2) return 'Polls need at least two options.';
     if (f.type === 'poll' && !f.title.trim()) return 'Add the poll question as the title.';
@@ -88,14 +89,21 @@ export default function Create() {
     return '';
   };
 
+  const focusCats = () => {
+    catRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    catRef.current?.querySelector('button')?.focus({ preventScroll: true });
+  };
+  const pickCat = (slug) => { set('categorySlug', slug); setCatErr(false); };
+
   const submit = async (draft = false) => {
     setErr('');
+    if (!draft && !f.categorySlug) { setCatErr(true); focusCats(); return; }
     if (!draft) { const v = validate(); if (v) { setErr(v); window.scrollTo({ top: 0, behavior: 'smooth' }); return; } }
     setBusy(true);
     try {
       let r;
       if (editingPublished) {
-        r = await api.patch(`/posts/${existing.id}`, { title: f.title, body: f.body, tags: f.tags, purpose: f.purpose, images: f.images, ...(existing.community ? {} : { categorySlug: f.categorySlug || null }) });
+        r = await api.patch(`/posts/${existing.id}`, { title: f.title, body: f.body, tags: f.tags, purpose: f.purpose, images: f.images, categorySlug: f.categorySlug || null });
       } else if (isDraft) {
         await api.patch(`/posts/${existing.id}`, { title: f.title, body: f.body, tags: f.tags, purpose: f.purpose || 'sharing', images: f.images, categorySlug: f.categorySlug || null });
         r = draft ? { post: existing } : await api.post(`/posts/${existing.id}/publish`);
@@ -108,6 +116,7 @@ export default function Create() {
       if (r.support) { setSupport({ resources: r.support, postId: r.post.id }); return; }
       navigate(`/p/${r.post.id}`, { replace: true });
     } catch (e) {
+      if (e.body?.field === 'categorySlug') { setCatErr(true); focusCats(); return; }
       setErr(e.message);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally { setBusy(false); }
@@ -128,6 +137,24 @@ export default function Create() {
       <div className="stack gap-16 pad-x">
         {err && <div className="form-error" role="alert"><Icon name="alert" size={18} />{err}</div>}
         {prompt && <div className="prompt-card"><div className="eyebrow">Answering today’s prompt</div><h3 style={{ marginBottom: 0 }}>{prompt.text}</h3></div>}
+
+        <section ref={catRef} className={`card card-pad cat-picker ${catErr ? 'invalid' : ''}`} style={selectedCat ? { '--c': selectedCat.color } : undefined} aria-labelledby="cat-label">
+          <div className="row between wrap gap-8">
+            <div id="cat-label" className="label">Choose a category <span className="req">Required</span></div>
+            {selectedCat && <span className="tiny muted">Your post will appear in <Link to={`/c/${selectedCat.slug}`} className="bold" style={{ color: selectedCat.color }}>{selectedCat.emoji} {selectedCat.name}</Link></span>}
+          </div>
+          <div className="cat-grid" role="radiogroup" aria-labelledby="cat-label" aria-invalid={catErr || undefined}>
+            {cats.map((c) => (
+              <button key={c.slug} type="button" role="radio" aria-checked={f.categorySlug === c.slug} className={`cat-opt ${f.categorySlug === c.slug ? 'active' : ''}`} style={{ '--c': c.color }} onClick={() => pickCat(c.slug)} title={c.description}>
+                <span className="em">{c.emoji}</span><b>{c.name}</b>
+                {f.categorySlug === c.slug && <span className="tick"><Icon name="check" size={13} stroke={3} /></span>}
+              </button>
+            ))}
+          </div>
+          {catErr && <div className="field-error" role="alert"><Icon name="alert" size={16} /> Pick a category so people can find your post. You can change it later.</div>}
+          {selectedCat && <p className="tiny muted" style={{ margin: 0 }}>{selectedCat.description}</p>}
+          {selectedCat?.sensitive && <div className="notice info"><Icon name="info" size={18} />Vent Space is a gentle place. Posts about heavy topics get a content warning automatically, and crisis resources are always one tap away.</div>}
+        </section>
 
         {!existing && (
           <section>
@@ -210,26 +237,8 @@ export default function Create() {
         </section>
 
         <section className="card card-pad stack gap-12">
-          <div className="label">Where should it go?</div>
-          {existing?.community ? <div className="chip active" style={{ width: 'max-content' }}>{existing.community.emoji} {existing.community.name}</div> : (
-            <>
-              <div className="chips" style={{ flexWrap: 'wrap' }}>
-                {cats.map((c) => <button key={c.slug} className={`chip ${f.categorySlug === c.slug ? 'active' : ''}`} onClick={() => setF((s) => ({ ...s, categorySlug: s.categorySlug === c.slug ? '' : c.slug }))}>{c.emoji} {c.name}</button>)}
-              </div>
-              {comms.length > 0 && !existing && (
-                <>
-                  <div className="tiny muted">…or post in one of your communities</div>
-                  <div className="chips" style={{ flexWrap: 'wrap' }}>
-                    {comms.map((c) => <button key={c.slug} className={`chip ${f.communitySlug === c.slug ? 'active' : ''}`} onClick={() => set('communitySlug', f.communitySlug === c.slug ? '' : c.slug)}>{c.emoji} {c.name}</button>)}
-                  </div>
-                </>
-              )}
-            </>
-          )}
-          {selectedCat?.sensitive && <div className="notice info"><Icon name="info" size={18} />Vent Space is a gentle place. Posts about heavy topics get a content warning automatically, and crisis resources are always one tap away.</div>}
-
-          <div className="field mt-8">
-            <label htmlFor="tags">Tags <span className="muted">(up to 6)</span></label>
+          <div className="field">
+            <label htmlFor="tags">Hashtags <span className="muted">(optional, up to 6)</span></label>
             <div className="tag-input">
               {f.tags.map((t) => <span key={t} className="tag-chip">#{t}<button onClick={() => set('tags', f.tags.filter((x) => x !== t))} aria-label={`Remove ${t}`}><Icon name="x" size={12} /></button></span>)}
               <input id="tags" value={tagDraft} placeholder={f.tags.length ? '' : 'exams, crush, wins…'} onChange={(e) => setTagDraft(e.target.value)}
@@ -237,9 +246,20 @@ export default function Create() {
                 onBlur={() => tagDraft && addTag(tagDraft)} disabled={f.tags.length >= 6} />
             </div>
             {selectedCat?.filters?.length > 0 && (
-              <div className="row gap-6 wrap mt-4">{selectedCat.filters.filter((t) => !f.tags.includes(t)).map((t) => <button key={t} className="chip sm" onClick={() => addTag(t)}>+ #{t}</button>)}</div>
+              <div className="row gap-6 wrap mt-4"><span className="tiny muted">Popular in {selectedCat.name}:</span>{selectedCat.filters.filter((t) => !f.tags.includes(t)).map((t) => <button key={t} className="chip sm" onClick={() => addTag(t)}>+ #{t}</button>)}</div>
             )}
+            <span className="tiny muted">Hashtags help people search and filter. Press Enter or space after each one.</span>
           </div>
+          {existing?.community ? (
+            <div className="row gap-8 small"><span className="muted">Shared to</span><span className="space-tag" style={{ '--c': existing.community.color }}>{existing.community.emoji} {existing.community.name}</span></div>
+          ) : comms.length > 0 && !existing && (
+            <div className="stack gap-6">
+              <div className="label">Also share to a community <span className="muted">(optional)</span></div>
+              <div className="chips" style={{ flexWrap: 'wrap' }}>
+                {comms.map((c) => <button key={c.slug} type="button" className={`chip ${f.communitySlug === c.slug ? 'active' : ''}`} onClick={() => set('communitySlug', f.communitySlug === c.slug ? '' : c.slug)}>{c.emoji} {c.name}</button>)}
+              </div>
+            </div>
+          )}
         </section>
 
         {!editingPublished && (
@@ -252,7 +272,7 @@ export default function Create() {
 
         <div className="row gap-10" style={{ position: 'sticky', bottom: 'calc(var(--bottombar-h) + 12px)', zIndex: 5 }}>
           {(!existing || isDraft) && <button className="btn btn-outline btn-lg" onClick={() => submit(true)} disabled={busy || uploading > 0}>Save draft</button>}
-          <button className="btn btn-primary btn-lg grow" onClick={() => submit(false)} disabled={busy || uploading > 0}>{busy ? 'Posting…' : editingPublished ? 'Save changes' : 'Post'}</button>
+          <button className="btn btn-primary btn-lg grow" onClick={() => submit(false)} disabled={busy || uploading > 0}>{busy ? 'Posting…' : editingPublished ? 'Save changes' : selectedCat ? `Post to ${selectedCat.name}` : 'Post'}</button>
         </div>
         <p className="tiny muted" style={{ textAlign: 'center' }}>By posting you agree to the <Link to="/guidelines" className="bold">Community Guidelines</Link>. No contact info, no naming real people to gossip, no unmasking anonymous posters.</p>
       </div>

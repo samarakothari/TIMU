@@ -274,8 +274,12 @@ test('communities: create, join, post, chat, moderate', async () => {
   const noJoin = await member.post('/api/posts', { body: 'first!', communitySlug: 'lofi-beats' });
   assert.equal(noJoin.status, 403);
   await member.post('/api/communities/lofi-beats/join', {});
-  const p = await member.post('/api/posts', { body: 'Nujabes appreciation thread', communitySlug: 'lofi-beats', purpose: 'discussion' });
+  const noCat = await member.post('/api/posts', { body: 'Nujabes appreciation thread', communitySlug: 'lofi-beats', purpose: 'discussion' });
+  assert.equal(noCat.status, 400, 'community posts still need a category');
+  const p = await member.post('/api/posts', { body: 'Nujabes appreciation thread', communitySlug: 'lofi-beats', categorySlug: 'hot-takes', purpose: 'discussion' });
   assert.equal(p.status, 201);
+  const catFeed = await owner.get('/api/feed?tab=latest&category=hot-takes');
+  assert.ok(catFeed.body.items.some((x) => x.id === p.body.post.id), 'community post appears in its category feed');
   const feed = await owner.get('/api/feed?tab=latest&community=lofi-beats');
   assert.equal(feed.body.items[0].id, p.body.post.id);
   assert.equal(feed.body.items[0].canModerate, true);
@@ -396,4 +400,36 @@ test('Drama and Confessions categories exist', async () => {
   const slugs = body.categories.map((c) => c.slug);
   assert.ok(slugs.includes('drama') && slugs.includes('confessions'));
   assert.equal(slugs.length, 10);
+});
+
+test('category is mandatory, editable, and hashtags filter category feeds', async () => {
+  const a = await makeUser({ birthDate: '2005-01-01' });
+  const none = await a.post('/api/posts', { body: 'No category on this one', purpose: 'sharing' });
+  assert.equal(none.status, 400);
+  assert.equal(none.body.field, 'categorySlug');
+  const bogus = await a.post('/api/posts', { body: 'Bogus category post', categorySlug: 'nope', purpose: 'sharing' });
+  assert.equal(bogus.status, 400);
+  const draft = await a.post('/api/posts', { body: 'Draft without a category', draft: true });
+  assert.equal(draft.status, 201, 'drafts can skip the category');
+  const pubDraft = await a.post(`/api/posts/${draft.body.post.id}/publish`, {});
+  assert.equal(pubDraft.status, 400, 'but cannot be published without one');
+
+  const tagText = `tag${Date.now().toString(36)}`;
+  const p = await a.post('/api/posts', { body: `Spilled tea on my homework ${tagText}`, categorySlug: 'memes', purpose: 'laugh', tags: [tagText] });
+  assert.equal(p.status, 201);
+  assert.equal(p.body.post.category.slug, 'memes');
+  assert.equal(p.body.post.category.name, 'Memes & Humour');
+
+  const clear = await a.patch(`/api/posts/${p.body.post.id}`, { categorySlug: null });
+  assert.equal(clear.status, 400, 'a published post cannot lose its category');
+  const moved = await a.patch(`/api/posts/${p.body.post.id}`, { categorySlug: 'school-life' });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.body.post.category.slug, 'school-life');
+
+  const filtered = await a.get(`/api/feed?tab=latest&category=school-life&tag=${tagText}`);
+  assert.deepEqual(filtered.body.items.map((x) => x.id), [p.body.post.id]);
+  const oldCat = await a.get(`/api/feed?tab=latest&category=memes&tag=${tagText}`);
+  assert.equal(oldCat.body.items.length, 0);
+  const search = await a.get(`/api/search?q=${tagText}&type=tags`);
+  assert.ok(search.body.tags.some((t) => t.tag === tagText), 'hashtags are searchable');
 });

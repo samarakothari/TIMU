@@ -31,7 +31,8 @@ async function resolvePlacement(data, user) {
     if (!m) throw forbidden('Join the community to post in it.');
     if (m.status === 'banned') throw forbidden('You’ve been removed from this community.');
   }
-  if (!category && !community && !data.draft) throw bad('Choose a category or community for your post.', { field: 'categorySlug' });
+  // Every published post needs one primary category, even when it's shared to a community.
+  if (!category && !data.draft) throw bad('Choose a category for your post before publishing.', { field: 'categorySlug' });
   return { category, community };
 }
 
@@ -140,8 +141,9 @@ r.patch('/:id', requireActive, ah(async (req, res) => {
   };
   if (data.categorySlug !== undefined && data.categorySlug) {
     const c = await one(`SELECT slug FROM categories WHERE slug=$1 AND is_active`, [data.categorySlug]);
-    if (!c) throw bad('Pick a valid category.');
+    if (!c) throw bad('Pick a valid category.', { field: 'categorySlug' });
   }
+  if (p.status !== 'draft' && !merged.categorySlug) throw bad('Posts need a category. Pick one before saving.', { field: 'categorySlug' });
   if (data.images) await validateImages(data.images, req.user.id);
   let mod = { action: 'allow', reasons: [], contentWarning: p.content_warning };
   if (p.status !== 'draft') {
@@ -165,7 +167,7 @@ r.post('/:id/publish', requireActive, ah(async (req, res) => {
   if (!p) throw notFound('Draft not found.');
   hit('post', req.user.id);
   const data = { title: p.title, body: p.body, tags: p.tags, images: p.images, poll: null, draft: false, type: p.type, categorySlug: p.category_slug, communitySlug: null };
-  if (!p.category_slug && !p.community_id) throw bad('Choose a category before publishing.');
+  if (!p.category_slug) throw bad('Choose a category before publishing.', { field: 'categorySlug' });
   if (!p.title && !p.body && !p.images.length) throw bad('Write something before posting.');
   const mod = await screen(req.user, data, p.id);
   const status = mod.action === 'hold' ? 'pending' : 'published';
