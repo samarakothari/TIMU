@@ -13,7 +13,7 @@ const SECTIONS = [
   ['/settings', 'Account', 'user'],
   ['/settings/privacy', 'Privacy & safety', 'lock'],
   ['/settings/notifications', 'Notifications', 'bell'],
-  ['/settings/appearance', 'Appearance', 'sun'],
+  ['/settings/appearance', 'Appearance & streaks', 'sun'],
   ['/settings/standing', 'Account standing', 'shield'],
 ];
 
@@ -218,7 +218,14 @@ function Notifications() {
 
 function Appearance() {
   const { pref, setPref } = useTheme();
+  const { user } = useAuth();
+  const save = useSettingsSaver();
   return (
+    <div className="stack gap-20">
+    <section className="card pad">
+      <h2 className="h-section">🔥 Streaks</h2>
+      <Row title="Show my streak" hint="Counts the days in a row you open TIMU. It’s private, and one missed day a week is covered by a freeze."><Switch label="Show my streak" checked={user.streakEnabled !== false} onChange={(v) => save({ streakEnabled: v }, v ? 'Streaks on 🔥' : 'Streaks off')} /></Row>
+    </section>
     <section className="card pad">
       <h2 className="h-section">Theme</h2>
       <div className="row gap-8 mt-12 wrap">
@@ -227,6 +234,7 @@ function Appearance() {
         ))}
       </div>
     </section>
+    </div>
   );
 }
 

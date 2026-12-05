@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import Icon from './Icon';
 import { Avatar, Menu, MenuItem, MenuSep } from './ui';
 import SearchBox from './SearchBox';
+import { StreakButton, StreakCelebration } from './Streak';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
 import { useTheme } from '../context/ThemeContext';
@@ -38,6 +39,7 @@ function Sidebar() {
       {['admin', 'moderator'].includes(user?.role) && (
         <NavLink to="/admin" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name="shield" size={23} /><span className="label">Admin</span></NavLink>
       )}
+      <StreakButton variant="nav" />
       <div className="sidebar-create"><Link to="/create" className="btn btn-primary btn-lg btn-block"><Icon name="plus" size={20} /><span className="label">Create</span></Link></div>
       <div className="sidebar-foot">
         {user ? (
@@ -76,6 +78,7 @@ function TopBar() {
         <Link to="/search" className="icon-btn" aria-label="Search"><Icon name="search" /></Link>
         {user ? (
           <>
+            <StreakButton variant="chip" />
             <Link to="/notifications" className="icon-btn" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}><Icon name="bell" /><Count n={unread} /></Link>
             <Link to="/inbox" className="icon-btn" aria-label="Inbox"><Icon name="inbox" /><Count n={inboxUnread} /></Link>
           </>
@@ -168,6 +171,7 @@ export default function AppShell({ rail = true }) {
         {rail && <RightRail />}
       </div>
       <BottomBar />
+      <StreakCelebration />
     </div>
   );
 }

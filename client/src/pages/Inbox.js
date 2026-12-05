@@ -204,7 +204,7 @@ const NOTIF_TEXT = {
   follow: ['started following you', '👋'], follow_request: ['requested to follow you', '🔐'], follow_accept: ['accepted your follow request', '🤝'],
   reaction: ['reacted to your post', '✨'], comment_reaction: ['reacted to your comment', '✨'], comment: ['commented on your post', '💬'], reply: ['replied to your comment', '↩️'],
   mention: ['mentioned you', '@'], chat_mention: ['mentioned you in', '💬'], community_post: ['posted in', '📝'], community_join: ['joined', '🌱'], community_role: ['made you a moderator of', '🛡️'],
-  poll_ended: ['A poll you took part in has ended — see the results', '📊'], badge: ['You earned a badge', '🏅'], moderation: ['Update on your report', '🛡️'], system: ['Message from the TIMU team', '📬'],
+  poll_ended: ['A poll you took part in has ended — see the results', '📊'], badge: ['You earned a badge', '🏅'], streak: ['Streak milestone', '🔥'], moderation: ['Update on your report', '🛡️'], system: ['Message from the TIMU team', '📬'],
 };
 const REACT_EMOJI = { relatable: '🫶', helpful: '💡', funny: '😂', support: '🤗', interesting: '👀' };
 
@@ -292,6 +292,7 @@ export function Notifications() {
                     <span className="txt">
                       {actorFirst ? <><b>{n.actor?.displayName || 'Someone'}</b>{count ? ` and ${count} other${count > 1 ? 's' : ''}` : ''} {text}{n.community && ['chat_mention', 'community_post', 'community_join', 'community_role'].includes(n.type) ? <> <b>{n.community.emoji} {n.community.name}</b></> : ''} {n.data?.kind && REACT_EMOJI[n.data.kind]}</>
                         : n.type === 'badge' ? <>New badge: <b>{n.data?.name}</b> — {n.data?.description}</>
+                          : n.type === 'streak' ? <><b>{n.data?.days}-day streak!</b> You’re on fire 🔥</>
                           : n.type === 'moderation' ? <>{n.data?.message}</>
                             : n.type === 'system' ? <><b>{n.data?.title}</b></> : text}
                     </span>

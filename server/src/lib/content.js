@@ -24,13 +24,15 @@ export const POST_TYPE_KEYS = Object.keys(POST_TYPES);
 
 export const CATEGORIES = [
   { slug: 'relationships', name: 'Relationships', emoji: '💘', color: '#f43f5e', description: 'Crushes, dating dilemmas, mixed signals and advice.', filters: ['crush', 'dating', 'breakup', 'mixed-signals', 'situationship'] },
-  { slug: 'friendship', name: 'Friendship', emoji: '🤝', color: '#f59e0b', description: 'Friendship issues, group dynamics and social experiences.', filters: ['group-chat', 'drama', 'best-friend', 'new-friends', 'falling-out'] },
+  { slug: 'drama', name: 'Drama', emoji: '🍿', color: '#ec4899', description: 'Your own messy storytimes and plot twists. No real names, no call-outs, no screenshots.', filters: ['storytime', 'plot-twist', 'group-chat', 'family-drama', 'ex-drama'] },
   { slug: 'memes', name: 'Memes', emoji: '😂', color: '#eab308', description: 'Relatable humour, funny moments and memes.', filters: ['relatable', 'school-memes', 'wholesome', 'chaos', 'pets'] },
+  { slug: 'hot-takes', name: 'Hot Takes', emoji: '🔥', color: '#f97316', description: 'Opinions, debates and community discussions.', filters: ['unpopular-opinion', 'debate', 'pop-culture', 'school-rules', 'food'] },
+  { slug: 'friendship', name: 'Friendship', emoji: '🤝', color: '#f59e0b', description: 'Friendship issues, group dynamics and social experiences.', filters: ['group-chat', 'drama', 'best-friend', 'new-friends', 'falling-out'] },
+  { slug: 'confessions', name: 'Confessions', emoji: '🤫', color: '#a855f7', description: 'Things you’ve never said out loud. Best posted anonymously.', filters: ['secret', 'guilty-pleasure', 'embarrassing', 'today-i-messed-up', 'unsent'] },
   { slug: 'school-life', name: 'School Life', emoji: '📚', color: '#3b82f6', description: 'Exams, school experiences, teachers and academic pressure.', filters: ['exams', 'teachers', 'homework', 'boards', 'college-apps'] },
   { slug: 'vent-space', name: 'Vent Space', emoji: '🌧️', color: '#8b5cf6', description: 'Frustrations, overthinking and difficult days. Be gentle here.', filters: ['overthinking', 'family', 'stress', 'bad-day', 'loneliness'], sensitive: true },
   { slug: 'advice-corner', name: 'Advice Corner', emoji: '🧭', color: '#14b8a6', description: 'Questions and advice from the community.', filters: ['life', 'school', 'social', 'money', 'health'] },
   { slug: 'life-lately', name: 'Life Lately', emoji: '🌻', color: '#22c55e', description: 'Achievements, hobbies, experiences and everyday updates.', filters: ['wins', 'hobbies', 'glow-up', 'travel', 'today-i-messed-up'] },
-  { slug: 'hot-takes', name: 'Hot Takes', emoji: '🔥', color: '#f97316', description: 'Opinions, debates and community discussions.', filters: ['unpopular-opinion', 'debate', 'pop-culture', 'school-rules', 'food'] },
 ];
 
 export const OFFICIAL_COMMUNITIES = [
@@ -85,4 +87,7 @@ export const BADGES = {
   prompt_pal: { name: 'Prompt Pal', emoji: '🌤️', description: 'Answered 5 daily prompts.' },
   pollster: { name: 'Pollster', emoji: '📊', description: 'Created a poll.' },
   guardian: { name: 'Guardian', emoji: '🛡️', description: 'Reports that helped keep TIMU safe.' },
+  streak_7: { name: 'On a Roll', emoji: '🔥', description: 'Kept a 7-day streak.' },
+  streak_30: { name: 'Main Character', emoji: '🌟', description: 'Kept a 30-day streak.' },
+  streak_100: { name: 'Legend', emoji: '👑', description: 'Kept a 100-day streak.' },
 };

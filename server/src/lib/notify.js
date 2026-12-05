@@ -8,7 +8,7 @@ const PREF_FOR = {
   reaction: 'reactions', comment_reaction: 'reactions',
   comment: 'comments', reply: 'replies', mention: 'mentions',
   poll_ended: 'polls', community_post: 'community', community_role: 'community', community_join: 'community',
-  chat_mention: 'messages', badge: 'badges', moderation: null, appeal: null, system: null,
+  chat_mention: 'messages', badge: 'badges', streak: 'badges', moderation: null, appeal: null, system: null,
 };
 
 /**

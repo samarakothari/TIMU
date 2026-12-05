@@ -12,6 +12,7 @@ import { notify } from '../lib/notify.js';
 import { BADGES, NOTIF_DEFAULTS } from '../lib/content.js';
 import { award } from '../lib/badges.js';
 import { seal, unseal } from '../lib/anon.js';
+import { computeStreak } from '../lib/streak.js';
 
 export const users = Router();
 export const me = Router();
@@ -197,6 +198,7 @@ const settingsSchema = z.object({
   mutedWords: z.array(text(1, 40, 'Muted word')).max(50).optional(),
   notifPrefs: z.object(Object.fromEntries(Object.keys(NOTIF_DEFAULTS).map((k) => [k, z.boolean().optional()]))).optional(),
   onboarded: z.boolean().optional(),
+  streakEnabled: z.boolean().optional(),
 });
 
 me.patch('/settings', ah(async (req, res) => {
@@ -205,9 +207,9 @@ me.patch('/settings', ah(async (req, res) => {
   const u = await one(
     `UPDATE users SET is_private=COALESCE($2,is_private), discoverable=COALESCE($3,discoverable), hide_counts=COALESCE($4,hide_counts),
        allow_mentions=COALESCE($5,allow_mentions), sensitive_blur=COALESCE($6,sensitive_blur), muted_words=COALESCE($7,muted_words),
-       notif_prefs=COALESCE($8,notif_prefs), onboarded=COALESCE($9,onboarded) WHERE id=$1 RETURNING *`,
+       notif_prefs=COALESCE($8,notif_prefs), onboarded=COALESCE($9,onboarded), streak_enabled=COALESCE($10,streak_enabled) WHERE id=$1 RETURNING *`,
     [req.user.id, d.isPrivate ?? null, d.discoverable ?? null, d.hideCounts ?? null, d.allowMentions ?? null, d.sensitiveBlur ?? null,
-      d.mutedWords ?? null, prefs ? JSON.stringify(prefs) : null, d.onboarded ?? null],
+      d.mutedWords ?? null, prefs ? JSON.stringify(prefs) : null, d.onboarded ?? null, d.streakEnabled ?? null],
   );
   // Going public approves pending follow requests.
   if (d.isPrivate === false) await query(`UPDATE follows SET status='active' WHERE followee_id=$1 AND status='pending'`, [req.user.id]);
@@ -215,7 +217,7 @@ me.patch('/settings', ah(async (req, res) => {
 }));
 
 me.post('/onboarding', ah(async (req, res) => {
-  const d = z.object({ categories: z.array(z.string().max(40)).max(8).default([]), communities: z.array(z.string().max(40)).max(8).default([]), interests: z.array(tag).max(10).default([]) }).parse(req.body);
+  const d = z.object({ categories: z.array(z.string().max(40)).max(12).default([]), communities: z.array(z.string().max(40)).max(8).default([]), interests: z.array(tag).max(10).default([]) }).parse(req.body);
   for (const slug of d.categories) await query(`INSERT INTO category_follows(user_id, category_slug) SELECT $1, slug FROM categories WHERE slug=$2 AND is_active ON CONFLICT DO NOTHING`, [req.user.id, slug]);
   for (const slug of d.communities) {
     const c = await one(`SELECT id FROM communities WHERE lower(slug)=lower($1) AND status='active'`, [slug]);
@@ -284,6 +286,13 @@ me.delete('/blocks/anon/:handle', ah(async (req, res) => {
   if (kind === 'block') await query(`DELETE FROM blocks WHERE blocker_id=$1 AND blocked_id=$2 AND scope='anon'`, [req.user.id, id]);
   else if (kind === 'mute') await query(`DELETE FROM mutes WHERE muter_id=$1 AND muted_id=$2 AND scope='anon'`, [req.user.id, id]);
   res.json({ ok: true });
+}));
+
+// Your streak — private to you, never shown on your profile or ranked against anyone.
+me.get('/streak', ah(async (req, res) => {
+  const s = await computeStreak(req.user.id);
+  const best = Math.max(req.user.best_streak || 0, s.current);
+  res.json({ enabled: req.user.streak_enabled !== false, ...s, best });
 }));
 
 me.get('/badges', ah(async (req, res) => {

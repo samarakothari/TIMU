@@ -368,3 +368,32 @@ test('appealing a "remove + warn" decision restores the content when overturned'
   assert.equal(p.body.post.status, 'published');
   assert.equal((await author.get('/api/appeals/standing')).body.strikes, 0);
 });
+
+test('streaks: consecutive days, one weekly freeze, private and switchable', async () => {
+  const u = await makeUser();
+  const id = u.user.id;
+  await query(`DELETE FROM activity_days WHERE user_id=$1`, [id]);
+  // Active today and the 5 days before, skipping day -3 (covered by a freeze).
+  for (const d of [0, 1, 2, 4, 5, 6]) await query(`INSERT INTO activity_days(user_id, day) VALUES ($1, current_date - $2::int)`, [id, d]);
+  let s = (await u.get('/api/me/streak')).body;
+  assert.equal(s.current, 6);
+  assert.equal(s.today, true);
+  assert.equal(s.week.filter((d) => d.frozen).length, 1);
+  // Two missed days in a row break the streak.
+  await query(`DELETE FROM activity_days WHERE user_id=$1 AND day = current_date - 4`, [id]);
+  s = (await u.get('/api/me/streak')).body;
+  assert.equal(s.current, 3);
+  // Streaks never appear on public profiles.
+  const other = await makeUser();
+  assert.ok(!JSON.stringify((await other.get(`/api/users/${u.user.username}`)).body).includes('streak'));
+  const off = await u.patch('/api/me/settings', { streakEnabled: false });
+  assert.equal(off.body.user.streakEnabled, false);
+});
+
+test('Drama and Confessions categories exist', async () => {
+  const u = await makeUser();
+  const { body } = await u.get('/api/categories');
+  const slugs = body.categories.map((c) => c.slug);
+  assert.ok(slugs.includes('drama') && slugs.includes('confessions'));
+  assert.equal(slugs.length, 10);
+});

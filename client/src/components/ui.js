@@ -265,6 +265,25 @@ export function useInfinite(fetchPage, deps) {
   return { items, setItems, loadMore: () => !loading && hasMore && load(false), reload: () => load(true), hasMore, loading, error, initial };
 }
 
+/**
+ * Chain several paged sources into one never-ending feed: when the first runs out,
+ * keep going with the next ("more you might like"), skipping posts already shown.
+ * Cursors look like "phase:offset".
+ */
+export function chainSources(sources) {
+  return async (cursor) => {
+    let [phase, offset] = typeof cursor === 'string' ? cursor.split(':').map(Number) : [0, cursor || 0];
+    for (; phase < sources.length; phase += 1, offset = 0) {
+      const data = await sources[phase](offset);
+      if (data.nextCursor != null) return { ...data, nextCursor: `${phase}:${data.nextCursor}` };
+      if (data.items?.length || phase === sources.length - 1) {
+        return { ...data, nextCursor: phase < sources.length - 1 ? `${phase + 1}:0` : null, phaseEnded: phase };
+      }
+    }
+    return { items: [], nextCursor: null };
+  };
+}
+
 export function Sentinel({ onVisible, disabled }) {
   const ref = useRef(null);
   useEffect(() => {

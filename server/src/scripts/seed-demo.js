@@ -89,6 +89,10 @@ const POSTS = [
   ['zoe', { categorySlug: 'relationships', purpose: 'venting', type: 'text', anon: true, title: 'Situationships are emotional damage', body: 'We act like a couple but the second I ask what we are, it’s “why do we need labels”. I’m so tired.', tags: ['situationship'] }],
   ['kabir', { communitySlug: 'gaming', purpose: 'sharing', type: 'text', title: 'Finally beat the final boss after 40 tries', body: 'My hands are shaking. 40 attempts. I almost gave up at 25. Never give up kids.', tags: ['gaming-wins'] }],
   ['arjun', { categorySlug: 'advice-corner', purpose: 'advice', type: 'advice', title: 'Is it normal to have no idea what I want to do after college?', body: 'Everyone around me seems to have a plan. I just know I don’t want to sit in an office all day. Did anyone else feel this way?', tags: ['life'] }],
+  ['zoe', { categorySlug: 'drama', purpose: 'am_i_wrong', type: 'experience', title: 'The birthday plan plot twist 🍿', body: 'Planned a surprise party for my best friend for 3 weeks. Day of, she posts a story… at a different party. With the people who were supposed to be at mine. Turns out there was a mix-up with dates and now NOBODY knows whose fault it is.', tags: ['storytime', 'plot-twist'] }],
+  ['kabir', { categorySlug: 'drama', purpose: 'laugh', type: 'text', anon: true, title: 'Family group chat is in shambles', body: 'My aunt accidentally sent a voice note complaining about the wedding food… to the family group. The caterer is in the family group. The caterer is my uncle.', tags: ['family-drama', 'group-chat'] }],
+  ['mira', { categorySlug: 'confessions', purpose: 'sharing', type: 'text', anon: true, title: 'I still sleep with my childhood teddy', body: 'I’m 20. He has a name (Biscuit). He has been to two countries. I will not be taking questions.', tags: ['guilty-pleasure', 'secret'] }],
+  ['arjun', { categorySlug: 'confessions', purpose: 'laugh', type: 'text', anon: true, title: 'I’ve been pronouncing “epitome” wrong in class all year', body: 'Said “epi-tome” in a presentation today. Teacher gently corrected me. Nobody had said anything for MONTHS.', tags: ['embarrassing', 'today-i-messed-up'] }],
   ['aanya', { communitySlug: 'books', purpose: 'discussion', type: 'text', title: 'What book made you cry on public transport?', body: 'Asking for a friend (me, yesterday, on the metro).', tags: ['book-recs'] }],
 ];
 
@@ -137,6 +141,12 @@ for (const [a, b] of [['aanya', 'zoe'], ['zoe', 'aanya'], ['kabir', 'rohan'], ['
 await U('arjun').post('/communities/study-groups/chat', { body: 'Pomodoro session at 7pm anyone? 25 on, 5 off 📚' });
 await U('aanya').post('/communities/study-groups/chat', { body: 'I’m in! Doing history notes.' });
 await U('kabir').post('/communities/gaming/chat', { body: 'What’s everyone playing this weekend?' });
+
+// A little streak history so the streak feature is visible in demos.
+for (const [i, who] of names.entries()) {
+  const days = [12, 5, 9, 2, 21, 7][i] || 3;
+  for (let d = 1; d < days; d += 1) await query(`INSERT INTO activity_days(user_id, day) VALUES ($1, current_date - $2::int) ON CONFLICT DO NOTHING`, [U(who).id, d]);
+}
 
 server.close();
 console.log(`Seeded ${PEOPLE.length} demo accounts, ${posts.length} posts and their comments, reactions, polls and chats.`);

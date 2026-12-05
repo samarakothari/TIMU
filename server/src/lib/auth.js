@@ -72,7 +72,8 @@ async function touch(user) {
   lastTouch.set(user.id, now);
   await query('UPDATE users SET last_active_at = now() WHERE id = $1', [user.id]);
   await query('UPDATE sessions SET last_seen_at = now() WHERE id = $1', [user.session_id]);
-  await query('INSERT INTO activity_days(user_id, day) VALUES ($1, current_date) ON CONFLICT DO NOTHING', [user.id]);
+  const day = await query('INSERT INTO activity_days(user_id, day) VALUES ($1, current_date) ON CONFLICT DO NOTHING', [user.id]);
+  if (day.rowCount) import('./streak.js').then((m) => m.onNewActiveDay(user.id)).catch((e) => console.error('[streak]', e.message));
 }
 
 /** Attaches req.user when a valid session cookie is present. Never rejects. */

@@ -41,6 +41,7 @@ export function selfUser(u) {
     mutedWords: u.muted_words,
     interests: u.interests,
     onboarded: u.onboarded,
+    streakEnabled: u.streak_enabled !== false,
     createdAt: u.created_at,
   };
 }

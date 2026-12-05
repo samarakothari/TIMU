@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Icon from '../components/Icon';
 import Feed from '../components/Feed';
 import SwipeDeck from '../components/SwipeDeck';
-import { Tabs, Empty, Menu, MenuItem, useInfinite } from '../components/ui';
+import { Tabs, Empty, Menu, MenuItem, useInfinite, chainSources } from '../components/ui';
 import { api, qs } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { PURPOSES, POST_TYPES } from '../lib/constants';
@@ -37,7 +37,12 @@ export default function Home() {
     api.get('/prompts/today').then((d) => setPrompt(d.prompt)).catch(() => {});
   }, []);
 
-  const feed = useInfinite((cursor) => api.get(`/feed${qs({ tab, category, purpose, type, cursor, limit: view === 'swipe' ? 20 : 12 })}`), [tab, category, purpose, type, view]);
+  const limit = view === 'swipe' ? 20 : 12;
+  // Endless: when this tab runs out, keep going with the best posts from everywhere.
+  const sources = [(cursor) => api.get(`/feed${qs({ tab, category, purpose, type, cursor, limit })}`)];
+  if (tab !== 'trending' || category) sources.push((cursor) => api.get(`/feed${qs({ tab: 'trending', window: 'all', category, purpose, type, cursor, limit })}`));
+  sources.push((cursor) => api.get(`/feed${qs({ tab: 'latest', category, purpose, type, cursor, limit })}`));
+  const feed = useInfinite(chainSources(sources), [tab, category, purpose, type, view]);
 
   // Gentle "new posts" pill instead of auto-inserting content.
   useEffect(() => {
@@ -61,6 +66,7 @@ export default function Home() {
   });
   const refresh = () => { setFresh(false); window.scrollTo({ top: 0, behavior: 'smooth' }); feed.reload(); };
   const activePurpose = PURPOSES.find((p) => p.key === purpose);
+  const activeCat = cats.find((c) => c.slug === category);
   const activeType = POST_TYPES.find((p) => p.key === type);
 
   return (
@@ -68,9 +74,13 @@ export default function Home() {
       <div className="sticky-head feed-head pad-x">
         <Tabs tabs={TABS} value={tab} onChange={(k) => set('tab', k)} layoutId="hometab" />
         <div className="feed-toolbar">
-          <div className="chips grow">
-            <button className={`chip sm ${!category ? 'active' : ''}`} onClick={() => set('category', '')}>All</button>
-            {cats.map((c) => <button key={c.slug} className={`chip sm ${category === c.slug ? 'active' : ''}`} onClick={() => set('category', category === c.slug ? '' : c.slug)}>{c.emoji} {c.name}</button>)}
+          <div className="grow row gap-8" style={{ minWidth: 0 }}>
+            {activeCat ? (
+              <>
+                <button className="chip sm active" style={{ background: activeCat.color, borderColor: activeCat.color, color: '#fff' }} onClick={() => set('category', '')}>{activeCat.emoji} {activeCat.name} <Icon name="x" size={13} /></button>
+                <Link to={`/c/${activeCat.slug}`} className="tiny bold muted truncate">Open space →</Link>
+              </>
+            ) : <span className="small muted bold">All spaces</span>}
           </div>
           <Menu width={240} trigger={<button className={`icon-btn sm ${purpose || type ? 'on' : ''}`} aria-label="Filter" style={purpose || type ? { color: 'var(--fuchsia)' } : undefined}><Icon name="filter" size={18} /></button>}>
             <div className="eyebrow" style={{ padding: '8px 12px 4px' }}>Purpose</div>
@@ -90,7 +100,19 @@ export default function Home() {
 
       <AnimatePresence>{fresh && <motion.button className="new-posts-pill" onClick={refresh} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><Icon name="up" size={16} /> New posts</motion.button>}</AnimatePresence>
 
-      <div className="pad-x" {...swipeTabs} style={{ paddingTop: 12 }}>
+      <div className="cat-bubbles pad-x" role="list" aria-label="Spaces">
+        <button role="listitem" className={`cat-bubble ${!category ? 'active' : ''}`} onClick={() => set('category', '')} style={{ '--c': '#d946ef' }}>
+          <span className="ring"><span className="disc all">✨</span></span><span className="nm">For you</span>
+        </button>
+        {cats.map((c) => (
+          <button role="listitem" key={c.slug} className={`cat-bubble ${category === c.slug ? 'active' : ''}`} onClick={() => set('category', category === c.slug ? '' : c.slug)} style={{ '--c': c.color }}>
+            <span className="ring"><span className="disc">{c.emoji}</span></span><span className="nm">{c.name}</span>
+            {c.postsThisWeek > 0 && <span className="hot" aria-label={`${c.postsThisWeek} new this week`}>{c.postsThisWeek > 9 ? '9+' : c.postsThisWeek}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="pad-x" {...swipeTabs} style={{ paddingTop: 4 }}>
         {(activePurpose || activeType) && (
           <div className="row gap-8 mb-12 wrap">
             {activePurpose && <button className="chip sm active" onClick={() => set('purpose', '')}>{activePurpose.emoji} {activePurpose.label} <Icon name="x" size={14} /></button>}
