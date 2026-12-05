@@ -19,6 +19,7 @@ import { Saved, Drafts, Badges } from './pages/Library';
 import { Guidelines, Privacy, Terms, Support, NotFound } from './pages/Static';
 import Admin from './pages/Admin';
 import Leaderboard from './pages/Leaderboard';
+import Timus from './pages/Timus';
 
 /** Requires a signed-in, onboarded account. */
 function Protected({ children, allowNew = false }) {
@@ -70,6 +71,8 @@ export default function App() {
         <Route path="/prompts/:id" element={<PromptPage />} />
         <Route path="/highlights" element={<Highlights />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
+        <Route path="/timus" element={<Timus />} />
+        <Route path="/c/today-i-messed-up" element={<Navigate to="/timus" replace />} />
         <Route path="/communities" element={<Communities />} />
         <Route path="/communities/:slug" element={<CommunityPage />} />
         <Route path="/u/:username" element={<Profile />} />

@@ -23,7 +23,7 @@ function Sidebar() {
   const items = [
     ['/', 'home', 'Home'],
     ['/explore', 'compass', 'Explore'],
-    ['/c/today-i-messed-up', 'ghost', 'TIMUs'],
+    ['/timus', 'ghost', 'TIMUs'],
     ['/communities', 'users', 'Communities'],
     ['/leaderboard', 'trophy', 'Leaderboard'],
     ['/notifications', 'bell', 'Notifications', unread],

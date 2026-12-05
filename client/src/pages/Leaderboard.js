@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, UserName, Empty, PageLoading } from '../components/ui';
 import { api } from '../api/client';
-import { REACTIONS, TIMU_CATEGORY } from '../lib/constants';
+import { REACTIONS } from '../lib/constants';
 import { compact } from '../lib/format';
 
 // The original TIMU "Hall of Chaos": the stories with the most reactions win.
@@ -27,7 +27,7 @@ export default function Leaderboard() {
         <div className="eyebrow">Leaderboard</div>
         <h1 className="h-page">🏆 Hall of Chaos</h1>
         <div className="lb-subtitle">Oops, upgraded</div>
-        <p className="muted mt-8">The ten “Today I messed up” stories with the most reactions. Every reaction is one point. <Link to={`/c/${TIMU_CATEGORY}`} className="bold" style={{ color: 'var(--accent)' }}>Share your TIMU →</Link></p>
+        <p className="muted mt-8">The ten “Today I messed up” stories with the most reactions. Every reaction is one point. <Link to="/timus" className="bold" style={{ color: 'var(--accent)' }}>See all TIMUs →</Link></p>
       </header>
 
       {failed ? <Empty emoji="😵" title="Couldn’t load the leaderboard">Please try again in a moment.</Empty>
