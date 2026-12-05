@@ -874,3 +874,5 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
   .mini-grid { grid-template-columns: 1fr; }
   .streak-pop { bottom: calc(var(--bottombar-h) + 20px); }
 }
+.lb-subtitle { display: inline-block; margin-top: 6px; font-family: var(--display); font-weight: 650; font-size: 14px; letter-spacing: .02em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lb-body { white-space: pre-wrap; word-break: break-word; line-height: 1.6; }

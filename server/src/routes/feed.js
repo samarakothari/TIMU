@@ -105,7 +105,7 @@ export async function runFeed(viewer, opts) {
     params,
   );
   const hasMore = rows.length > limit;
-  const items = await hydratePosts(rows.slice(0, limit), viewer, { preview: true });
+  const items = await hydratePosts(rows.slice(0, limit), viewer, { preview: !opts.full });
   return { items, nextCursor: hasMore ? cursor + limit : null };
 }
 
@@ -125,7 +125,7 @@ r.get('/feed', ah(async (req, res) => {
 // The original TIMU leaderboard: the 10 stories with the most reactions.
 r.get('/leaderboard', ah(async (req, res) => {
   const q = z.object({ category: z.string().max(40).optional() }).parse(req.query);
-  const { items } = await runFeed(req.user, { tab: 'top', category: q.category || undefined, limit: 10, cursor: 0 });
+  const { items } = await runFeed(req.user, { tab: 'top', category: q.category || undefined, limit: 10, cursor: 0, full: true });
   res.json({ items });
 }));
 

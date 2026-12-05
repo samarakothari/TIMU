@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Avatar, UserName, Empty, PageLoading } from '../components/ui';
 import { api, qs } from '../api/client';
 import { REACTIONS } from '../lib/constants';
-import { compact, timeAgo } from '../lib/format';
+import { compact, fullDate } from '../lib/format';
 
 // The original TIMU "Hall of Chaos": the stories with the most reactions win.
 // Every reaction a post receives is one point.
@@ -35,7 +35,8 @@ export default function Leaderboard() {
       <header className="page-head pad-x">
         <div className="eyebrow">Leaderboard</div>
         <h1 className="h-page">🏆 Hall of Chaos</h1>
-        <p className="muted mt-4">The ten stories with the most reactions. Every reaction is one point.</p>
+        <div className="lb-subtitle">Oops, upgraded</div>
+        <p className="muted mt-8">The ten stories with the most reactions. Every reaction is one point.</p>
       </header>
 
       <div className="chips pad-x lb-filter" role="tablist" aria-label="Filter by category">
@@ -66,10 +67,10 @@ export default function Leaderboard() {
                           <span className="lb-label">{r.label}</span>
                           <span className="row gap-6 truncate"><Avatar user={p.author} size={20} /><UserName user={p.author} link={false} /></span>
                           {p.isDemo && !p.author?.isDemo && <span className="badge-demo">Demo</span>}
-                          <span className="muted">· {timeAgo(p.createdAt)}</span>
+                          <time className="muted" dateTime={p.createdAt}>· {fullDate(p.createdAt)}</time>
                         </div>
                         {p.title && <h3 className="lb-title">{p.title}</h3>}
-                        {p.body && <p className="lb-body clamp-2">{p.body}</p>}
+                        {p.body && <p className="lb-body">{p.body}</p>}
                         <div className="lb-reacts">
                           {p.category && <span className="cat-dot" style={{ '--c': p.category.color }}>{p.category.emoji} {p.category.name}</span>}
                           {REACTIONS.filter((x) => p.reactions.counts[x.key] > 0).map((x) => (
