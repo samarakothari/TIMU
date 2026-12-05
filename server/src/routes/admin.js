@@ -33,7 +33,8 @@ r.get('/stats', ah(async (_req, res) => {
     (SELECT count(*)::int FROM posts WHERE status='pending') + (SELECT count(*)::int FROM comments WHERE status='pending') AS pending,
     (SELECT count(*)::int FROM appeals WHERE status='pending') AS pending_appeals,
     (SELECT count(*)::int FROM users WHERE status='suspended') AS suspended,
-    (SELECT count(*)::int FROM users WHERE status='banned') AS banned`);
+    (SELECT count(*)::int FROM users WHERE status='banned') AS banned,
+    (SELECT count(*)::int FROM support_tickets WHERE status='open') AS open_tickets`);
   const growth = await many(`SELECT d::date AS day,
       (SELECT count(*)::int FROM users u WHERE u.created_at::date = d::date) AS signups,
       (SELECT count(DISTINCT a.user_id)::int FROM activity_days a WHERE a.day = d::date) AS active,
@@ -77,8 +78,10 @@ r.get('/reports', ah(async (req, res) => {
       targetType: g.target_type, targetId: g.target_id, priority: g.priority, reports: g.reports, reasons: g.reasons, sources: g.sources, details: g.details.slice(0, 5),
       firstAt: g.first_at, lastAt: g.last_at, resolution: g.resolution,
       excerpt: t?.excerpt?.slice(0, 600) || '(deleted)', status: t?.status, context,
-      // Staff can see who wrote anonymous content so they can enforce account-level action.
-      owner: owner ? { ...publicUser(owner), status: owner.status, strikes: owner.strikes, age: ageFrom(owner.birth_date), createdAt: owner.created_at } : null,
+      // Who wrote anonymous content is only revealed through /admin/content (which is logged);
+      // account-level actions still apply to the real author server-side.
+      owner: owner && !context?.is_anon ? { ...publicUser(owner), status: owner.status, strikes: owner.strikes, age: ageFrom(owner.birth_date), createdAt: owner.created_at } : null,
+      anonAuthor: !!context?.is_anon,
     });
   }
   res.json({ items, reasons: REPORT_REASONS });
@@ -229,13 +232,21 @@ r.get('/appeals', ah(async (req, res) => {
 
 r.post('/appeals/:id', ah(async (req, res) => {
   const d = z.object({ decision: z.enum(['upheld', 'overturned']), response: text(3, 500, 'Response') }).parse(req.body);
-  const ap = await one(`SELECT ap.*, a.action, a.target_type, a.target_id, a.target_user_id FROM appeals ap JOIN moderation_actions a ON a.id=ap.action_id WHERE ap.id=$1 AND ap.status='pending'`, [uuid.parse(req.params.id)]);
+  const ap = await one(`SELECT ap.*, a.action, a.target_type, a.target_id, a.target_user_id, a.report_id FROM appeals ap JOIN moderation_actions a ON a.id=ap.action_id WHERE ap.id=$1 AND ap.status='pending'`, [uuid.parse(req.params.id)]);
   if (!ap) throw notFound();
   await query(`UPDATE appeals SET status=$2, response=$3, reviewer_id=$4, resolved_at=now() WHERE id=$1`, [ap.id, d.decision, d.response, req.user.id]);
+  // One report can produce several actions (e.g. remove + warn). An appeal covers all of them.
+  const related = ap.report_id
+    ? await many(`SELECT * FROM moderation_actions WHERE report_id=$1 AND target_user_id=$2 AND action IN ('remove','warn','suspend')`, [ap.report_id, ap.user_id])
+    : [{ id: ap.action_id, action: ap.action, target_type: ap.target_type, target_id: ap.target_id }];
+  if (ap.report_id) await query(`UPDATE moderation_actions SET appealable=false WHERE report_id=$1 AND id<>$2`, [ap.report_id, ap.action_id]);
   if (d.decision === 'overturned') {
-    if (ap.action === 'remove' && ap.target_type) await restoreContent({ type: ap.target_type, id: ap.target_id, actorId: req.user.id, reason: 'Appeal overturned' });
-    if (ap.action === 'suspend') await query(`UPDATE users SET status='active', suspended_until=NULL WHERE id=$1 AND status='suspended'`, [ap.user_id]);
-    if (['warn', 'suspend', 'remove'].includes(ap.action)) await query(`UPDATE users SET strikes = GREATEST(strikes-1,0) WHERE id=$1`, [ap.user_id]);
+    for (const a of related) {
+      if (a.action === 'remove' && a.target_type) await restoreContent({ type: a.target_type, id: a.target_id, actorId: req.user.id, reason: 'Appeal overturned' });
+      if (a.action === 'suspend') await query(`UPDATE users SET status='active', suspended_until=NULL WHERE id=$1 AND status='suspended'`, [ap.user_id]);
+    }
+    const strikes = related.filter((a) => ['warn', 'suspend'].includes(a.action)).length;
+    if (strikes) await query(`UPDATE users SET strikes = GREATEST(strikes-$2,0) WHERE id=$1`, [ap.user_id, strikes]);
   }
   await logAction({ actorId: req.user.id, targetUserId: ap.user_id, action: d.decision === 'overturned' ? 'appeal_overturned' : 'appeal_upheld', reason: d.response, appealable: false, metadata: { appealId: ap.id } });
   await systemMessage(ap.user_id, d.decision === 'overturned' ? 'Your appeal was successful' : 'Your appeal was reviewed',

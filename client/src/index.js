@@ -1,15 +1,28 @@
-// src/index.js or main.jsx
-import React from "react";
-import ReactDOM from "react-dom/client";
-import App from "./App";
-import { AuthProvider } from "./context/AuthContext";
-import { PostProvider } from "./context/PostContext";
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import './styles/app.css';
+import App from './App';
+import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './context/ToastContext';
+import { AuthProvider } from './context/AuthContext';
+import { RealtimeProvider } from './context/RealtimeContext';
+import { ConfirmProvider } from './components/ui';
 
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(
-  <AuthProvider>
-    <PostProvider>
-      <App />
-    </PostProvider>
-  </AuthProvider>
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <BrowserRouter>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <RealtimeProvider>
+              <ConfirmProvider>
+                <App />
+              </ConfirmProvider>
+            </RealtimeProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </BrowserRouter>
+  </React.StrictMode>,
 );

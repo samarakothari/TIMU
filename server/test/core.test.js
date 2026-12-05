@@ -327,3 +327,44 @@ test('explore, prompts, highlights, categories, settings, badges', async () => {
   const ok = await u.patch('/api/me/profile', { bio: 'Books, badminton and bad puns', pronouns: 'she/her' });
   assert.equal(ok.body.user.bio, 'Books, badminton and bad puns');
 });
+
+test('support tickets: create, staff-only listing, reply lands in inbox', async () => {
+  const u = await makeUser();
+  const r1 = await u.post('/api/support').send({ topic: 'bug', message: 'The feed will not load on my phone at all' });
+  assert.equal(r1.status, 201);
+  const denied = await u.get('/api/admin/support');
+  assert.equal(denied.status, 403);
+  const admin = await makeUser({ birthDate: '2004-01-01' });
+  await query(`UPDATE users SET role='moderator' WHERE id=$1`, [admin.user.id]);
+  const list = await admin.get('/api/admin/support');
+  assert.equal(list.status, 200);
+  const t = list.body.items.find((x) => x.id === r1.body.id);
+  assert.ok(t);
+  const close = await admin.post(`/api/admin/support/${t.id}`).send({ status: 'closed', reply: 'Thanks, fixed now!' });
+  assert.equal(close.status, 200);
+  const inbox = await u.get('/api/inbox');
+  assert.ok(JSON.stringify(inbox.body).includes('Thanks, fixed now!'));
+});
+
+test('appealing a "remove + warn" decision restores the content when overturned', async () => {
+  const author = await makeUser();
+  const reporter = await makeUser();
+  const mod = await makeUser({ birthDate: '2004-01-01' });
+  await query(`UPDATE users SET role='moderator' WHERE id=$1`, [mod.user.id]);
+  const { body: { post } } = await author.post('/api/posts', { body: 'Everyone in that club has awful taste honestly', categorySlug: 'hot-takes', purpose: 'discussion' });
+  assert.equal((await reporter.post('/api/reports', { targetType: 'post', targetId: post.id, reason: 'bullying' })).status, 201);
+  assert.equal((await mod.post('/api/admin/reports/resolve', { targetType: 'post', targetId: post.id, decision: 'warn', reason: 'Insulting members' })).status, 200);
+  const standing = await author.get('/api/appeals/standing');
+  assert.equal(standing.body.strikes, 1);
+  const warn = standing.body.actions.find((a) => a.action === 'warn');
+  assert.ok(warn.appealable);
+  assert.equal((await author.post('/api/appeals', { actionId: warn.id, message: 'It was a joke about music taste, not at anyone.' })).status, 201);
+  const after = await author.get('/api/appeals/standing');
+  assert.equal(after.body.actions.find((a) => a.action === 'remove').appealable, false, 'sibling action covered by the same appeal');
+  const { body: { items } } = await mod.get('/api/admin/appeals');
+  const ap = items.find((x) => x.action.action === 'warn' && x.user.id === author.user.id);
+  assert.equal((await mod.post(`/api/admin/appeals/${ap.id}`, { decision: 'overturned', response: 'Fair enough.' })).status, 200);
+  const p = await author.get(`/api/posts/${post.id}`);
+  assert.equal(p.body.post.status, 'published');
+  assert.equal((await author.get('/api/appeals/standing')).body.strikes, 0);
+});

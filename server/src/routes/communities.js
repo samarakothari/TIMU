@@ -284,6 +284,13 @@ r.post('/:slug/chat', requireActive, ah(async (req, res) => {
   res.status(201).json({ message: msg });
 }));
 
+r.post('/:slug/chat/read', requireAuth, ah(async (req, res) => {
+  const c = await loadCommunity(req.params.slug, req.user);
+  await requireChatMember(c, req.user);
+  await query(`INSERT INTO chat_reads(user_id, community_id, last_read_at) VALUES ($1,$2,now()) ON CONFLICT (user_id, community_id) DO UPDATE SET last_read_at=now()`, [req.user.id, c.id]);
+  res.json({ ok: true });
+}));
+
 r.delete('/:slug/chat/:id', requireAuth, ah(async (req, res) => {
   const c = await loadCommunity(req.params.slug, req.user);
   const m = await one(`SELECT * FROM chat_messages WHERE id=$1 AND community_id=$2`, [uuid.parse(req.params.id), c.id]);

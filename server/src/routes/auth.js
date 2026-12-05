@@ -62,7 +62,7 @@ r.post('/login', ah(async (req, res) => {
   const user = await one('SELECT * FROM users WHERE lower(email)=$1 OR lower(username)=$1', [id]);
   const ok = user && (await verifyPassword(pw, user.password_hash));
   if (!ok || user.status === 'deleted') throw unauthorized('That email/username and password don’t match.');
-  if (user.status === 'banned') throw forbidden('This account has been banned for breaking the Community Guidelines. If you believe this is a mistake, contact safety@timu.co.in.');
+  if (user.status === 'banned') throw forbidden('This account has been banned for breaking the Community Guidelines. If you believe this is a mistake, use the Contact support form at /support.');
   await createSession(res, user.id, req.get('user-agent'));
   res.json({ user: selfUser(user) });
 }));

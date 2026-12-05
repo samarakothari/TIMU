@@ -21,6 +21,7 @@ export const LIMITS = {
   community: { max: 3, windowMs: 24 * 60 * 60 * 1000 },
   search: { max: 120, windowMs: 60 * 1000 },
   appeal: { max: 5, windowMs: 24 * 60 * 60 * 1000 },
+  support: { max: 5, windowMs: 60 * 60 * 1000 },
   reset: { max: 5, windowMs: 60 * 60 * 1000 },
   api: { max: 600, windowMs: 60 * 1000 },
 };

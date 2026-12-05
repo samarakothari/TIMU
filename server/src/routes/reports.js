@@ -74,5 +74,7 @@ appeals.post('/', ah(async (req, res) => {
   if (Date.now() - new Date(a.created_at) > 30 * 864e5) throw bad('Appeals must be made within 30 days.');
   if (await one(`SELECT 1 FROM appeals WHERE action_id=$1`, [a.id])) throw conflict('You’ve already appealed this decision.');
   const row = await one(`INSERT INTO appeals(user_id, action_id, message) VALUES ($1,$2,$3) RETURNING *`, [req.user.id, a.id, d.message]);
+  // One appeal covers every action taken on the same report (e.g. remove + warn).
+  if (a.report_id) await query(`UPDATE moderation_actions SET appealable=false WHERE report_id=$1 AND target_user_id=$2 AND id<>$3`, [a.report_id, req.user.id, a.id]);
   res.status(201).json({ appeal: { id: row.id, status: row.status } });
 }));

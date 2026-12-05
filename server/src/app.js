@@ -17,6 +17,7 @@ import { notifications, inbox } from './routes/notifications.js';
 import { reports, appeals } from './routes/reports.js';
 import uploadRoutes from './routes/uploads.js';
 import adminRoutes from './routes/admin.js';
+import { support, supportAdmin } from './routes/support.js';
 import { REACTIONS, PURPOSES, POST_TYPES, BADGES } from './lib/content.js';
 import { REPORT_REASONS, CRISIS_RESOURCES } from './lib/moderation.js';
 
@@ -53,6 +54,8 @@ export function createApp() {
   api.use('/reports', reports);
   api.use('/appeals', appeals);
   api.use('/uploads', uploadRoutes);
+  api.use('/support', support);
+  api.use('/admin/support', supportAdmin);
   api.use('/admin', adminRoutes);
   api.use('/', feedRoutes);
   api.use((_req, _res, next) => next(notFound('No such endpoint.')));
