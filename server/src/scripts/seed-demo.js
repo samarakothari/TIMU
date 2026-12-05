@@ -21,7 +21,7 @@ if (process.argv.includes('--reset')) {
     await query(`DELETE FROM posts WHERE author_id=$1`, [id]);
     await query(`DELETE FROM users WHERE id=$1`, [id]);
   }
-  await query(`UPDATE communities SET member_count=(SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active'),
+  await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active'),
     post_count=(SELECT count(*) FROM posts p WHERE p.community_id=communities.id AND p.status='published')`);
   console.log(`Removed ${ids.length} demo accounts and their content.`);
   await closeDb();

@@ -118,7 +118,7 @@ r.post('/:slug/join', requireActive, ah(async (req, res) => {
   if (m?.status === 'banned') throw forbidden('You’ve been removed from this community.');
   if (!m) {
     await query(`INSERT INTO community_members(community_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [c.id, req.user.id]);
-    await query(`UPDATE communities SET member_count=(SELECT count(*) FROM community_members WHERE community_id=$1 AND status='active') WHERE id=$1`, [c.id]);
+    await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members WHERE community_id=$1 AND status='active') WHERE id=$1`, [c.id]);
     if (c.created_by) await notify({ userId: c.created_by, type: 'community_join', actorId: req.user.id, communityId: c.id });
     checkBadges(req.user.id, ['explorer']);
   }
@@ -134,7 +134,7 @@ r.post('/:slug/leave', requireAuth, ah(async (req, res) => {
     await query(`UPDATE community_members SET role='owner' WHERE community_id=$1 AND user_id=$2`, [c.id, other.user_id]);
   }
   if (m && m.status !== 'banned') await query(`DELETE FROM community_members WHERE community_id=$1 AND user_id=$2`, [c.id, req.user.id]);
-  await query(`UPDATE communities SET member_count=(SELECT count(*) FROM community_members WHERE community_id=$1 AND status='active') WHERE id=$1`, [c.id]);
+  await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members WHERE community_id=$1 AND status='active') WHERE id=$1`, [c.id]);
   res.json({ membership: null });
 }));
 
@@ -179,7 +179,7 @@ r.post('/:slug/members/:userId/ban', requireAuth, ah(async (req, res) => {
   } else {
     await query(`DELETE FROM community_members WHERE community_id=$1 AND user_id=$2 AND status='banned'`, [c.id, uid]);
   }
-  await query(`UPDATE communities SET member_count=(SELECT count(*) FROM community_members WHERE community_id=$1 AND status='active') WHERE id=$1`, [c.id]);
+  await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members WHERE community_id=$1 AND status='active') WHERE id=$1`, [c.id]);
   const action = await logAction({ actorId: req.user.id, targetUserId: uid, communityId: c.id, action: banned ? 'community_ban' : 'community_unban', reason });
   if (banned) {
     const { systemMessage } = await import('../lib/notify.js');

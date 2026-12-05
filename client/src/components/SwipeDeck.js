@@ -35,13 +35,13 @@ export default function SwipeDeck({ feed }) {
   const prev = () => { if (index > 0) { setDir(-1); setIndex((i) => i - 1); } };
   const replace = (p) => setItems((list) => list.map((x) => (x.id === p.id ? p : x)));
 
-  if (initial && loading) return <div className="deck"><div className="deck-card" style={{ display: 'grid', placeItems: 'center' }}><Spinner /></div></div>;
+  if (initial && loading) return <div className="deck"><div className="deck-card" style={{ display: 'grid', placeItems: 'center', minHeight: 320 }}><Spinner /></div></div>;
   if (!post) return <Empty emoji="🃏" title="No cards to swipe">Try another feed or category.</Empty>;
 
   return (
     <div>
       <div className="deck">
-        {items[index + 1] && <div className="deck-card" style={{ transform: 'scale(.95) translateY(14px)', opacity: 0.6 }} aria-hidden="true" />}
+        {items[index + 1] && <div className="deck-card" style={{ transform: 'scale(.96) translateY(10px)', opacity: 0.5 }} aria-hidden="true" />}
         <AnimatePresence initial={false} custom={dir}>
           <DeckCard key={post.id} post={post} dir={dir} onNext={next} onPrev={prev} onChange={replace} />
         </AnimatePresence>
@@ -51,7 +51,7 @@ export default function SwipeDeck({ feed }) {
         <Link to={`/p/${post.id}#comments`} className="round big" aria-label="Open discussion"><Icon name="comment" /></Link>
         <button className="round" onClick={next} disabled={index >= items.length - 1 && !hasMore} aria-label="Next post"><Icon name="right" /></button>
       </div>
-      <p className="deck-hint">{index + 1} of {items.length}{hasMore ? '+' : ''} · swipe or use ← → · double-tap to react</p>
+      <p className="deck-hint">Swipe or use ← → for the next story · double-tap to react</p>
     </div>
   );
 }
@@ -84,18 +84,18 @@ function DeckCard({ post, dir, onNext, onPrev, onChange }) {
       transition={{ type: 'spring', stiffness: 320, damping: 32 }} drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.7}
       onDragEnd={(_, info) => { if (info.offset.x < -90 || info.velocity.x < -500) onNext(); else if (info.offset.x > 90 || info.velocity.x > 500) onPrev(); }}
       onClick={onTap}>
-      <div className="bg-glow" />
       <div className="post-head" style={{ position: 'relative' }}>
-        <Avatar user={post.author} size={44} />
-        <div className="post-author grow"><span className="name"><UserName user={post.author} /></span><PostMeta post={post} /></div>
+        <Avatar user={post.author} size={40} />
+        <div className="post-author grow"><span className="name"><UserName user={post.author} />{post.isDemo && !post.author?.isDemo && <span className="badge-demo">Demo</span>}</span><PostMeta post={post} /></div>
       </div>
-      <div className="post-labels">{purpose && <span className="purpose-pill">{purpose.emoji} {purpose.label}</span>}</div>
+      
       <div className="deck-scroll" style={{ position: 'relative' }}>
         {post.contentWarning && user?.sensitiveBlur !== false && !post.isMine ? (
           <div className="cw-cover"><Icon name="eyeOff" /><b>Sensitive topic</b><Link className="btn btn-soft btn-sm" to={`/p/${post.id}`}>Open post</Link></div>
         ) : (
           <>
-            {post.title && <h2 className="post-title" style={{ fontSize: 24 }}>{post.title}</h2>}
+            {purpose && <div className="purpose-line">{purpose.emoji} {purpose.label}</div>}
+            {post.title && <h2 className="post-title deck-title">{post.title}</h2>}
             {post.body && <RichText text={post.body} className="post-body lg" />}
             <ImageGrid images={post.images} />
             <Poll post={post} onChange={onChange} />

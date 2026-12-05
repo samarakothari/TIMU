@@ -24,6 +24,7 @@ function Sidebar() {
     ['/', 'home', 'Home'],
     ['/explore', 'compass', 'Explore'],
     ['/communities', 'users', 'Communities'],
+    ['/leaderboard', 'trophy', 'Leaderboard'],
     ['/notifications', 'bell', 'Notifications', unread],
     ['/inbox', 'inbox', 'Inbox', inboxUnread],
     [user ? `/u/${user.username}` : '/login', 'user', 'Profile'],
@@ -36,9 +37,6 @@ function Sidebar() {
           <Icon name={icon} size={23} /><span className="label">{label}</span>{n > 0 && <span className="count">{n > 99 ? '99+' : n}</span>}
         </NavLink>
       ))}
-      {['admin', 'moderator'].includes(user?.role) && (
-        <NavLink to="/admin" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name="shield" size={23} /><span className="label">Admin</span></NavLink>
-      )}
       <StreakButton variant="nav" />
       <div className="sidebar-create"><Link to="/create" className="btn btn-primary btn-lg btn-block"><Icon name="plus" size={20} /><span className="label">Create</span></Link></div>
       <div className="sidebar-foot">
@@ -76,6 +74,7 @@ function TopBar() {
       <Link to="/" aria-label="TIMU home"><Wordmark /></Link>
       <div className="row gap-4">
         <Link to="/search" className="icon-btn" aria-label="Search"><Icon name="search" /></Link>
+        <Link to="/leaderboard" className="icon-btn" aria-label="Leaderboard"><Icon name="trophy" /></Link>
         {user ? (
           <>
             <StreakButton variant="chip" />
@@ -110,50 +109,64 @@ function BottomBar() {
 
 function RightRail() {
   const [data, setData] = useState(null);
+  const [top, setTop] = useState(null);
   const { pathname } = useLocation();
-  useEffect(() => { api.get('/explore').then(setData).catch(() => {}); }, []);
+  useEffect(() => {
+    api.get('/explore').then(setData).catch(() => {});
+    api.get('/leaderboard').then((d) => setTop(d.items.slice(0, 3))).catch(() => {});
+  }, []);
   if (pathname.startsWith('/explore') || pathname.startsWith('/search')) return null;
   return (
     <aside className="rail" aria-label="Discover">
       <SearchBox />
       {data?.prompt && (
-        <div className="prompt-card">
+        <section className="panel prompt-panel">
           <div className="eyebrow">Today’s prompt</div>
-          <h3>{data.prompt.text}</h3>
-          <div className="row between" style={{ position: 'relative', zIndex: 1 }}>
-            <Link to={`/create?prompt=${data.prompt.id}`} className="btn btn-sm">Answer</Link>
-            <Link to={`/prompts/${data.prompt.id}`} className="tiny bold" style={{ color: '#fff' }}>{plural(data.prompt.answers, 'answer')} →</Link>
+          <p className="prompt-text">{data.prompt.text}</p>
+          <div className="row between">
+            <Link to={`/create?prompt=${data.prompt.id}`} className="btn btn-primary btn-sm">Answer</Link>
+            <Link to={`/prompts/${data.prompt.id}`} className="tiny bold muted">See answers →</Link>
           </div>
-        </div>
+        </section>
+      )}
+      {top?.length > 0 && !pathname.startsWith('/leaderboard') && (
+        <section className="panel">
+          <h3>🏆 Hall of Chaos <Link to="/leaderboard" className="tiny muted">View all</Link></h3>
+          <ol className="rail-lb">
+            {top.map((p, i) => (
+              <li key={p.id}><Link to={`/p/${p.id}`}>
+                <span className="m">{['🥇', '🥈', '🥉'][i]}</span>
+                <span className="grow truncate">{p.title || p.body}</span>
+                <span className="tiny muted">{compact(p.reactions.total)}</span>
+              </Link></li>
+            ))}
+          </ol>
+        </section>
       )}
       {data?.topics?.length > 0 && (
-        <div className="panel">
-          <h3>Trending topics <Icon name="flame" size={16} style={{ color: 'var(--rose)' }} /></h3>
-          <div className="stack">
-            {data.topics.slice(0, 6).map((t, i) => (
-              <Link key={t.tag} to={`/tags/${t.tag}`} className="row between" style={{ padding: '7px 0' }}>
-                <span><span className="tiny muted">{i + 1} · Trending</span><br /><b>#{t.tag}</b></span>
-                <span className="tiny muted">{compact(t.n)} {t.n === 1 ? "post" : "posts"}</span>
-              </Link>
-            ))}
+        <section className="panel">
+          <h3>Trending tags</h3>
+          <div className="tag-cloud">
+            {data.topics.slice(0, 8).map((t) => <Link key={t.tag} to={`/tags/${t.tag}`} className="chip sm">#{t.tag}</Link>)}
           </div>
-        </div>
+        </section>
       )}
       {data?.communities?.length > 0 && (
-        <div className="panel">
+        <section className="panel">
           <h3>Communities for you <Link to="/communities" className="tiny muted">See all</Link></h3>
           <div className="stack gap-10">
             {data.communities.slice(0, 4).map((c) => (
-              <Link key={c.slug} to={`/communities/${c.slug}`} className="row gap-10">
-                <span className="comm-icon" style={{ '--c': c.color, width: 40, height: 40, fontSize: 20, borderRadius: 12 }}>{c.emoji}</span>
-                <span className="grow"><b className="small truncate" style={{ display: 'block' }}>{c.name}</b><span className="tiny muted">{plural(c.memberCount, 'member')}</span></span>
+              <Link key={c.slug} to={`/communities/${c.slug}`} className="row gap-10 rail-comm">
+                <span className="comm-icon" style={{ '--c': c.color, width: 36, height: 36, fontSize: 18, borderRadius: 10 }}>{c.emoji}</span>
+                <span className="grow" style={{ minWidth: 0 }}><b className="small truncate" style={{ display: 'block' }}>{c.name}</b><span className="tiny muted">{plural(c.memberCount, 'member')}</span></span>
               </Link>
             ))}
           </div>
-        </div>
+        </section>
       )}
-      <div className="tiny muted" style={{ lineHeight: 1.9, padding: '0 6px' }}>
-        <Link to="/guidelines">Community Guidelines</Link> · <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link> · <Link to="/support">Support</Link> · <Link to="/highlights">Weekly highlights</Link><br />© {new Date().getFullYear()} TIMU — Your life. Your stories. Your people.
+      <div className="rail-foot tiny muted">
+        <Link to="/guidelines">Guidelines</Link> · <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link> · <Link to="/support">Support</Link> · <Link to="/highlights">Weekly highlights</Link>
+        <div>© {new Date().getFullYear()} TIMU</div>
       </div>
     </aside>
   );

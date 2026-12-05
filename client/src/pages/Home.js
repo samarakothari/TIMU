@@ -60,45 +60,36 @@ export default function Home() {
   return (
     <main className="main-col">
       <div className="sticky-head feed-head pad-x">
-        <Tabs tabs={TABS} value={tab} onChange={(k) => set('tab', k)} layoutId="hometab" />
-        <div className="feed-toolbar">
-          <div className="grow row gap-8" style={{ minWidth: 0 }}>
-            {activeCat ? (
-              <>
-                <button className="chip sm active" style={{ background: activeCat.color, borderColor: activeCat.color, color: '#fff' }} onClick={() => set('category', '')}>{activeCat.emoji} {activeCat.name} <Icon name="x" size={13} /></button>
-                <Link to={`/c/${activeCat.slug}`} className="tiny bold muted truncate">Open space →</Link>
-              </>
-            ) : <span className="small muted bold">All spaces</span>}
+        <div className="feed-tabs-row">
+          <Tabs tabs={TABS} value={tab} onChange={(k) => set('tab', k)} layoutId="hometab" />
+          <div className="row gap-4 feed-tools">
+            <Menu width={240} trigger={<button className={`icon-btn sm ${purpose || type ? 'on' : ''}`} aria-label="Filter posts"><Icon name="filter" size={18} /></button>}>
+              <div className="eyebrow" style={{ padding: '8px 12px 4px' }}>Purpose</div>
+              <MenuItem onClick={() => set('purpose', '')}>{!purpose ? '✓ ' : ''}Any purpose</MenuItem>
+              {PURPOSES.map((p) => <MenuItem key={p.key} onClick={() => set('purpose', p.key)}>{purpose === p.key ? '✓ ' : ''}{p.emoji} {p.label}</MenuItem>)}
+              <div className="eyebrow" style={{ padding: '8px 12px 4px' }}>Post type</div>
+              <MenuItem onClick={() => set('type', '')}>{!type ? '✓ ' : ''}Any type</MenuItem>
+              {POST_TYPES.map((p) => <MenuItem key={p.key} onClick={() => set('type', p.key)}>{type === p.key ? '✓ ' : ''}{p.emoji} {p.label}</MenuItem>)}
+            </Menu>
+            <button className="icon-btn sm" onClick={refresh} aria-label="Refresh feed"><Icon name="refresh" size={18} /></button>
           </div>
-          <Menu width={240} trigger={<button className={`icon-btn sm ${purpose || type ? 'on' : ''}`} aria-label="Filter" style={purpose || type ? { color: 'var(--fuchsia)' } : undefined}><Icon name="filter" size={18} /></button>}>
-            <div className="eyebrow" style={{ padding: '8px 12px 4px' }}>Purpose</div>
-            <MenuItem onClick={() => set('purpose', '')}>{!purpose ? '✓ ' : ''}Any purpose</MenuItem>
-            {PURPOSES.map((p) => <MenuItem key={p.key} onClick={() => set('purpose', p.key)}>{purpose === p.key ? '✓ ' : ''}{p.emoji} {p.label}</MenuItem>)}
-            <div className="eyebrow" style={{ padding: '8px 12px 4px' }}>Post type</div>
-            <MenuItem onClick={() => set('type', '')}>{!type ? '✓ ' : ''}Any type</MenuItem>
-            {POST_TYPES.map((p) => <MenuItem key={p.key} onClick={() => set('type', p.key)}>{type === p.key ? '✓ ' : ''}{p.emoji} {p.label}</MenuItem>)}
-          </Menu>
-          <button className="icon-btn sm" onClick={refresh} aria-label="Refresh feed"><Icon name="refresh" size={18} /></button>
+        </div>
+        <div className="cat-strip" role="list" aria-label="Categories">
+          <button role="listitem" className={`cat-chip ${!category ? 'active' : ''}`} onClick={() => set('category', '')}>All</button>
+          {cats.map((c) => (
+            <button role="listitem" key={c.slug} className={`cat-chip ${category === c.slug ? 'active' : ''}`} style={{ '--c': c.color }} onClick={() => set('category', category === c.slug ? '' : c.slug)}>
+              <span aria-hidden="true">{c.emoji}</span> {c.name}
+            </button>
+          ))}
         </div>
       </div>
 
       <AnimatePresence>{fresh && <motion.button className="new-posts-pill" onClick={refresh} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><Icon name="up" size={16} /> New posts</motion.button>}</AnimatePresence>
 
-      <div className="cat-bubbles pad-x" role="list" aria-label="Spaces">
-        <button role="listitem" className={`cat-bubble ${!category ? 'active' : ''}`} onClick={() => set('category', '')} style={{ '--c': '#d946ef' }}>
-          <span className="ring"><span className="disc all">✨</span></span><span className="nm">For you</span>
-        </button>
-        {cats.map((c) => (
-          <button role="listitem" key={c.slug} className={`cat-bubble ${category === c.slug ? 'active' : ''}`} onClick={() => set('category', category === c.slug ? '' : c.slug)} style={{ '--c': c.color }}>
-            <span className="ring"><span className="disc">{c.emoji}</span></span><span className="nm">{c.name}</span>
-            {c.postsThisWeek > 0 && <span className="hot" aria-label={`${c.postsThisWeek} new this week`}>{c.postsThisWeek > 9 ? '9+' : c.postsThisWeek}</span>}
-          </button>
-        ))}
-      </div>
-
       <div className="pad-x" style={{ paddingTop: 4 }}>
-        {(activePurpose || activeType) && (
-          <div className="row gap-8 mb-12 wrap">
+        {(activePurpose || activeType || activeCat) && (
+          <div className="row gap-8 mt-12 wrap">
+            {activeCat && <Link to={`/c/${activeCat.slug}`} className="chip sm">Open {activeCat.name} →</Link>}
             {activePurpose && <button className="chip sm active" onClick={() => set('purpose', '')}>{activePurpose.emoji} {activePurpose.label} <Icon name="x" size={14} /></button>}
             {activeType && <button className="chip sm active" onClick={() => set('type', '')}>{activeType.emoji} {activeType.label} <Icon name="x" size={14} /></button>}
           </div>

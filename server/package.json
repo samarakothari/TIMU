@@ -12,6 +12,7 @@
     "dev": "node --watch src/index.js",
     "migrate": "node src/scripts/migrate.js",
     "seed:demo": "node src/scripts/seed-demo.js",
+    "seed:content": "node src/scripts/seed-content.js",
     "make-admin": "node src/scripts/make-admin.js",
     "import:firestore": "node src/scripts/import-firestore.js",
     "test": "node --test --test-concurrency=1 test/*.test.js"

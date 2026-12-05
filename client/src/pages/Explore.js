@@ -90,13 +90,21 @@ export default function Explore() {
             <h3>{d.prompt.text}</h3>
             <div className="row gap-8" style={{ position: 'relative', zIndex: 1 }}>
               <Link to={`/create?prompt=${d.prompt.id}`} className="btn btn-sm">Answer</Link>
-              <Link to={`/prompts/${d.prompt.id}`} className="btn btn-sm" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }}>{plural(d.prompt.answers, 'answer')}</Link>
+              <Link to={`/prompts/${d.prompt.id}`} className="btn btn-sm btn-ghost-light">{d.prompt.answers ? plural(d.prompt.answers, 'answer') : 'See answers'}</Link>
             </div>
           </div>
         </div>
       )}
 
-      <Section title="Spaces" icon="🧭">
+      <div className="pad-x mt-16">
+        <Link to="/leaderboard" className="lb-banner">
+          <span className="em">🏆</span>
+          <span className="grow"><b>Hall of Chaos</b><br /><span className="small muted">The leaderboard: TIMU’s most-reacted stories of all time</span></span>
+          <Icon name="right" size={18} />
+        </Link>
+      </div>
+
+      <Section title="Categories" icon="🧭">
         <div className="grid-4 pad-x">
           {d.categories?.map((c, i) => (
             <motion.div key={c.slug} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
@@ -111,7 +119,7 @@ export default function Explore() {
 
       {d.trending?.length > 0 && (
         <Section title="Trending discussions" icon="🔥" to="/?tab=trending">
-          <div className="hscroll pad-x">{d.trending.map((p) => <MiniPost key={p.id} post={p} />)}</div>
+          <div className="mini-grid three pad-x">{d.trending.slice(0, 6).map((p) => <MiniPost key={p.id} post={p} />)}</div>
         </Section>
       )}
 
@@ -129,7 +137,7 @@ export default function Explore() {
 
       {d.advice?.length > 0 && (
         <Section title="People asking for advice" icon="🧭" to="/?tab=latest&purpose=advice">
-          <div className="hscroll pad-x">{d.advice.map((p) => <MiniPost key={p.id} post={p} />)}</div>
+          <div className="mini-grid three pad-x">{d.advice.slice(0, 6).map((p) => <MiniPost key={p.id} post={p} />)}</div>
         </Section>
       )}
 

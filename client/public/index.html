@@ -17,7 +17,8 @@
       // Apply the saved theme before first paint to avoid a flash.
       (function () {
         try {
-          var p = localStorage.getItem('timu-theme') || 'system';
+          // Light by default; dark only when someone picks it in Settings.
+          var p = localStorage.getItem('timu-theme-v2') || 'light';
           var dark = p === 'dark' || (p === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         } catch (e) {}
