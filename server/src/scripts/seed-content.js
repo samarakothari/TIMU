@@ -35,12 +35,13 @@ const PURPOSES = ['venting', 'advice', 'am_i_wrong', 'sharing', 'laugh', 'discus
 const TYPE_FOR = { advice: 'advice', laugh: 'meme', sharing: 'experience', am_i_wrong: 'text', venting: 'text', discussion: 'text' };
 // Which reactions people tend to leave on each kind of post.
 const MIX = {
-  laugh: { funny: 6, relatable: 4, support: 0.3, interesting: 0.6, helpful: 0.1 },
-  venting: { support: 6, relatable: 5, helpful: 0.4, interesting: 0.2, funny: 0 },
-  advice: { helpful: 5, support: 3, relatable: 3, interesting: 1, funny: 0.2 },
-  am_i_wrong: { relatable: 4, interesting: 4, support: 2, funny: 1.2, helpful: 0.8 },
-  sharing: { support: 4, relatable: 5, funny: 1.5, interesting: 2, helpful: 0.5 },
-  discussion: { interesting: 6, relatable: 4, funny: 2, helpful: 0.8, support: 0.5 },
+  laugh: { funny: 6, cringe: 4, fire: 1, shook: 0.8, cry: 1.2 },
+  venting: { cry: 6, fire: 1.5, cringe: 0.6, shook: 0.4, funny: 0 },
+  advice: { fire: 4, shook: 2.5, cringe: 1.5, cry: 1, funny: 0.4 },
+  am_i_wrong: { shook: 4, cringe: 3.5, fire: 1.5, funny: 1.5, cry: 0.6 },
+  sharing: { fire: 4, cringe: 2, funny: 2, cry: 1.5, shook: 1.5 },
+  discussion: { fire: 5, shook: 4, funny: 2, cringe: 1, cry: 0.3 },
+  timu: { funny: 6, cringe: 5, cry: 2.2, shook: 1.4, fire: 1.2 },
 };
 
 /**
@@ -121,8 +122,9 @@ const all = [];
 for (const f of files) {
   const text = await fs.readFile(path.join(dir, f), 'utf8');
   const isComm = f === 'communities.txt';
-  const slug = f.replace(/\.txt$/, '');
-  parse(text, isComm).forEach((p, i) => all.push({ ...p, category: isComm ? p.category : slug, key: `demo:${slug}:${i + 1}`, n: i }));
+  const base = f.replace(/\.txt$/, '');
+  const slug = base.replace(/\.\d+$/, ''); // today-i-messed-up.2.txt -> today-i-messed-up
+  parse(text, isComm).forEach((p, i) => all.push({ ...p, category: isComm ? p.category : slug, key: `demo:${base}:${i + 1}`, n: i }));
 }
 
 const cats = new Set((await many(`SELECT slug FROM categories`)).map((c) => c.slug));
@@ -184,7 +186,7 @@ for (const p of all) {
        content_warning, is_demo, legacy_id, demo_reaction_counts, created_at, updated_at)
      VALUES ($1,$2,true,$3,$4,$5,$6,$7,$8,$9,$10,'published',$11,true,$12,$13,$14,$14)`,
     [id, author, anonIdentity(author, id).name, p.category, p.community ? comms.get(p.community) : null, TYPE_FOR[p.purpose] || 'text',
-      p.purpose, p.title, p.body, p.tags, p.contentWarning, p.key, JSON.stringify(demoReactions(p.purpose, p.n)), created],
+      p.purpose, p.title, p.body, p.tags, p.contentWarning, p.key, JSON.stringify(demoReactions(p.category === 'today-i-messed-up' ? 'timu' : p.purpose, p.n)), created],
   );
   await recountReactions('posts', 'post_id', 'post_reactions', id);
   added += 1;

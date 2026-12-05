@@ -7,6 +7,19 @@ export const REACTIONS = {
 };
 export const REACTION_KINDS = Object.keys(REACTIONS);
 
+// Post reactions: the five from the original TIMU app.
+export const POST_REACTIONS = {
+  fire: { label: 'Fire', emoji: '🔥' },
+  funny: { label: 'LOL', emoji: '😂' },
+  shook: { label: 'Shook', emoji: '🤯' },
+  cringe: { label: 'Cringe', emoji: '😬' },
+  cry: { label: 'Crying', emoji: '😭' },
+};
+export const POST_REACTION_KINDS = Object.keys(POST_REACTIONS);
+// How the earlier post reactions carry over (see migration 006).
+export const LEGACY_POST_REACTION = { relatable: 'cringe', funny: 'funny', support: 'cry', helpful: 'fire', interesting: 'shook' };
+export const TIMU_CATEGORY = 'today-i-messed-up';
+
 export const PURPOSES = {
   venting: { label: 'Just venting', emoji: '🌧️' },
   advice: { label: 'Need advice', emoji: '🧭' },
@@ -23,6 +36,7 @@ export const POST_TYPES = {
 export const POST_TYPE_KEYS = Object.keys(POST_TYPES);
 
 export const CATEGORIES = [
+  { slug: 'today-i-messed-up', name: 'Today I Messed Up', emoji: '🤦', color: '#e11d48', description: 'What TIMU is all about. Start with “Today I messed up by…” and tell us everything.', filters: ['school', 'family', 'texting', 'crush', 'food', 'public'] },
   { slug: 'relationships', name: 'Relationships', emoji: '💘', color: '#f43f5e', description: 'Crushes, dating dilemmas, mixed signals and advice.', filters: ['crush', 'dating', 'breakup', 'mixed-signals', 'situationship'] },
   { slug: 'drama', name: 'Drama', emoji: '🍿', color: '#ec4899', description: 'Your own messy storytimes and plot twists. No real names, no call-outs, no screenshots.', filters: ['storytime', 'plot-twist', 'group-chat', 'family-drama', 'ex-drama'] },
   { slug: 'memes', name: 'Memes & Humour', emoji: '😂', color: '#eab308', description: 'Relatable humour, funny moments and memes.', filters: ['relatable', 'school-memes', 'wholesome', 'chaos', 'pets'] },
@@ -81,7 +95,7 @@ export const BADGES = {
   first_comment: { name: 'Conversation Starter', emoji: '💬', description: 'Left a first comment.' },
   helpful_10: { name: 'Helpful Human', emoji: '💡', description: 'Comments marked helpful 10 times.' },
   helpful_50: { name: 'Community Guide', emoji: '🧭', description: 'Comments marked helpful 50 times — recognised helpful contributor.' },
-  supporter: { name: 'Good Vibes', emoji: '🤗', description: 'Sent support reactions to 25 posts.' },
+  supporter: { name: 'Hype Squad', emoji: '🔥', description: 'Gave 25 posts a 🔥 reaction.' },
   explorer: { name: 'Explorer', emoji: '🧭', description: 'Joined 3 communities.' },
   community_builder: { name: 'Community Builder', emoji: '🏗️', description: 'Created a community.' },
   prompt_pal: { name: 'Prompt Pal', emoji: '🌤️', description: 'Answered 5 daily prompts.' },

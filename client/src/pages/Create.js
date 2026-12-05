@@ -179,7 +179,7 @@ export default function Create() {
             {existing && <span className="status-pill neutral">{existing.status === 'draft' ? 'Draft' : 'Published'}</span>}
           </div>
           <input className="input bare title-in" placeholder={f.type === 'poll' ? 'Ask your question…' : f.type === 'advice' ? 'What do you need advice on?' : 'Title (optional)'} value={f.title} maxLength={140} onChange={(e) => set('title', e.target.value)} aria-label="Title" />
-          <textarea className="textarea bare body-in mt-8" placeholder={{ advice: 'Give some context so people can help…', meme: 'Caption it…', experience: 'Tell the story…', poll: 'Add context (optional)…', image: 'Say something about it…' }[f.type] || 'What’s on your mind? Use @ to mention and # for tags.'}
+          <textarea className="textarea bare body-in mt-8" placeholder={f.categorySlug === 'today-i-messed-up' ? 'Today I messed up by…' : { advice: 'Give some context so people can help…', meme: 'Caption it…', experience: 'Tell the story…', poll: 'Add context (optional)…', image: 'Say something about it…' }[f.type] || 'What’s on your mind? Use @ to mention and # for tags.'}
             value={f.body} maxLength={bodyMax} onChange={(e) => set('body', e.target.value)} aria-label="Post text" />
 
           {f.type === 'poll' && (

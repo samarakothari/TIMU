@@ -71,7 +71,7 @@ function DeckCard({ post, dir, onNext, onPrev, onChange }) {
   };
   const onTap = () => {
     const now = Date.now();
-    if (now - lastTap < 300 && !post.reactions.mine) { react('relatable'); toast('🫶 Relatable'); }
+    if (now - lastTap < 300 && !post.reactions.mine) { react('funny'); toast('😂 LOL'); }
     setLastTap(now);
   };
   const variants = {

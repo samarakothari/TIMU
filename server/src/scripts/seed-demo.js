@@ -123,12 +123,12 @@ for (const [i, who, body] of COMMENTS) {
   if (i === 5 && who === 'aanya') await U('arjun').post(`/comments/${comment.id}/react`, { kind: 'helpful' });
 }
 
-const KINDS = ['relatable', 'helpful', 'funny', 'support', 'interesting'];
+const KINDS = ['fire', 'funny', 'shook', 'cringe', 'cry'];
 const names = Object.keys(users).map((k) => k.replace('demo_', ''));
 for (const [i, p] of posts.entries()) {
   for (const [j, who] of names.entries()) {
     if (who === p.who || (i + j) % 3 === 0) continue;
-    const kind = p.purpose === 'laugh' ? 'funny' : p.purpose === 'venting' ? 'support' : p.purpose === 'advice' ? (j % 2 ? 'helpful' : 'relatable') : KINDS[(i + j) % KINDS.length];
+    const kind = p.purpose === 'laugh' ? (j % 2 ? 'funny' : 'cringe') : p.purpose === 'venting' ? 'cry' : p.purpose === 'advice' ? (j % 2 ? 'fire' : 'shook') : KINDS[(i + j) % KINDS.length];
     await U(who).post(`/posts/${p.id}/react`, { kind });
   }
   if (p.poll) for (const [j, who] of names.entries()) if (who !== p.who) await U(who).post(`/posts/${p.id}/vote`, { optionId: p.poll.options[(i + j) % p.poll.options.length].id });

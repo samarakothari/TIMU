@@ -6,7 +6,7 @@ import { requireAuth } from '../lib/auth.js';
 import { hit } from '../lib/ratelimit.js';
 import { hydratePosts, publicUser } from '../lib/serialize.js';
 import { hiddenAuthorFilter, livePostFilter } from '../lib/visibility.js';
-import { PURPOSE_KEYS, POST_TYPE_KEYS, DAILY_PROMPTS, CATEGORIES } from '../lib/content.js';
+import { PURPOSE_KEYS, POST_TYPE_KEYS, DAILY_PROMPTS, CATEGORIES, TIMU_CATEGORY } from '../lib/content.js';
 import { tag as tagSchema } from '../lib/validate.js';
 
 const r = Router();
@@ -122,10 +122,9 @@ r.get('/feed', ah(async (req, res) => {
 }));
 
 // ---------- Leaderboard (Hall of Chaos) ----------
-// The original TIMU leaderboard: the 10 stories with the most reactions.
+// The original TIMU leaderboard: the 10 "Today I messed up" stories with the most reactions.
 r.get('/leaderboard', ah(async (req, res) => {
-  const q = z.object({ category: z.string().max(40).optional() }).parse(req.query);
-  const { items } = await runFeed(req.user, { tab: 'top', category: q.category || undefined, limit: 10, cursor: 0, full: true });
+  const { items } = await runFeed(req.user, { tab: 'top', category: TIMU_CATEGORY, limit: 10, cursor: 0, full: true });
   res.json({ items });
 }));
 
@@ -253,7 +252,7 @@ r.get('/explore', ah(async (req, res) => {
     todaysPrompt(),
     many(`SELECT c.*, (SELECT count(*)::int FROM posts p WHERE p.category_slug=c.slug AND p.status='published' AND p.created_at > now() - interval '7 days') AS posts_week,
             ${vid ? `EXISTS (SELECT 1 FROM category_follows f WHERE f.category_slug=c.slug AND f.user_id=$1)` : 'false'} AS following
-          FROM categories c WHERE c.is_active ORDER BY posts_week DESC, c.sort LIMIT 8`, vid ? [vid] : []),
+          FROM categories c WHERE c.is_active ORDER BY (c.slug = '${TIMU_CATEGORY}') DESC, posts_week DESC, c.sort LIMIT 8`, vid ? [vid] : []),
     many(`SELECT c.* FROM communities c WHERE c.status='active'
           ${vid ? `AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id=c.id AND m.user_id=$1)` : ''}
           ORDER BY c.member_count DESC, c.post_count DESC LIMIT 8`, vid ? [vid] : []),

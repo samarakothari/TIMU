@@ -5,7 +5,7 @@ import { one, many, query } from '../db/index.js';
 import { ah, bad, forbidden, notFound } from '../lib/errors.js';
 import { requireAuth, requireActive } from '../lib/auth.js';
 import { hit } from '../lib/ratelimit.js';
-import { postInput, reactionKind, uuid, text, tag, purpose, image } from '../lib/validate.js';
+import { postInput, postReactionKind, uuid, text, tag, purpose, image } from '../lib/validate.js';
 import { analyzeText, CRISIS_RESOURCES } from '../lib/moderation.js';
 import { anonIdentity } from '../lib/anon.js';
 import { hydratePosts } from '../lib/serialize.js';
@@ -188,7 +188,7 @@ r.delete('/:id', requireAuth, ah(async (req, res) => {
 
 r.post('/:id/react', requireActive, ah(async (req, res) => {
   hit('react', req.user.id);
-  const { kind } = z.object({ kind: reactionKind.nullable() }).parse(req.body);
+  const { kind } = z.object({ kind: postReactionKind.nullable() }).parse(req.body);
   const p = await getVisiblePost(req.params.id, req.user);
   await assertCanInteract(req.user, p);
   const prev = await one(`SELECT kind FROM post_reactions WHERE post_id=$1 AND user_id=$2`, [p.id, req.user.id]);
@@ -196,7 +196,7 @@ r.post('/:id/react', requireActive, ah(async (req, res) => {
   else await query(`INSERT INTO post_reactions(post_id, user_id, kind) VALUES ($1,$2,$3) ON CONFLICT (post_id, user_id) DO UPDATE SET kind=EXCLUDED.kind`, [p.id, req.user.id, kind]);
   await recountReactions('posts', 'post_id', 'post_reactions', p.id);
   if (kind && !prev) await notify({ userId: p.author_id, type: 'reaction', actorId: req.user.id, postId: p.id, data: { kind } });
-  if (kind === 'support') checkBadges(req.user.id, ['supporter']);
+  if (kind === 'fire') checkBadges(req.user.id, ['supporter']);
   const fresh = await one(`SELECT reaction_counts, reactions_total FROM posts WHERE id=$1`, [p.id]);
   emitTo(`post:${p.id}`, 'post:reactions', { postId: p.id, counts: fresh.reaction_counts, total: fresh.reactions_total });
   const [post] = await hydratePosts([{ ...p, ...fresh }], req.user);
