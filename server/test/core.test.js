@@ -125,10 +125,13 @@ test('reactions, bookmarks, polls, drafts, edit and delete', async () => {
 
   const r1 = await b.post(`/api/posts/${pid}/react`, { kind: 'funny' });
   assert.equal(r1.body.reactions.counts.funny, 1);
-  const r2 = await b.post(`/api/posts/${pid}/react`, { kind: 'relatable' });
+  const r2 = await b.post(`/api/posts/${pid}/react`, { kind: 'cringe' });
   assert.equal(r2.body.reactions.counts.funny, 0);
-  assert.equal(r2.body.reactions.counts.relatable, 1);
-  assert.equal(r2.body.reactions.mine, 'relatable');
+  assert.equal(r2.body.reactions.counts.cringe, 1);
+  assert.equal(r2.body.reactions.mine, 'cringe');
+  assert.deepEqual(Object.keys(r2.body.reactions.counts).sort(), ['cringe', 'cry', 'fire', 'funny', 'shook']);
+  const old = await b.post(`/api/posts/${pid}/react`, { kind: 'relatable' });
+  assert.equal(old.status, 400, 'retired post reactions are rejected');
   const bm = await b.post(`/api/posts/${pid}/bookmark`, {});
   assert.equal(bm.body.bookmarked, true);
   const marks = await b.get('/api/me/bookmarks');
@@ -399,7 +402,8 @@ test('Drama and Confessions categories exist', async () => {
   const { body } = await u.get('/api/categories');
   const slugs = body.categories.map((c) => c.slug);
   assert.ok(slugs.includes('drama') && slugs.includes('confessions'));
-  assert.equal(slugs.length, 10);
+  assert.equal(slugs[0], 'today-i-messed-up', 'TIMU comes first');
+  assert.equal(slugs.length, 11);
 });
 
 test('category is mandatory, editable, and hashtags filter category feeds', async () => {

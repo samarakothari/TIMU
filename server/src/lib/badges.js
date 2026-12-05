@@ -7,7 +7,7 @@ const CHECKS = {
   first_comment: (u) => one(`SELECT count(*)::int c FROM comments WHERE author_id=$1 AND status='published'`, [u]).then((r) => r.c >= 1),
   helpful_10: (u) => helpfulCount(u).then((c) => c >= 10),
   helpful_50: (u) => helpfulCount(u).then((c) => c >= 50),
-  supporter: (u) => one(`SELECT count(*)::int c FROM post_reactions WHERE user_id=$1 AND kind='support'`, [u]).then((r) => r.c >= 25),
+  supporter: (u) => one(`SELECT count(*)::int c FROM post_reactions WHERE user_id=$1 AND kind='fire'`, [u]).then((r) => r.c >= 25),
   explorer: (u) => one(`SELECT count(*)::int c FROM community_members WHERE user_id=$1 AND status='active'`, [u]).then((r) => r.c >= 3),
   community_builder: (u) => one(`SELECT count(*)::int c FROM communities WHERE created_by=$1 AND status='active'`, [u]).then((r) => r.c >= 1),
   prompt_pal: (u) => one(`SELECT count(DISTINCT prompt_id)::int c FROM posts WHERE author_id=$1 AND prompt_id IS NOT NULL AND status='published'`, [u]).then((r) => r.c >= 5),

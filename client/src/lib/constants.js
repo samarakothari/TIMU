@@ -1,11 +1,21 @@
+// Post reactions: the five from the original TIMU app.
 export const REACTIONS = [
+  { key: 'fire', label: 'Fire', emoji: '🔥' },
+  { key: 'funny', label: 'LOL', emoji: '😂' },
+  { key: 'shook', label: 'Shook', emoji: '🤯' },
+  { key: 'cringe', label: 'Cringe', emoji: '😬' },
+  { key: 'cry', label: 'Crying', emoji: '😭' },
+];
+export const REACTION_MAP = Object.fromEntries(REACTIONS.map((r) => [r.key, r]));
+// Comment reactions keep their supportive set ("Helpful" powers badges and highlights).
+export const COMMENT_REACTIONS = [
   { key: 'relatable', label: 'Relatable', emoji: '🫶' },
   { key: 'helpful', label: 'Helpful', emoji: '💡' },
   { key: 'funny', label: 'Funny', emoji: '😂' },
   { key: 'support', label: 'Support', emoji: '🤗' },
   { key: 'interesting', label: 'Interesting', emoji: '👀' },
 ];
-export const REACTION_MAP = Object.fromEntries(REACTIONS.map((r) => [r.key, r]));
+export const TIMU_CATEGORY = 'today-i-messed-up';
 
 export const PURPOSES = [
   { key: 'venting', label: 'Just venting', emoji: '🌧️', hint: 'No advice needed, just let it out.' },

@@ -1,6 +1,6 @@
 import { many } from '../db/index.js';
 import { anonLook } from './anon.js';
-import { REACTION_KINDS } from './content.js';
+import { REACTION_KINDS, POST_REACTION_KINDS } from './content.js';
 import { isStaff, ageFrom } from './auth.js';
 import { matchesMutedWords } from './moderation.js';
 
@@ -48,9 +48,9 @@ export function selfUser(u) {
 
 const anonAuthor = (name, isOp) => ({ anon: true, displayName: name || 'Anonymous', ...anonLook(name), isOp: !!isOp });
 
-const pick = (counts) => {
+const pick = (counts, kinds = REACTION_KINDS) => {
   const out = {};
-  for (const k of REACTION_KINDS) out[k] = Number(counts?.[k] || 0);
+  for (const k of kinds) out[k] = Number(counts?.[k] || 0);
   return out;
 };
 
@@ -133,7 +133,7 @@ export async function hydratePosts(rows, viewer, opts = {}) {
       mutedWordHit: !!mutedHit,
       pinned: p.is_pinned,
       promptId: p.prompt_id,
-      reactions: { counts: pick(p.reaction_counts), total: p.reactions_total, mine: reactMap.get(p.id) || null },
+      reactions: { counts: pick(p.reaction_counts, POST_REACTION_KINDS), total: p.reactions_total, mine: reactMap.get(p.id) || null },
       commentsCount: p.comments_count,
       sharesCount: p.shares_count,
       bookmarked: markSet.has(p.id),

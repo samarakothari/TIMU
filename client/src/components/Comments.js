@@ -160,7 +160,7 @@ function Comment({ c, post, setList, highlight, seen, onCount }) {
         </div>
         {!removed && !editing && (
           <div className="comment-actions">
-            <ReactionButton reactions={c.reactions} onReact={react} size="sm" disabled={c.status !== 'published'} />
+            <ReactionButton comment reactions={c.reactions} onReact={react} size="sm" disabled={c.status !== 'published'} />
             {post.status === 'published' && <button className="act" onClick={() => (user ? setReplying((r) => !r) : navigate('/login'))}>Reply</button>}
             <Menu trigger={<button className="act" aria-label="Comment options"><Icon name="more" size={16} /></button>} width={200}>
               <MenuItem icon="link" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/p/${post.id}#c-${c.id}`); toast('Link copied'); }}>Copy link</MenuItem>

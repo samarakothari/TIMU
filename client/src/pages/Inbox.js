@@ -206,7 +206,7 @@ const NOTIF_TEXT = {
   mention: ['mentioned you', '@'], chat_mention: ['mentioned you in', '💬'], community_post: ['posted in', '📝'], community_join: ['joined', '🌱'], community_role: ['made you a moderator of', '🛡️'],
   poll_ended: ['A poll you took part in has ended — see the results', '📊'], badge: ['You earned a badge', '🏅'], streak: ['Streak milestone', '🔥'], moderation: ['Update on your report', '🛡️'], system: ['Message from the TIMU team', '📬'],
 };
-const REACT_EMOJI = { relatable: '🫶', helpful: '💡', funny: '😂', support: '🤗', interesting: '👀' };
+const REACT_EMOJI = { fire: '🔥', funny: '😂', shook: '🤯', cringe: '😬', cry: '😭', relatable: '🫶', helpful: '💡', support: '🤗', interesting: '👀' };
 
 function notifLink(n) {
   if (n.type === 'follow' || n.type === 'follow_accept') return n.actor?.username ? `/u/${n.actor.username}` : null;

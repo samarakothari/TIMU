@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { REACTION_KINDS, PURPOSE_KEYS, POST_TYPE_KEYS } from './content.js';
+import { REACTION_KINDS, POST_REACTION_KINDS, PURPOSE_KEYS, POST_TYPE_KEYS } from './content.js';
 
 // Strip control characters (except newlines/tabs) and trim. All text is stored
 // as plain text and rendered as text by the client, never as HTML.
@@ -21,6 +21,7 @@ export const tag = z.preprocess((v) => clean(v).replace(/^#/, '').toLowerCase().
 
 export const uuid = z.string().uuid('Invalid id.');
 export const reactionKind = z.enum(REACTION_KINDS);
+export const postReactionKind = z.enum(POST_REACTION_KINDS);
 export const purpose = z.enum(PURPOSE_KEYS);
 export const postType = z.enum(POST_TYPE_KEYS);
 export const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);

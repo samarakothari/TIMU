@@ -876,3 +876,15 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
 }
 .lb-subtitle { display: inline-block; margin-top: 6px; font-family: var(--display); font-weight: 650; font-size: 14px; letter-spacing: .02em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lb-body { white-space: pre-wrap; word-break: break-word; line-height: 1.6; }
+
+/* Simple composer: one box, tags, post */
+.simple-composer { padding: 16px 18px; }
+.simple-composer .body-in { min-height: 180px; font-size: 16.5px; line-height: 1.6; }
+.cat-select { font: inherit; font-weight: 650; color: var(--ink-2); background: var(--surface-2); border: 0; border-radius: 8px; padding: 2px 6px; cursor: pointer; max-width: 100%; }
+.simple-composer .tag-input { border-top: 1px solid var(--line); padding-top: 10px; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; background: none; }
+.composer-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.anon-switch { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+@media (max-width: 720px) {
+  .anon-switch { flex-basis: 100%; justify-content: space-between; padding: 10px 0 0; border-top: 1px solid var(--line); margin-top: 6px; }
+  .simple-composer .body-in { min-height: 140px; }
+}

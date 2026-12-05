@@ -22,7 +22,7 @@ export function MiniPost({ post }) {
       <div className="row gap-10 tiny muted mt-4" style={{ marginTop: 'auto' }}>
         {post.category && <span className="cat-pill" style={{ '--c': post.category.color }}>{post.category.emoji} {post.category.name}</span>}
         <span className="grow" />
-        {top && top[1] > 0 && <span>{REACTION_MAP[top[0]].emoji} {compact(post.reactions.total)}</span>}
+        {top && top[1] > 0 && REACTION_MAP[top[0]] && <span>{REACTION_MAP[top[0]].emoji} {compact(post.reactions.total)}</span>}
         <span className="row gap-4"><Icon name="comment" size={14} />{compact(post.commentsCount)}</span>
       </div>
     </Link>
