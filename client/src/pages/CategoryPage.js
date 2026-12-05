@@ -27,7 +27,7 @@ export function CategoryPage() {
   const follow = async () => {
     if (!user) return error('Log in to follow categories.');
     const next = !data.category.following;
-    setData((d) => ({ ...d, category: { ...d.category, following: next, followers: d.category.followers + (next ? 1 : -1) } }));
+    setData((d) => ({ ...d, category: { ...d.category, following: next } }));
     try { await api.post(`/categories/${slug}/follow`, { follow: next }); } catch (e) { error(e); }
   };
   if (err) return <main className="main-col"><Empty emoji="🧭" title="Category not found" /></main>;
@@ -53,7 +53,7 @@ export function CategoryPage() {
           </div>
           <h1 className="h-page mt-8">{c.name}</h1>
           <p className="muted mt-4">{c.description}</p>
-          <p className="small muted mt-8">{plural(c.followers, 'follower')} · {plural(c.postsThisWeek, 'post')} this week</p>
+          <p className="small muted mt-8">{plural(c.postsThisWeek, 'post')} this week</p>
         </div>
       </div>
       <div className="sticky-head pad-x mt-8">

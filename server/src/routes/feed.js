@@ -44,7 +44,7 @@ export async function runFeed(viewer, opts) {
   if (opts.communityId) where.push(`p.community_id = ${P(opts.communityId)}`);
   else if (!opts.category && !opts.tag) {
     // Community posts surface in main feeds only for members, or when trending.
-    where.push(`(p.community_id IS NULL OR ${vid ? `EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id=p.community_id AND cm.user_id=$1 AND cm.status='active')` : 'false'}${opts.tab === 'trending' ? ' OR true' : ''})`);
+    where.push(`(p.community_id IS NULL OR ${vid ? `EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id=p.community_id AND cm.user_id=$1 AND cm.status='active')` : 'false'}${['trending', 'top'].includes(opts.tab) ? ' OR true' : ''})`);
   }
   if (opts.tag) where.push(`${P(opts.tag)} = ANY(p.tags)`);
   if (opts.purpose) where.push(`p.purpose = ${P(opts.purpose)}`);
@@ -53,7 +53,11 @@ export async function runFeed(viewer, opts) {
   if (opts.excludeIds?.length) where.push(`NOT (p.id = ANY(${P(opts.excludeIds)}::uuid[]))`);
 
   const windows = { day: '1 day', week: '7 days', month: '30 days' };
-  if (opts.tab === 'trending') {
+  if (opts.tab === 'top') {
+    // Hall of Chaos: the most-reacted stories of all time.
+    where.push('p.reactions_total > 0');
+    order = 'p.reactions_total DESC, p.comments_count DESC, p.created_at DESC';
+  } else if (opts.tab === 'trending') {
     const w = opts.window && opts.window !== 'all' ? windows[opts.window] : '7 days';
     if (opts.window !== 'all') where.push(`p.created_at > now() - interval '${w}'`);
     order = `${HOT} DESC, p.created_at DESC`;
@@ -117,6 +121,14 @@ r.get('/feed', ah(async (req, res) => {
   res.json(await runFeed(req.user, { ...q, tag: tagVal, communityId }));
 }));
 
+// ---------- Leaderboard (Hall of Chaos) ----------
+// The original TIMU leaderboard: the 10 stories with the most reactions.
+r.get('/leaderboard', ah(async (req, res) => {
+  const q = z.object({ category: z.string().max(40).optional() }).parse(req.query);
+  const { items } = await runFeed(req.user, { tab: 'top', category: q.category || undefined, limit: 10, cursor: 0 });
+  res.json({ items });
+}));
+
 // ---------- Categories ----------
 r.get('/categories', ah(async (req, res) => {
   const rows = await many(
@@ -132,7 +144,7 @@ r.get('/categories', ah(async (req, res) => {
 
 export const serializeCategory = (c) => ({
   slug: c.slug, name: c.name, description: c.description, emoji: c.emoji, color: c.color, sensitive: c.sensitive,
-  filters: c.filters, followers: c.followers, postsThisWeek: c.posts_week, following: c.following, isActive: c.is_active,
+  filters: c.filters, postsThisWeek: c.posts_week, following: c.following, isActive: c.is_active,
 });
 
 r.get('/categories/:slug', ah(async (req, res) => {

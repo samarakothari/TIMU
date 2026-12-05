@@ -141,7 +141,7 @@ r.delete('/account', requireAuth, ah(async (req, res) => {
   }
   await query(`UPDATE users SET status='deleted', email=$2, username=$3, display_name='Deleted account', bio='', avatar_url=NULL, password_hash='deleted', interests='{}', muted_words='{}' WHERE id=$1`,
     [uid, `deleted+${uid}@deleted.timu`, `deleted_${uid.slice(0, 8)}`]);
-  await query(`UPDATE communities SET member_count=(SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active')`);
+  await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active')`);
   await kickUser(uid);
   await destroySession(req, res);
   res.json({ ok: true });

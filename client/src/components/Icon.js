@@ -44,6 +44,7 @@ const P = {
   check: <><path d="m5 12.5 4.5 4.5L19 7.5" /></>,
   filter: <><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" /></>,
   hash: <><path d="M5 9h15M4 15h15M10 3 8 21M16 3l-2 18" /></>,
+  trophy: <><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z" /><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" /></>,
   award: <><circle cx="12" cy="9" r="6" /><path d="m8.5 14 -1.5 7 5-3 5 3-1.5-7" /></>,
   pin: <><path d="M9 4h6l-1 6 3 3H7l3-3z" /><path d="M12 13v8" /></>,
   at: <><circle cx="12" cy="12" r="4" /><path d="M16 8v5a2.5 2.5 0 0 0 5 0v-1a9 9 0 1 0-3.5 7.1" /></>,

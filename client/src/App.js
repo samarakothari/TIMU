@@ -18,6 +18,7 @@ import Settings from './pages/Settings';
 import { Saved, Drafts, Badges } from './pages/Library';
 import { Guidelines, Privacy, Terms, Support, NotFound } from './pages/Static';
 import Admin from './pages/Admin';
+import Leaderboard from './pages/Leaderboard';
 
 /** Requires a signed-in, onboarded account. */
 function Protected({ children, allowNew = false }) {
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="/tags/:tag" element={<TagPage />} />
         <Route path="/prompts/:id" element={<PromptPage />} />
         <Route path="/highlights" element={<Highlights />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/communities" element={<Communities />} />
         <Route path="/communities/:slug" element={<CommunityPage />} />
         <Route path="/u/:username" element={<Profile />} />
@@ -90,6 +92,7 @@ export default function App() {
         <Route path="/explore" element={<Explore />} />
         <Route path="/communities/:slug/chat" element={P(<ChatRoom />)} />
         <Route path="/settings/*" element={P(<Settings />)} />
+        {/* Staff moderation tools: reachable by direct URL only, not linked anywhere in the UI. */}
         <Route path="/admin" element={P(<Admin />)} />
         <Route path="/admin/:section" element={P(<Admin />)} />
       </Route>
