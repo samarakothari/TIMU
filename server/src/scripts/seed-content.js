@@ -20,6 +20,7 @@ import { hashPassword } from '../lib/auth.js';
 import { analyzeText } from '../lib/moderation.js';
 import { anonIdentity } from '../lib/anon.js';
 import { recountReactions } from '../lib/postsvc.js';
+import { recountComments } from '../lib/safety.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.join(here, 'demo-content');
@@ -65,7 +66,9 @@ function parse(text, withPlacement) {
         const [title, purpose, tags] = parts;
         cur = { title, purpose, tags, body: [] };
       }
-    } else if (cur && (line || cur.body.length)) cur.body.push(line);
+      cur.answers = [];
+    } else if (cur && line.startsWith('> ')) cur.answers.push(line.slice(2).trim());
+    else if (cur && (line || cur.body.length)) cur.body.push(line);
   }
   if (cur) posts.push(cur);
   return posts.map((p) => ({
@@ -104,6 +107,7 @@ await initDb();
 await seedBase();
 
 if (reset) {
+  await query(`DELETE FROM comments WHERE demo_key IS NOT NULL`);
   const r = await query(`DELETE FROM posts WHERE legacy_id LIKE 'demo:%'`);
   const u = await query(`DELETE FROM users WHERE is_demo AND username LIKE 'demo\\_x\\_%'`);
   await query(`UPDATE posts SET demo_reaction_counts='{}'::jsonb WHERE demo_reaction_counts <> '{}'::jsonb`);
@@ -142,10 +146,14 @@ for (const p of all) {
   const mod = analyzeText(`${p.title}\n${p.body}\n${p.tags.join(' ')}`, { kind: 'post' });
   if (mod.action === 'block' || mod.action === 'hold' || mod.crisis) problems.push(`${p.key}: moderation ${mod.action} (${mod.reasons.join(', ')}) — "${p.title}"`);
   p.contentWarning = !!mod.contentWarning;
+  (p.answers || []).forEach((a, j) => {
+    const am = analyzeText(a, { kind: 'comment' });
+    if (am.action === 'block' || am.action === 'hold' || am.crisis) problems.push(`${p.key}: answer ${j + 1} moderation ${am.action} (${am.reasons.join(', ')})`);
+  });
 }
 const byCat = {};
 for (const p of all) byCat[p.category] = (byCat[p.category] || 0) + 1;
-console.log(`Loaded ${all.length} demo posts:`, byCat);
+console.log(`Loaded ${all.length} demo posts:`, byCat, `and ${all.reduce((n, p) => n + (p.answers?.length || 0), 0)} Advice Corner answers`);
 if (problems.length) {
   console.log(`Skipping ${problems.length} post(s) with problems:\n  ${problems.join('\n  ')}`);
 }
@@ -200,6 +208,36 @@ for (const p of older) {
   await recountReactions('posts', 'post_id', 'post_reactions', p.id);
 }
 
+// ---- Advice Corner: keep demo question topics in step, add demo answers ----
+// Answers are anonymous comments by the demo accounts, flagged with a demo_key
+// so they can be found (and removed) again; fictional "helpful" counts live in
+// comments.demo_reaction_counts and genuine reactions are still counted on top.
+let answers = 0;
+for (const p of all) {
+  if (!p.answers?.length || bad.has(p.key)) continue;
+  const post = await one(`SELECT id, author_id, created_at FROM posts WHERE legacy_id=$1 AND is_demo`, [p.key]);
+  if (!post) continue;
+  await query(`UPDATE posts SET tags=$2 WHERE id=$1`, [post.id, p.tags]);
+  for (let j = 0; j < p.answers.length; j += 1) {
+    const key = `${p.key}:a${j + 1}`;
+    if (await one(`SELECT 1 FROM comments WHERE demo_key=$1`, [key])) continue;
+    let author = authors[(p.n * 7 + j * 3 + 5) % authors.length];
+    if (author === post.author_id) author = authors[(p.n * 7 + j * 3 + 6) % authors.length]; // never answer your own question
+    const id = crypto.randomUUID();
+    const created = new Date(new Date(post.created_at).getTime() + (1 + j * 3 + rand() * 20) * 3600e3);
+    const top = Math.round((j === 0 ? 40 : j === 1 ? 18 : 8) + rand() * (j === 0 ? 220 : 90));
+    const counts = { helpful: top, relatable: Math.round(top * (0.2 + rand() * 0.4)), support: Math.round(top * (0.1 + rand() * 0.3)) };
+    await query(
+      `INSERT INTO comments(id, post_id, depth, author_id, is_anon, anon_name, body, status, demo_key, demo_reaction_counts, created_at)
+       VALUES ($1,$2,0,$3,true,$4,$5,'published',$6,$7,$8)`,
+      [id, post.id, author, anonIdentity(author, post.id).name, p.answers[j], key, JSON.stringify(counts), created > new Date() ? new Date() : created],
+    );
+    await recountReactions('comments', 'comment_id', 'comment_reactions', id);
+    answers += 1;
+  }
+  await recountComments(post.id);
+}
+
 // ---- Communities ----
 for (const [slug, id] of comms) {
   const n = DEMO_MEMBERS[slug] ?? 0;
@@ -208,5 +246,5 @@ for (const [slug, id] of comms) {
 await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active'),
   post_count=(SELECT count(*) FROM posts p WHERE p.community_id=communities.id AND p.status='published')`);
 
-console.log(`Added ${added} demo posts (${skipped} already there), demo reactions on ${older.length} older demo posts, demo member counts on official communities.`);
+console.log(`Added ${added} demo posts (${skipped} already there), demo reactions on ${older.length} older demo posts, demo member counts on official communities, ${answers} new Advice Corner answers.`);
 await closeDb();

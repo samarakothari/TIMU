@@ -3,13 +3,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Icon from '../components/Icon';
 import SearchBox from '../components/SearchBox';
-import PostCard from '../components/PostCard';
+import SwipeDeck, { staticFeed } from '../components/SwipeDeck';
 import { Avatar, UserName, PageLoading, Empty, Tabs, Spinner } from '../components/ui';
 import { api, qs, mediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { compact, plural, timeAgo } from '../lib/format';
-import { REACTION_MAP } from '../lib/constants';
+import { REACTION_MAP, TIMU_CATEGORY } from '../lib/constants';
 
 export function MiniPost({ post }) {
   const top = Object.entries(post.reactions.counts).sort((a, b) => b[1] - a[1])[0];
@@ -67,98 +67,44 @@ function Section({ title, icon, to, children }) {
 export default function Explore() {
   const [d, setD] = useState(null);
   const { error } = useToast();
-  const { user } = useAuth();
-  const [followed, setFollowed] = useState({});
   useEffect(() => { api.get('/explore').then(setD).catch((e) => { error(e); setD({}); }); }, [error]);
-  const follow = async (u) => {
-    if (!user) return error('Log in to follow people.');
-    try { const r = await api.post(`/users/${u.username}/follow`); setFollowed((f) => ({ ...f, [u.username]: r.relation.requested ? 'requested' : 'following' })); } catch (e) { error(e); }
-  };
   if (!d) return <main className="main-col wide"><PageLoading /></main>;
   return (
-    <main className="main-col wide">
+    <main className="main-col wide explore-clean">
       <div className="pad-x" style={{ paddingTop: 8 }}>
         <h1 className="h-page">Explore</h1>
-        <p className="muted mt-4 mb-16">Find conversations, communities and people worth following.</p>
+        <p className="muted mt-4 mb-16">Pick a category and swipe through its posts, one at a time.</p>
         <SearchBox />
       </div>
 
-      {d.prompt && (
-        <div className="pad-x mt-16">
-          <div className="prompt-card">
-            <div className="eyebrow">Daily discussion prompt</div>
-            <h3>{d.prompt.text}</h3>
-            <div className="row gap-8" style={{ position: 'relative', zIndex: 1 }}>
-              <Link to={`/create?prompt=${d.prompt.id}`} className="btn btn-sm">Answer</Link>
-              <Link to={`/prompts/${d.prompt.id}`} className="btn btn-sm btn-ghost-light">{d.prompt.answers ? plural(d.prompt.answers, 'answer') : 'See answers'}</Link>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="pad-x mt-16">
-        <Link to="/leaderboard" className="lb-banner">
-          <span className="em">🏆</span>
-          <span className="grow"><b>Hall of Chaos</b><br /><span className="small muted">The leaderboard: TIMU’s most-reacted stories of all time</span></span>
-          <Icon name="right" size={18} />
-        </Link>
-      </div>
-
       <Section title="Categories" icon="🧭">
-        <div className="grid-4 pad-x">
+        <div className="cat-grid pad-x">
           {d.categories?.map((c, i) => (
-            <motion.div key={c.slug} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-              <Link to={`/c/${c.slug}`} className="cat-tile" style={{ '--c': c.color }}>
+            <motion.div key={c.slug} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
+              <Link to={c.slug === TIMU_CATEGORY ? '/timus' : `/c/${c.slug}`} className="cat-card" style={{ '--c': c.color }}>
                 <span className="em">{c.emoji}</span>
-                <div><h4>{c.name}</h4><p>{c.postsThisWeek ? `${plural(c.postsThisWeek, 'post')} this week` : c.description}</p></div>
+                <span className="grow" style={{ minWidth: 0 }}><b>{c.name}</b><span className="small muted clamp-2">{c.description}</span></span>
+                <Icon name="right" size={18} />
               </Link>
             </motion.div>
           ))}
         </div>
       </Section>
 
-      {d.trending?.length > 0 && (
-        <Section title="Trending discussions" icon="🔥" to="/?tab=trending">
-          <div className="mini-grid three pad-x">{d.trending.slice(0, 6).map((p) => <MiniPost key={p.id} post={p} />)}</div>
-        </Section>
-      )}
+      <div className="pad-x shortcut-row">
+        <Link to="/advice" className="shortcut advice"><span className="em">🧭</span><span className="grow"><b>Advice Corner</b><span className="small muted">Anonymous questions, kind answers</span></span><Icon name="right" size={18} /></Link>
+        <Link to="/leaderboard" className="shortcut"><span className="em">🏆</span><span className="grow"><b>Hall of Chaos</b><span className="small muted">The most-reacted TIMUs ever</span></span><Icon name="right" size={18} /></Link>
+      </div>
 
       {d.topics?.length > 0 && (
-        <Section title="Trending topics" icon="#️⃣">
-          <div className="topic-cloud pad-x">{d.topics.map((t) => <Link key={t.tag} to={`/tags/${t.tag}`} className="chip">#{t.tag} <span className="muted tiny">{compact(t.n)}</span></Link>)}</div>
-        </Section>
-      )}
-
-      {d.memes?.length > 0 && (
-        <Section title="Popular memes" icon="😂" to="/c/memes">
-          <div className="masonry three pad-x">{d.memes.map((p) => <MiniPost key={p.id} post={p} />)}</div>
-        </Section>
-      )}
-
-      {d.advice?.length > 0 && (
-        <Section title="People asking for advice" icon="🧭" to="/?tab=latest&purpose=advice">
-          <div className="mini-grid three pad-x">{d.advice.slice(0, 6).map((p) => <MiniPost key={p.id} post={p} />)}</div>
+        <Section title="Trending hashtags" icon="#️⃣">
+          <div className="topic-cloud pad-x">{d.topics.slice(0, 12).map((t) => <Link key={t.tag} to={`/tags/${t.tag}`} className="chip">#{t.tag}</Link>)}</div>
         </Section>
       )}
 
       {d.communities?.length > 0 && (
-        <Section title="Suggested communities" icon="✨" to="/communities">
-          <div className="grid-2 pad-x">{d.communities.slice(0, 6).map((c) => <CommunityCard key={c.slug} c={c} />)}</div>
-        </Section>
-      )}
-
-      {d.creators?.length > 0 && (
-        <Section title="New creators" icon="🌱">
-          <div className="hscroll pad-x">
-            {d.creators.map((u) => (
-              <div key={u.username} className="card card-pad stack gap-8" style={{ width: 200, alignItems: 'center', textAlign: 'center' }}>
-                <Link to={`/u/${u.username}`}><Avatar user={u} size={60} ring /></Link>
-                <b className="truncate" style={{ maxWidth: '100%' }}><UserName user={u} /></b>
-                <span className="tiny muted clamp-2" style={{ minHeight: 32 }}>{u.bio || `@${u.username}`}</span>
-                <button className={`btn btn-sm btn-block ${followed[u.username] ? 'btn-soft' : 'btn-dark'}`} disabled={!!followed[u.username]} onClick={() => follow(u)}>{followed[u.username] === 'requested' ? 'Requested' : followed[u.username] ? 'Following' : 'Follow'}</button>
-              </div>
-            ))}
-          </div>
+        <Section title="Communities" icon="✨" to="/communities">
+          <div className="grid-2 pad-x">{d.communities.slice(0, 4).map((c) => <CommunityCard key={c.slug} c={c} />)}</div>
         </Section>
       )}
       <div style={{ height: 40 }} />
@@ -222,10 +168,9 @@ export function Search() {
             )}
             {res.communities?.length > 0 && <div className="stack gap-8">{res.communities.map((c) => <CommunityCard key={c.slug} c={c} />)}</div>}
             {res.posts?.length > 0 && (
-              <div className="feed">
-                {type === 'all' && <div className="eyebrow">Posts</div>}
-                {res.posts.map((p) => <PostCard key={p.id} post={p} />)}
-                {res.postsNextCursor && <button className="btn btn-soft" onClick={loadMore} disabled={more}>{more ? 'Loading…' : 'More results'}</button>}
+              <div>
+                {type === 'all' && <div className="eyebrow mb-8">Posts</div>}
+                <SwipeDeck key={`${q}:${type}:${sort}`} feed={staticFeed(res.posts, (fn) => setRes((x) => ({ ...x, posts: typeof fn === 'function' ? fn(x.posts) : fn })), { hasMore: !!res.postsNextCursor, loading: more, loadMore })} />
               </div>
             )}
           </>

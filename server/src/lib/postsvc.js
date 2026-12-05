@@ -66,16 +66,16 @@ export async function notifyMentions({ textValue, actor, actorAnonName, postId, 
 }
 
 export async function recountReactions(table, idCol, reactTable, id) {
-  if (table === 'posts') {
-    // Genuine reactions plus any fictional demo counts stored on the post.
+  if (table === 'posts' || table === 'comments') {
+    // Genuine reactions plus any fictional demo counts stored on the row.
     await one(
-      `UPDATE posts p SET
+      `UPDATE ${table} p SET
          reaction_counts = COALESCE((SELECT jsonb_object_agg(k, n) FROM (
              SELECT k, sum(n)::int n FROM (
-               SELECT kind k, count(*)::int n FROM post_reactions WHERE post_id=$1 GROUP BY kind
+               SELECT kind k, count(*)::int n FROM ${reactTable} WHERE ${idCol}=$1 GROUP BY kind
                UNION ALL SELECT key, value::int FROM jsonb_each_text(p.demo_reaction_counts)
              ) u GROUP BY k) s), '{}'::jsonb),
-         reactions_total = (SELECT count(*)::int FROM post_reactions WHERE post_id=$1)
+         reactions_total = (SELECT count(*)::int FROM ${reactTable} WHERE ${idCol}=$1)
            + COALESCE((SELECT sum(value::int) FROM jsonb_each_text(p.demo_reaction_counts)), 0)::int
        WHERE id=$1 RETURNING id`,
       [id],

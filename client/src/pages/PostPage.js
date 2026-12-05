@@ -5,7 +5,7 @@ import PostCard from '../components/PostCard';
 import Comments from '../components/Comments';
 import { PageLoading, Empty, CrisisCard } from '../components/ui';
 import { ReactionBreakdown } from '../components/Reactions';
-import { api, qs } from '../api/client';
+import { api } from '../api/client';
 import { getSocket } from '../api/socket';
 
 export default function PostPage() {
@@ -13,7 +13,6 @@ export default function PostPage() {
   const navigate = useNavigate();
   const [post, setPost] = useState(null);
   const [err, setErr] = useState(null);
-  const [related, setRelated] = useState([]);
   const [showSupport, setShowSupport] = useState(false);
 
   useEffect(() => {
@@ -21,7 +20,6 @@ export default function PostPage() {
     api.get(`/posts/${id}`).then((d) => {
       setPost(d.post);
       document.title = `${d.post.title || d.post.body.slice(0, 50) || 'Post'} · TIMU`;
-      if (d.post.category) api.get(`/feed${qs({ tab: 'trending', category: d.post.category.slug, limit: 4, window: 'month' })}`).then((r) => setRelated(r.items.filter((p) => p.id !== d.post.id).slice(0, 3))).catch(() => {});
     }).catch(setErr);
     return () => { document.title = 'TIMU'; };
   }, [id]);
@@ -52,11 +50,10 @@ export default function PostPage() {
           </button>
         ))}
         <div className="card card-pad mt-8"><Comments post={post} onCount={onCount} /></div>
-        {related.length > 0 && (
-          <section className="mt-16">
-            <h2 className="h-sec mb-12">More in {post.category.emoji} {post.category.name}</h2>
-            <div className="feed">{related.map((p) => <PostCard key={p.id} post={p} />)}</div>
-          </section>
+        {post.category && (
+          <Link to={post.category.slug === 'today-i-messed-up' ? '/timus' : post.category.slug === 'advice-corner' ? '/advice' : `/c/${post.category.slug}`} className="btn btn-soft btn-block mt-8">
+            Browse more in {post.category.emoji} {post.category.name} <Icon name="right" size={16} />
+          </Link>
         )}
       </div>
     </main>

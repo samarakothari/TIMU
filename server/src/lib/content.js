@@ -19,6 +19,17 @@ export const POST_REACTION_KINDS = Object.keys(POST_REACTIONS);
 // How the earlier post reactions carry over (see migration 006).
 export const LEGACY_POST_REACTION = { relatable: 'cringe', funny: 'funny', support: 'cry', helpful: 'fire', interesting: 'shook' };
 export const TIMU_CATEGORY = 'today-i-messed-up';
+// Advice Corner is its own section, not a regular category: hidden from category
+// lists and general feeds, always anonymous, still fully moderated.
+export const ADVICE_CATEGORY = 'advice-corner';
+export const ADVICE_TOPICS = {
+  friendships: { label: 'Friendships', emoji: '🤝' },
+  'school-pressure': { label: 'School pressure', emoji: '📚' },
+  confidence: { label: 'Confidence', emoji: '💪' },
+  studies: { label: 'Studies', emoji: '✏️' },
+  social: { label: 'Social situations', emoji: '🗣️' },
+  everyday: { label: 'Everyday problems', emoji: '🌤️' },
+};
 
 export const PURPOSES = {
   venting: { label: 'Just venting', emoji: '🌧️' },
