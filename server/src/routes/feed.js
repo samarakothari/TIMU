@@ -4,9 +4,9 @@ import { one, many, query } from '../db/index.js';
 import { ah, notFound } from '../lib/errors.js';
 import { requireAuth } from '../lib/auth.js';
 import { hit } from '../lib/ratelimit.js';
-import { hydratePosts, publicUser } from '../lib/serialize.js';
+import { hydratePosts, hydrateComments, publicUser } from '../lib/serialize.js';
 import { hiddenAuthorFilter, livePostFilter } from '../lib/visibility.js';
-import { PURPOSE_KEYS, POST_TYPE_KEYS, DAILY_PROMPTS, CATEGORIES, TIMU_CATEGORY } from '../lib/content.js';
+import { PURPOSE_KEYS, POST_TYPE_KEYS, DAILY_PROMPTS, CATEGORIES, TIMU_CATEGORY, ADVICE_CATEGORY, ADVICE_TOPICS } from '../lib/content.js';
 import { tag as tagSchema } from '../lib/validate.js';
 
 const r = Router();
@@ -41,6 +41,8 @@ export async function runFeed(viewer, opts) {
   let select = 'p.*';
 
   if (opts.category) where.push(`p.category_slug = ${P(opts.category)}`);
+  // Advice Corner lives in its own section, so it stays out of every other feed.
+  else where.push(`p.category_slug IS DISTINCT FROM '${ADVICE_CATEGORY}'`);
   if (opts.communityId) where.push(`p.community_id = ${P(opts.communityId)}`);
   else if (!opts.category && !opts.tag) {
     // Community posts surface in main feeds only for members, or when trending.
@@ -128,6 +130,29 @@ r.get('/leaderboard', ah(async (req, res) => {
   res.json({ items });
 }));
 
+// ---------- Advice Corner ----------
+// Anonymous questions, one at a time in the app, each with its most helpful answers.
+r.get('/advice', ah(async (req, res) => {
+  const q = z.object({
+    topic: z.enum(Object.keys(ADVICE_TOPICS)).optional(),
+    sort: z.enum(['helpful', 'new']).default('helpful'),
+    cursor: z.coerce.number().int().min(0).max(5000).default(0),
+    limit: z.coerce.number().int().min(1).max(20).default(10),
+  }).parse(req.query);
+  const feed = await runFeed(req.user, { tab: q.sort === 'new' ? 'latest' : 'trending', window: 'all', category: ADVICE_CATEGORY, tag: q.topic, cursor: q.cursor, limit: q.limit, full: true });
+  const vid = req.user?.id || null;
+  for (const post of feed.items) {
+    const raw = await one(`SELECT id, author_id, is_anon FROM posts WHERE id=$1`, [post.id]);
+    const rows = await many(
+      `SELECT c.* FROM comments c WHERE c.post_id=$1 AND c.parent_id IS NULL AND c.status='published' AND ${hiddenAuthorFilter('c', '$2')}
+       ORDER BY (COALESCE((c.reaction_counts->>'helpful')::int, 0) * 2 + c.reactions_total) DESC, c.created_at ASC LIMIT 3`,
+      [post.id, vid],
+    );
+    post.answers = await hydrateComments(rows, req.user, raw);
+  }
+  res.json({ ...feed, topics: Object.entries(ADVICE_TOPICS).map(([key, t]) => ({ key, ...t })) });
+}));
+
 // ---------- Categories ----------
 r.get('/categories', ah(async (req, res) => {
   const rows = await many(
@@ -135,7 +160,7 @@ r.get('/categories', ah(async (req, res) => {
        (SELECT count(*)::int FROM category_follows f WHERE f.category_slug=c.slug) AS followers,
        (SELECT count(*)::int FROM posts p WHERE p.category_slug=c.slug AND p.status='published' AND p.created_at > now() - interval '7 days') AS posts_week,
        ${req.user ? `EXISTS (SELECT 1 FROM category_follows f WHERE f.category_slug=c.slug AND f.user_id=$1)` : 'false'} AS following
-     FROM categories c WHERE c.is_active ORDER BY c.sort, c.name`,
+     FROM categories c WHERE c.is_active AND c.slug <> '${ADVICE_CATEGORY}' ORDER BY c.sort, c.name`,
     req.user ? [req.user.id] : [],
   );
   res.json({ categories: rows.map(serializeCategory) });
@@ -151,7 +176,7 @@ r.get('/categories/:slug', ah(async (req, res) => {
     `SELECT c.*, (SELECT count(*)::int FROM category_follows f WHERE f.category_slug=c.slug) AS followers,
        (SELECT count(*)::int FROM posts p WHERE p.category_slug=c.slug AND p.status='published' AND p.created_at > now() - interval '7 days') AS posts_week,
        ${req.user ? `EXISTS (SELECT 1 FROM category_follows f WHERE f.category_slug=c.slug AND f.user_id=$2)` : 'false'} AS following
-     FROM categories c WHERE c.slug=$1 AND c.is_active`,
+     FROM categories c WHERE c.slug=$1 AND c.is_active AND c.slug <> '${ADVICE_CATEGORY}'`,
     req.user ? [req.params.slug, req.user.id] : [req.params.slug],
   );
   if (!c) throw notFound('Category not found.');
@@ -252,7 +277,7 @@ r.get('/explore', ah(async (req, res) => {
     todaysPrompt(),
     many(`SELECT c.*, (SELECT count(*)::int FROM posts p WHERE p.category_slug=c.slug AND p.status='published' AND p.created_at > now() - interval '7 days') AS posts_week,
             ${vid ? `EXISTS (SELECT 1 FROM category_follows f WHERE f.category_slug=c.slug AND f.user_id=$1)` : 'false'} AS following
-          FROM categories c WHERE c.is_active ORDER BY (c.slug = '${TIMU_CATEGORY}') DESC, posts_week DESC, c.sort LIMIT 8`, vid ? [vid] : []),
+          FROM categories c WHERE c.is_active AND c.slug <> '${ADVICE_CATEGORY}' ORDER BY (c.slug = '${TIMU_CATEGORY}') DESC, c.sort, c.name`, vid ? [vid] : []),
     many(`SELECT c.* FROM communities c WHERE c.status='active'
           ${vid ? `AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id=c.id AND m.user_id=$1)` : ''}
           ORDER BY c.member_count DESC, c.post_count DESC LIMIT 8`, vid ? [vid] : []),
@@ -312,6 +337,7 @@ r.get('/search', ah(async (req, res) => {
     const rows = await many(
       `SELECT p.* FROM posts p WHERE ${livePostFilter('p')} AND ${hiddenAuthorFilter('p', '$1')}
          AND (p.search @@ websearch_to_tsquery('english', $2) OR p.title ILIKE $3 OR p.body ILIKE $3 OR $3 ILIKE ANY(SELECT '%' || t || '%' FROM unnest(p.tags) t))${extra}
+         AND p.category_slug IS DISTINCT FROM '${ADVICE_CATEGORY}'
        ORDER BY ${order} LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
@@ -322,11 +348,11 @@ r.get('/search', ah(async (req, res) => {
     // Only people who opted into discovery appear, plus exact username matches.
     const rows = await many(
       `SELECT u.* FROM users u WHERE u.status IN ('active','suspended')
-         AND (u.discoverable OR lower(u.username) = lower($2))
-         AND (u.username ILIKE $3 OR u.display_name ILIKE $3)
-         ${vid ? `AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.scope='full' AND ((b.blocker_id=$1 AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=$1)))` : ''}
-       ORDER BY (lower(u.username) = lower($2)) DESC, u.username LIMIT 12`,
-      [vid, term, like],
+         AND (u.discoverable OR lower(u.username) = lower($1))
+         AND (u.username ILIKE $2 OR u.display_name ILIKE $2)
+         ${vid ? `AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.scope='full' AND ((b.blocker_id=$3 AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=$3)))` : ''}
+       ORDER BY (lower(u.username) = lower($1)) DESC, u.username LIMIT 12`,
+      vid ? [term, like, vid] : [term, like],
     );
     out.people = rows.map((u) => publicUser(u, { bio: u.is_private ? '' : u.bio }));
   }
@@ -335,7 +361,7 @@ r.get('/search', ah(async (req, res) => {
     out.communities = rows.map(serializeCommunityLite);
   }
   if (want('categories')) {
-    const rows = await many(`SELECT * FROM categories WHERE is_active AND (name ILIKE $1 OR description ILIKE $1 OR $2 = ANY(filters)) ORDER BY sort`, [like, term.toLowerCase()]);
+    const rows = await many(`SELECT * FROM categories WHERE is_active AND slug <> '${ADVICE_CATEGORY}' AND (name ILIKE $1 OR description ILIKE $1 OR $2 = ANY(filters)) ORDER BY sort`, [like, term.toLowerCase()]);
     out.categories = rows.map(serializeCategory);
   }
   if (want('tags')) {
@@ -361,7 +387,7 @@ r.get('/search/suggest', ah(async (req, res) => {
     many(`SELECT username, display_name, avatar_emoji, avatar_color, avatar_url FROM users WHERE status='active' AND discoverable AND (username ILIKE $1 OR display_name ILIKE $1) LIMIT 4`, [like]),
     many(`SELECT slug, name, emoji FROM communities WHERE status='active' AND (name ILIKE $1 OR slug ILIKE $1) ORDER BY member_count DESC LIMIT 4`, [like]),
     many(`SELECT DISTINCT t AS tag FROM posts p, unnest(p.tags) t WHERE p.status='published' AND t ILIKE $1 LIMIT 4`, [like]),
-    many(`SELECT slug, name, emoji FROM categories WHERE is_active AND name ILIKE $1 LIMIT 3`, [like]),
+    many(`SELECT slug, name, emoji FROM categories WHERE is_active AND slug <> '${ADVICE_CATEGORY}' AND name ILIKE $1 LIMIT 3`, [like]),
   ]);
   res.json({
     suggestions: [

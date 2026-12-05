@@ -313,7 +313,7 @@ test('explore, prompts, highlights, categories, settings, badges', async () => {
   const ex = await u.get('/api/explore');
   assert.equal(ex.status, 200);
   assert.ok(ex.body.prompt.text);
-  assert.equal(ex.body.categories.length, 8);
+  assert.equal(ex.body.categories.length, 10, 'every category except Advice Corner');
   const prompt = await u.get('/api/prompts/today');
   const ans = await u.post('/api/posts', { body: 'My small win: I finally cleaned my desk.', categorySlug: 'life-lately', promptId: prompt.body.prompt.id });
   assert.equal(ans.status, 201);
@@ -403,7 +403,28 @@ test('Drama and Confessions categories exist', async () => {
   const slugs = body.categories.map((c) => c.slug);
   assert.ok(slugs.includes('drama') && slugs.includes('confessions'));
   assert.equal(slugs[0], 'today-i-messed-up', 'TIMU comes first');
-  assert.equal(slugs.length, 11);
+  assert.equal(slugs.length, 10);
+  assert.ok(!slugs.includes('advice-corner'), 'Advice Corner is its own section, not a category');
+});
+
+test('Advice Corner: always anonymous, moderated, separate from feeds, answers attached', async () => {
+  const a = await makeUser({ birthDate: '2006-01-01' });
+  const b = await makeUser({ birthDate: '2006-02-01' });
+  const q = await a.post('/api/posts', { body: 'How do I make friends in a new class without seeming desperate?', purpose: 'advice', type: 'advice', categorySlug: 'advice-corner', tags: ['friendships'], anon: false });
+  assert.equal(q.status, 201);
+  assert.equal(q.body.post.author.anon, true, 'questions are forced anonymous');
+  assert.ok(!JSON.stringify(q.body.post).includes(a.user.username), 'no identity leaks');
+  const ans = await b.post(`/api/posts/${q.body.post.id}/comments`, { body: 'Join a club, it is much easier to talk while doing something together.', anon: true });
+  assert.equal(ans.status, 201);
+  const list = await b.get('/api/advice?topic=friendships&sort=new');
+  const mine = list.body.items.find((p) => p.id === q.body.post.id);
+  assert.ok(mine && mine.answers.length === 1, 'answer attached');
+  const latest = await b.get('/api/feed?tab=latest&limit=30');
+  assert.ok(!latest.body.items.some((p) => p.id === q.body.post.id), 'advice stays out of general feeds');
+  const blocked = await a.post('/api/posts', { body: 'my number is 98765 43210 call me', purpose: 'advice', categorySlug: 'advice-corner' });
+  assert.equal(blocked.status, 400, 'still moderated');
+  const move = await a.patch(`/api/posts/${q.body.post.id}`, { categorySlug: 'drama' });
+  assert.equal(move.status, 400, 'cannot move out of Advice Corner');
 });
 
 test('category is mandatory, editable, and hashtags filter category feeds', async () => {

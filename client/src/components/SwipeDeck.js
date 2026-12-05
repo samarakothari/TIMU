@@ -1,137 +1,85 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import Icon from './Icon';
-import { Avatar, UserName, RichText, Empty, Spinner } from './ui';
-import { PostMeta, Poll, ImageGrid, sharePost } from './PostCard';
-import { api } from '../api/client';
-import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
-import { REACTIONS } from '../lib/constants';
-import { compact } from '../lib/format';
+import PostCard from './PostCard';
+import { Empty, Spinner } from './ui';
 
 /**
- * One post at a time. Swipe up or left (or scroll down, or press ↓ / →) for the
- * next one; swipe down or right (scroll up, ↑ / ←) to go back. Works with touch,
- * mouse drag, trackpad/mouse-wheel and keyboard. Double-tap reacts 😂.
+ * Shows exactly ONE post at a time. Swipe left for the next post and right for
+ * the previous one (touch or mouse drag), or use the Previous / Next buttons,
+ * the ← → keys or a sideways trackpad swipe. The outgoing post finishes leaving
+ * before the next one appears, so two posts are never on screen together.
+ *
+ * `feed` is a useInfinite() state. `renderItem(item, { onChange, onRemove, index })`
+ * can replace the default post card (Advice Corner and the leaderboard use it).
  */
-export default function SwipeDeck({ feed, full = false }) {
-  const { items, setItems, loadMore, hasMore, loading, initial } = feed;
+export default function SwipeDeck({ feed, empty, hideCommunity, renderItem, noun = 'post' }) {
+  const { items, setItems, loadMore, hasMore, loading, initial, error, reload } = feed;
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
   const wheelLock = useRef(0);
-  const post = items[index];
+  const item = items[index];
+  const atEnd = index >= items.length - 1;
 
+  // A fresh list (new category, tab or filter) always starts from its first post.
+  useEffect(() => { if (initial) setIndex(0); }, [initial]);
   useEffect(() => { if (index >= items.length - 3 && hasMore && !loading) loadMore(); }, [index, items.length, hasMore, loading, loadMore]);
   useEffect(() => { if (index > 0 && index >= items.length && items.length) setIndex(items.length - 1); }, [index, items.length]);
-  const next = () => { if (index < items.length - 1) { setDir(1); setIndex((i) => i + 1); } };
+
+  const next = () => { if (!atEnd) { setDir(1); setIndex((i) => i + 1); } };
   const prev = () => { if (index > 0) { setDir(-1); setIndex((i) => i - 1); } };
   useEffect(() => {
     const onKey = (e) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-      if (['ArrowRight', 'ArrowDown', 'j'].includes(e.key)) { e.preventDefault(); next(); }
-      if (['ArrowLeft', 'ArrowUp', 'k'].includes(e.key)) { e.preventDefault(); prev(); }
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.querySelector('[role="dialog"]')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
-  // Mouse wheel / trackpad scroll moves one story per gesture.
+  // Sideways trackpad swipe moves one post per gesture; vertical scrolling still scrolls the page.
   const onWheel = (e) => {
-    if (Math.abs(e.deltaY) < 25 || Date.now() - wheelLock.current < 650) return;
+    if (Math.abs(e.deltaX) < 30 || Math.abs(e.deltaX) < Math.abs(e.deltaY) || Date.now() - wheelLock.current < 700) return;
     wheelLock.current = Date.now();
-    if (e.deltaY > 0) next(); else prev();
+    if (e.deltaX > 0) next(); else prev();
   };
-  const replace = (p) => setItems((list) => list.map((x) => (x.id === p.id ? p : x)));
+  const onDragEnd = (_, { offset, velocity }) => {
+    if (offset.x < -80 || velocity.x < -500) next();
+    else if (offset.x > 80 || velocity.x > 500) prev();
+  };
+  const onChange = (p) => setItems((list) => list.map((x) => (x.id === p.id ? p : x)));
+  const onRemove = (p) => setItems((list) => list.filter((x) => x.id !== p.id));
 
-  if (initial && loading) return <div className={`deck ${full ? 'full' : ''}`}><div className="deck-card loading-card"><Spinner /></div></div>;
-  if (!post) return <Empty emoji="🤦" title="Nothing here yet">Be the first to share a TIMU.</Empty>;
+  if (initial && loading) return <div className="deck"><div className="card deck-loading"><Spinner /></div></div>;
+  if (error && !items.length) return <Empty emoji="📡" title="Couldn’t load this" action={<button className="btn btn-soft" onClick={reload}>Try again</button>}>{error.message}</Empty>;
+  if (!item) return empty || <Empty emoji="🌱" title="Nothing here yet">Be the first to post something.</Empty>;
 
+  const variants = {
+    enter: (d) => ({ x: d > 0 ? 70 : -70, opacity: 0 }),
+    center: { x: 0, opacity: 1 },
+    exit: (d) => ({ x: d > 0 ? -70 : 70, opacity: 0 }),
+  };
   return (
-    <div className={`deck-wrap ${full ? 'full' : ''}`} onWheel={onWheel}>
-      <div className={`deck ${full ? 'full' : ''}`}>
-        <AnimatePresence initial={false} custom={dir} mode="popLayout">
-          <DeckCard key={post.id} post={post} dir={dir} onNext={next} onPrev={prev} onChange={replace} />
+    <div className="deck-wrap" onWheel={onWheel}>
+      <div className="deck" aria-live="polite">
+        <AnimatePresence initial={false} custom={dir} mode="wait">
+          <motion.div key={item.id} className="deck-slide" custom={dir} variants={variants} initial="enter" animate="center" exit="exit"
+            transition={{ duration: 0.18, ease: 'easeOut' }} drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.5} dragSnapToOrigin onDragEnd={onDragEnd}>
+            {renderItem ? renderItem(item, { onChange, onRemove, index }) : <PostCard deck post={item} onChange={onChange} onRemove={onRemove} hideCommunity={hideCommunity} />}
+          </motion.div>
         </AnimatePresence>
       </div>
-      <div className="deck-nav" aria-label="Story navigation">
-        <button className="round" onClick={prev} disabled={index === 0} aria-label="Previous story"><Icon name="up" /></button>
-        <span className="deck-count">{index + 1}<span>/{items.length}{hasMore ? '+' : ''}</span></span>
-        <button className="round" onClick={next} disabled={index >= items.length - 1 && !hasMore} aria-label="Next story"><Icon name="down" /></button>
-      </div>
-      <p className="deck-hint">Swipe or scroll for the next one</p>
+      <nav className="deck-nav" aria-label={`Browse ${noun}s`}>
+        <button className="btn btn-outline deck-btn" onClick={prev} disabled={index === 0}><Icon name="left" size={18} /> Previous</button>
+        <span className="deck-count" aria-label={`${noun} ${index + 1} of ${items.length}${hasMore ? ' or more' : ''}`}>{index + 1}<span> / {items.length}{hasMore ? '+' : ''}</span></span>
+        <button className="btn btn-primary deck-btn" onClick={next} disabled={atEnd}>{atEnd && loading ? 'Loading…' : 'Next'} <Icon name="right" size={18} /></button>
+      </nav>
+      <p className="deck-hint">Swipe left or right, or use the arrow keys</p>
     </div>
   );
 }
 
-function DeckCard({ post, dir, onNext, onPrev, onChange }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const rotate = useTransform(x, [-240, 240], [-8, 8]);
-  const { user } = useAuth();
-  const { toast, error } = useToast();
-  const navigate = useNavigate();
-  const [lastTap, setLastTap] = useState(0);
-
-  const react = async (kind) => {
-    if (!user) { toast('Log in to react'); navigate('/login'); return; }
-    const next = post.reactions.mine === kind ? null : kind;
-    try { const r = await api.post(`/posts/${post.id}/react`, { kind: next }); onChange({ ...post, reactions: r.reactions }); } catch (e) { error(e); }
-  };
-  const onTap = () => {
-    const now = Date.now();
-    if (now - lastTap < 300 && !post.reactions.mine) { react('funny'); toast('😂'); }
-    setLastTap(now);
-  };
-  const variants = {
-    enter: (d) => ({ y: d > 0 ? 120 : -120, opacity: 0, scale: 0.97 }),
-    center: { x: 0, y: 0, opacity: 1, scale: 1 },
-    exit: (d) => ({ y: d > 0 ? -160 : 160, opacity: 0, scale: 0.97 }),
-  };
-  const onDragEnd = (_, info) => {
-    const { offset: o, velocity: v } = info;
-    const horizontal = Math.abs(o.x) > Math.abs(o.y);
-    const d = horizontal ? o.x : o.y;
-    const vel = horizontal ? v.x : v.y;
-    if (d < -70 || vel < -500) onNext();
-    else if (d > 70 || vel > 500) onPrev();
-  };
-  const cover = post.contentWarning && user?.sensitiveBlur !== false && !post.isMine;
-
-  return (
-    <motion.article className="deck-card" style={{ x, y, rotate }} custom={dir} variants={variants} initial="enter" animate="center" exit="exit"
-      transition={{ type: 'spring', stiffness: 340, damping: 34 }} drag dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }} dragElastic={0.6}
-      onDragEnd={onDragEnd} onClick={onTap} aria-label={post.title || 'Story'}>
-      <header className="post-head">
-        <Avatar user={post.author} size={38} />
-        <div className="post-author grow"><span className="name"><UserName user={post.author} />{post.isDemo && !post.author?.isDemo && <span className="badge-demo">Demo</span>}</span><PostMeta post={post} /></div>
-      </header>
-      <div className="deck-body">
-        {cover ? (
-          <div className="cw-cover"><Icon name="eyeOff" /><b>Sensitive topic</b><Link className="btn btn-soft btn-sm" to={`/p/${post.id}`}>Open post</Link></div>
-        ) : (
-          <>
-            {post.title && <h2 className="deck-title">{post.title}</h2>}
-            {post.body && <RichText text={post.body} className="post-body lg deck-text" />}
-            {(post.body?.length > 520 || post.truncated) && <Link to={`/p/${post.id}`} className="read-more" onClick={(e) => e.stopPropagation()}>Read the whole story →</Link>}
-            <ImageGrid images={post.images} />
-            <Poll post={post} onChange={onChange} />
-            {post.tags?.length > 0 && <div className="post-tags">{post.tags.slice(0, 4).map((t) => <Link key={t} to={`/tags/${t}`} className="tag" onClick={(e) => e.stopPropagation()}>#{t}</Link>)}</div>}
-          </>
-        )}
-      </div>
-      <footer className="deck-foot" onClick={(e) => e.stopPropagation()}>
-        <div className="quick-reacts" role="group" aria-label="React">
-          {REACTIONS.map((r) => (
-            <button key={r.key} type="button" className={`qr ${post.reactions.mine === r.key ? 'on' : ''}`} onClick={() => react(r.key)} aria-pressed={post.reactions.mine === r.key} aria-label={r.label} title={r.label}>
-              <span className="em">{r.emoji}</span><span className="n">{compact(post.reactions.counts[r.key] || 0)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="row gap-4">
-          <Link to={`/p/${post.id}#comments`} className="act" aria-label="Comments"><Icon name="comment" size={19} />{post.commentsCount ? compact(post.commentsCount) : ''}</Link>
-          <button className="act" onClick={() => sharePost(post, toast)} aria-label="Share"><Icon name="share" size={19} /></button>
-        </div>
-      </footer>
-    </motion.article>
-  );
+/** A list we already hold in memory, shaped like useInfinite() for SwipeDeck. */
+export function staticFeed(items, setItems, extra = {}) {
+  return { items, setItems, loadMore: () => {}, hasMore: false, loading: false, initial: false, error: null, reload: () => {}, ...extra };
 }

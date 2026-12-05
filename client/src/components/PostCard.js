@@ -8,7 +8,7 @@ import ReportDialog from './ReportDialog';
 import { api, mediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { PURPOSE_MAP, TYPE_MAP } from '../lib/constants';
+import { PURPOSE_MAP, TYPE_MAP, REACTIONS } from '../lib/constants';
 import { timeAgo, fullDate, compact, timeLeft } from '../lib/format';
 
 export function PostMeta({ post }) {
@@ -85,7 +85,25 @@ export async function sharePost(post, toast) {
   } catch { /* cancelled */ }
 }
 
-export default function PostCard({ post: initial, onChange, onRemove, full = false, hideCommunity = false }) {
+/** Five one-tap reaction buttons with their counts (used on one-at-a-time cards). */
+export function QuickReactions({ reactions, onReact, disabled }) {
+  return (
+    <div className="quick-reacts" role="group" aria-label="React">
+      {REACTIONS.map((r) => (
+        <button key={r.key} type="button" disabled={disabled} className={`qr ${reactions.mine === r.key ? 'on' : ''}`} onClick={() => onReact(reactions.mine === r.key ? null : r.key)}
+          aria-pressed={reactions.mine === r.key} aria-label={`${r.label} (${reactions.counts[r.key] || 0})`} title={r.label}>
+          <span className="em">{r.emoji}</span><span className="n">{compact(reactions.counts[r.key] || 0)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A post. `deck` is the one-at-a-time version: it never opens on tap (so it can
+ * be swiped) and shows the five reactions as one-tap buttons.
+ */
+export default function PostCard({ post: initial, onChange, onRemove, full = false, hideCommunity = false, deck = false }) {
   const [local, setLocal] = useState(initial);
   const post = onChange ? initial : local;
   const update = (p) => (onChange ? onChange(p) : setLocal(p));
@@ -152,13 +170,13 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
   };
   const muteWordsOff = () => setRevealed(true);
 
-  const open = () => { if (!full) navigate(`/p/${post.id}`); };
+  const open = () => { if (!full && !deck) navigate(`/p/${post.id}`); };
   const cover = !revealed && !post.isMine && ((post.contentWarning && user?.sensitiveBlur !== false) || post.mutedWordHit);
   const purpose = PURPOSE_MAP[post.purpose];
   const type = TYPE_MAP[post.type];
 
   return (
-    <article className={`card post-card ${full ? '' : 'flush-mobile'}`} onClick={open} style={{ cursor: full ? 'default' : 'pointer', '--cat': post.category?.color || post.community?.color || '#d946ef' }} aria-label={post.title || 'Post'}>
+    <article className={`card post-card ${deck ? 'deck-card' : full ? '' : 'flush-mobile'}`} onClick={open} style={{ cursor: full || deck ? 'default' : 'pointer', '--cat': post.category?.color || post.community?.color || '#d946ef' }} aria-label={post.title || 'Post'}>
       {post.pinned && <div className="pinned-label"><Icon name="pin" size={14} /> Pinned by moderators</div>}
       <header className="post-head">
         {post.author?.anon ? <Avatar user={post.author} size={40} /> : <Link to={`/u/${post.author?.username}`} onClick={(e) => e.stopPropagation()}><Avatar user={post.author} size={40} /></Link>}
@@ -207,7 +225,7 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
         <>
           {post.title && <h2 className="post-title">{post.title}</h2>}
           {post.body && <RichText text={post.body} className={`post-body ${!post.title && full ? 'lg' : ''}`} />}
-          {post.truncated && <span className="read-more">Read more</span>}
+          {post.truncated && (deck ? <Link to={`/p/${post.id}`} className="read-more">Read the whole post →</Link> : <span className="read-more">Read more</span>)}
           <ImageGrid images={post.images} />
           <Poll post={post} onChange={update} />
           {post.tags?.length > 0 && <div className="post-tags">{post.tags.map((t) => <Link key={t} to={`/tags/${t}`} className="tag" onClick={(e) => e.stopPropagation()}>#{t}</Link>)}</div>}
@@ -215,7 +233,8 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
       )}
 
       <footer className="post-actions" onClick={(e) => e.stopPropagation()}>
-        <ReactionButton reactions={post.reactions} onReact={react} disabled={post.status !== 'published'} />
+        {deck ? <QuickReactions reactions={post.reactions} onReact={react} disabled={post.status !== 'published'} /> : <ReactionButton reactions={post.reactions} onReact={react} disabled={post.status !== 'published'} />}
+        {deck && <span className="deck-break" />}
         <Link to={`/p/${post.id}#comments`} className="act" aria-label={`${post.commentsCount} comments`}><Icon name="comment" size={19} />{post.commentsCount ? compact(post.commentsCount) : full ? '' : 'Reply'}</Link>
         <button className="act" onClick={() => sharePost(post, toast)} aria-label="Share"><Icon name="share" size={19} /></button>
         <span className="act-spacer" />

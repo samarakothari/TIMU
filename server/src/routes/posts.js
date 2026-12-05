@@ -9,6 +9,7 @@ import { postInput, postReactionKind, uuid, text, tag, purpose, image } from '..
 import { analyzeText, CRISIS_RESOURCES } from '../lib/moderation.js';
 import { anonIdentity } from '../lib/anon.js';
 import { hydratePosts } from '../lib/serialize.js';
+import { ADVICE_CATEGORY } from '../lib/content.js';
 import { afterAutoCheck } from '../lib/safety.js';
 import { notify } from '../lib/notify.js';
 import { checkBadges } from '../lib/badges.js';
@@ -77,6 +78,7 @@ r.post('/', requireActive, ah(async (req, res) => {
   }
 
   const id = crypto.randomUUID();
+  if (category?.slug === ADVICE_CATEGORY) data.anon = true; // Advice Corner questions are always anonymous
   const anonName = data.anon ? anonIdentity(user.id, id).name : null;
   const status = data.draft ? 'draft' : mod.action === 'hold' ? 'pending' : 'published';
   const row = await one(
@@ -143,6 +145,10 @@ r.patch('/:id', requireActive, ah(async (req, res) => {
     const c = await one(`SELECT slug FROM categories WHERE slug=$1 AND is_active`, [data.categorySlug]);
     if (!c) throw bad('Pick a valid category.', { field: 'categorySlug' });
   }
+  // Advice Corner is anonymous-only, so named posts can't be moved in (or advice moved out).
+  if ((merged.categorySlug === ADVICE_CATEGORY) !== (p.category_slug === ADVICE_CATEGORY) && p.status !== 'draft') {
+    throw bad('Advice Corner questions stay in Advice Corner. Ask a new question there instead.', { field: 'categorySlug' });
+  }
   if (p.status !== 'draft' && !merged.categorySlug) throw bad('Posts need a category. Pick one before saving.', { field: 'categorySlug' });
   if (data.images) await validateImages(data.images, req.user.id);
   let mod = { action: 'allow', reasons: [], contentWarning: p.content_warning };
@@ -171,7 +177,9 @@ r.post('/:id/publish', requireActive, ah(async (req, res) => {
   if (!p.title && !p.body && !p.images.length) throw bad('Write something before posting.');
   const mod = await screen(req.user, data, p.id);
   const status = mod.action === 'hold' ? 'pending' : 'published';
-  const row = await one(`UPDATE posts SET status=$2, content_warning=$3, created_at=now(), updated_at=now() WHERE id=$1 RETURNING *`, [p.id, status, mod.contentWarning]);
+  const anon = p.is_anon || p.category_slug === ADVICE_CATEGORY; // Advice Corner questions are always anonymous
+  const row = await one(`UPDATE posts SET status=$2, content_warning=$3, is_anon=$4, anon_name=COALESCE(anon_name, $5), created_at=now(), updated_at=now() WHERE id=$1 RETURNING *`,
+    [p.id, status, mod.contentWarning, anon, anon ? anonIdentity(req.user.id, p.id).name : null]);
   await onPublished(row, req.user, mod);
   const [post] = await hydratePosts([row], req.user);
   res.json({ post, moderation: mod.action === 'hold' ? { held: true, message: mod.message } : null, support: mod.crisis ? CRISIS_RESOURCES : null });

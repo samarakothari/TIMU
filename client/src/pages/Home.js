@@ -1,46 +1,41 @@
 import React from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import SwipeDeck from '../components/SwipeDeck';
-import Icon from '../components/Icon';
-import { useInfinite, chainSources } from '../components/ui';
-import { api, qs } from '../api/client';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-import { TIMU_CATEGORY } from '../lib/constants';
-import { useTimuFeed } from './Timus';
+
+const TILES = [
+  { to: '/create', emoji: '✍️', title: 'Post', sub: 'Share your TIMU', tone: 'primary' },
+  { to: '/timus', emoji: '🤦', title: 'Browse TIMUs', sub: 'One mess-up at a time' },
+  { to: '/explore', emoji: '🔍', title: 'Explore', sub: 'Every category' },
+  { to: '/communities', emoji: '👥', title: 'Communities', sub: 'Find your people' },
+  { to: '/leaderboard', emoji: '🏆', title: 'Leaderboard', sub: 'Hall of Chaos' },
+  { to: '/advice', emoji: '🧭', title: 'Advice Corner', sub: 'Ask anonymously', tone: 'advice' },
+];
 
 /**
- * Home: one story at a time. TIMUs first (what the app is about); "Everything"
- * shows the best of every category. Swipe, scroll or use the arrow keys.
+ * Home: the TIMU wordmark and six big doors into the app. Visitors see it full
+ * screen with Log in / Sign up; members see it inside the app.
  */
-export default function Home() {
+export default function Home({ standalone = false }) {
   const { user } = useAuth();
-  const [params, setParams] = useSearchParams();
-  const mode = params.get('view') === 'all' ? 'all' : 'timus';
   return (
-    <main className="main-col timus-page">
-      <div className="timus-head pad-x">
-        <div className="seg" role="tablist" aria-label="What to show">
-          <button role="tab" aria-selected={mode === 'timus'} className={mode === 'timus' ? 'on' : ''} onClick={() => setParams({}, { replace: true })}>🤦 TIMUs</button>
-          <button role="tab" aria-selected={mode === 'all'} className={mode === 'all' ? 'on' : ''} onClick={() => setParams({ view: 'all' }, { replace: true })}>Everything</button>
-        </div>
-        {user && <Link to={`/create?category=${TIMU_CATEGORY}`} className="btn btn-primary btn-sm"><Icon name="plus" size={16} /> Post</Link>}
-      </div>
-      <div className="pad-x">{mode === 'timus' ? <TimuDeck /> : <AllDeck />}</div>
+    <main className={`hub ${standalone ? 'standalone' : 'main-col'}`}>
+      <motion.div className="hub-inner" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
+        <h1 className="hub-word"><span className="grad-text">TIMU</span></h1>
+        <p className="hub-sub">{user ? `Hey ${user.displayName.split(' ')[0]}, what did you mess up today?` : 'Today I Messed Up'}</p>
+        <nav className="hub-grid" aria-label="Go to">
+          {TILES.map((t, i) => (
+            <motion.div key={t.to} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.04 }}>
+              <Link to={t.to} className={`hub-tile ${t.tone || ''}`}>
+                <span className="em" aria-hidden="true">{t.emoji}</span>
+                <b>{t.title}</b>
+                <span>{t.sub}</span>
+              </Link>
+            </motion.div>
+          ))}
+        </nav>
+        {!user && <p className="hub-links"><Link to="/login">Log in</Link><span>·</span><Link to="/signup">Sign up</Link></p>}
+      </motion.div>
     </main>
   );
-}
-
-function TimuDeck() {
-  const feed = useTimuFeed('hot');
-  return <SwipeDeck feed={feed} full />;
-}
-
-function AllDeck() {
-  const limit = 20;
-  const feed = useInfinite(chainSources([
-    (cursor) => api.get(`/feed${qs({ tab: 'foryou', cursor, limit })}`),
-    (cursor) => api.get(`/feed${qs({ tab: 'trending', window: 'all', cursor, limit })}`),
-    (cursor) => api.get(`/feed${qs({ tab: 'latest', cursor, limit })}`),
-  ]), []);
-  return <SwipeDeck feed={feed} full />;
 }

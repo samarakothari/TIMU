@@ -3,7 +3,6 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AppShell from './components/AppShell';
 import { PageLoading } from './components/ui';
 import { useAuth } from './context/AuthContext';
-import Landing from './pages/Landing';
 import { Login, Signup, ForgotPassword, ResetPassword } from './pages/Auth';
 import Onboarding from './pages/Onboarding';
 import Home from './pages/Home';
@@ -20,6 +19,7 @@ import { Guidelines, Privacy, Terms, Support, NotFound } from './pages/Static';
 import Admin from './pages/Admin';
 import Leaderboard from './pages/Leaderboard';
 import Timus from './pages/Timus';
+import Advice, { AskAdvice } from './pages/Advice';
 
 /** Requires a signed-in, onboarded account. */
 function Protected({ children, allowNew = false }) {
@@ -42,7 +42,7 @@ function GuestOnly({ children }) {
 function HomeOrLanding() {
   const { user, loading } = useAuth();
   if (loading) return <PageLoading />;
-  if (!user) return <Landing />;
+  if (!user) return <Home standalone />;
   if (!user.onboarded) return <Navigate to="/welcome" replace />;
   return <AppShell />;
 }
@@ -58,12 +58,12 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/welcome" element={<Protected allowNew><Onboarding /></Protected>} />
 
-      {/* Home: landing page for visitors, feed for members */}
+      {/* Home: TIMU and six doors into the app (full screen for visitors) */}
       <Route path="/" element={<HomeOrLanding />}>
         <Route index element={<Home />} />
       </Route>
 
-      {/* Main layout with the right rail */}
+      {/* Main layout */}
       <Route element={<AppShell />}>
         <Route path="/p/:id" element={<PostPage />} />
         <Route path="/c/:slug" element={<CategoryPage />} />
@@ -73,6 +73,8 @@ export default function App() {
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/timus" element={<Timus />} />
         <Route path="/c/today-i-messed-up" element={<Navigate to="/timus" replace />} />
+        <Route path="/advice" element={<Advice />} />
+        <Route path="/advice/ask" element={P(<AskAdvice />)} />
         <Route path="/communities" element={<Communities />} />
         <Route path="/communities/:slug" element={<CommunityPage />} />
         <Route path="/u/:username" element={<Profile />} />
@@ -90,8 +92,8 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      {/* Wide pages without the right rail */}
-      <Route element={<AppShell rail={false} />}>
+      {/* Wide pages */}
+      <Route element={<AppShell wide />}>
         <Route path="/explore" element={<Explore />} />
         <Route path="/communities/:slug/chat" element={P(<ChatRoom />)} />
         <Route path="/settings/*" element={P(<Settings />)} />
