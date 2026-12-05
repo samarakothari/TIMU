@@ -4,8 +4,9 @@ services:
   - type: web
     name: timu-api
     runtime: docker
-    rootDir: server
-    dockerfilePath: ./Dockerfile
+    plan: starter
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
     healthCheckPath: /api/health
     disk:
       name: timu-data
