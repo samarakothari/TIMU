@@ -13,8 +13,8 @@ server/   Node 22 + Express API, Postgres (or embedded PGlite), socket.io real-t
 
 | Area | Highlights |
 | --- | --- |
-| Feeds | For You (follows, categories, communities, tags and your reactions, blended with freshness), Following, Trending, Latest. Category and purpose filters, infinite scroll, new-post pill, list or swipe mode |
-| Spaces | Relationships, Friendship, Memes, School Life, Vent Space, Advice Corner, Life Lately, Hot Takes. Each has its own feed, filters, trending tags and a follow button |
+| Feeds | For You (follows, categories, communities, tags and your reactions, blended with freshness), Following, Trending, Latest. Category and purpose filters, new-post pill, list or swipe mode. The feed is endless: when a tab runs out it continues with trending, then latest posts, keeping your filters |
+| Spaces | Relationships, Drama, Memes, Hot Takes, Friendship, Confessions, School Life, Vent Space, Advice Corner, Life Lately. Each has its own feed, filters, trending tags and a follow button |
 | Posting | Text, photo, poll, advice, meme and experience posts. A required purpose (venting, advice, am I wrong, sharing, laugh, discussion), tags, drafts, edit and delete, anonymous mode with a stable pseudonym per post |
 | Conversation | Threaded comments up to 5 levels, replies, mentions, comment reactions, edit and delete, sorting, live updates |
 | Reactions | Relatable, Helpful, Funny, Support, Interesting. No public popularity rankings |
@@ -22,7 +22,7 @@ server/   Node 22 + Express API, Postgres (or embedded PGlite), socket.io real-t
 | Inbox | Community group chats and messages from the TIMU team. **There are no 1:1 private messages.** |
 | Notifications | Real-time, grouped, per-type preferences |
 | Explore & search | Daily prompts, weekly highlights, trending discussions, communities, people (only discoverable accounts), tags, recent searches |
-| Gamification | Kindness and participation badges, private milestones. No streaks, no leaderboards |
+| Gamification | Kindness and participation badges, private milestones, and private daily streaks (one free missed day per week, badges at 7/30/100 days, can be turned off in Settings, no reminder nags). No leaderboards |
 | Safety | See below |
 | Admin | Stats, report queue, appeals, support tickets, users, communities, categories, prompts, mod log. Staff only, and every action is logged |
 
