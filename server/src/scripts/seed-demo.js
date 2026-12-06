@@ -52,12 +52,12 @@ function client() {
 }
 
 const PEOPLE = [
-  ['demo_aanya', 'Aanya', '🌸', '#f472b6', '2009-04-12', 'Books, bad puns and too much chai.', ['relationships', 'school-life', 'life-lately'], ['books', 'study-groups']],
+  ['demo_aanya', 'Aanya', '🌸', '#f472b6', '2009-04-12', 'Books, bad puns and too much chai.', ['relationships', 'school-life', 'confessions'], ['books', 'study-groups']],
   ['demo_kabir', 'Kabir', '🎮', '#6366f1', '2008-09-03', 'Gaming, football, chronic overthinker.', ['memes', 'hot-takes', 'friendship'], ['gaming', 'sports']],
-  ['demo_mira', 'Mira', '🎨', '#f97316', '2006-01-22', 'Art student. Will draw your cat.', ['life-lately', 'advice-corner', 'vent-space'], ['fashion-creativity', 'music']],
+  ['demo_mira', 'Mira', '🎨', '#f97316', '2006-01-22', 'Art student. Will draw your cat.', ['advice-corner', 'vent-space'], ['fashion-creativity', 'music']],
   ['demo_rohan', 'Rohan', '🚀', '#14b8a6', '2007-11-30', 'Building tiny apps nobody asked for.', ['advice-corner', 'hot-takes', 'school-life'], ['entrepreneurship', 'study-groups']],
   ['demo_zoe', 'Zoe', '🎧', '#ec4899', '2010-06-18', 'Playlists for every mood.', ['memes', 'friendship', 'relationships'], ['music', 'movies-series']],
-  ['demo_arjun', 'Arjun', '📚', '#3b82f6', '2005-03-09', 'Final year. Surviving on coffee.', ['school-life', 'advice-corner', 'life-lately'], ['study-groups', 'books']],
+  ['demo_arjun', 'Arjun', '📚', '#3b82f6', '2005-03-09', 'Final year. Surviving on coffee.', ['school-life', 'advice-corner', 'confessions'], ['study-groups', 'books']],
 ];
 
 // Public handles for the example accounts (keys stay demo_* inside this script).
@@ -82,20 +82,20 @@ const POSTS = [
   ['rohan', { categorySlug: 'hot-takes', purpose: 'discussion', type: 'poll', title: 'Group projects should be optional', body: 'Hear me out: one person does 80% of the work every single time.', tags: ['unpopular-opinion', 'school-rules'], poll: { options: ['Agree, ban them', 'Keep them, but grade individually', 'Group projects build skills', 'I am the 80% person'], durationHours: 72 } }],
   ['zoe', { categorySlug: 'friendship', purpose: 'am_i_wrong', type: 'text', title: 'AIW for leaving the group chat?', body: 'The group chat had turned into everyone making fun of one person who wasn’t in it. I said it wasn’t cool, got called dramatic, and left. Now two of them are ignoring me.', tags: ['group-chat', 'drama'] }],
   ['arjun', { categorySlug: 'school-life', purpose: 'advice', type: 'advice', title: 'How do you actually start studying when you’re overwhelmed?', body: 'Exams in 5 weeks and I keep opening my notes, panicking at how much there is, and closing them. What actually works for you?', tags: ['exams', 'boards'] }],
-  ['aanya', { categorySlug: 'life-lately', purpose: 'sharing', type: 'experience', title: 'Small win: I spoke up in class today', body: 'I’ve been too anxious to answer questions all year. Today I raised my hand and it was… fine? Nobody laughed. Feeling weirdly proud.', tags: ['wins'] }],
+  ['aanya', { categorySlug: 'confessions', purpose: 'sharing', type: 'experience', title: 'Small win: I spoke up in class today', body: 'I’ve been too anxious to answer questions all year. Today I raised my hand and it was… fine? Nobody laughed. Feeling weirdly proud.', tags: ['wins'] }],
   ['kabir', { categorySlug: 'hot-takes', purpose: 'discussion', type: 'text', title: 'Pineapple on pizza is elite and I’m tired of pretending it isn’t', body: 'Sweet + salty is a whole flavour category. Fight me (respectfully).', tags: ['food', 'unpopular-opinion'] }],
-  ['mira', { communitySlug: 'fashion-creativity', categorySlug: 'life-lately', purpose: 'sharing', type: 'text', title: 'Thrifted a jacket for ₹300 and painted the back', body: 'Took me three weekends. Painted a moon and some vines with fabric paint. Any tips for sealing it so it survives the wash?', tags: ['diy'] }],
+  ['mira', { communitySlug: 'fashion-creativity', categorySlug: 'memes', purpose: 'sharing', type: 'text', title: 'Thrifted a jacket for ₹300 and painted the back', body: 'Took me three weekends. Painted a moon and some vines with fabric paint. Any tips for sealing it so it survives the wash?', tags: ['diy'] }],
   ['rohan', { communitySlug: 'entrepreneurship', categorySlug: 'advice-corner', purpose: 'advice', type: 'advice', title: 'First 10 customers for a tutoring side hustle?', body: 'I want to tutor juniors in maths. How did you find your first customers without being cringe about it?', tags: ['side-hustle'] }],
   ['zoe', { communitySlug: 'music', categorySlug: 'hot-takes', purpose: 'discussion', type: 'poll', title: 'Best album to study to?', body: 'Need new focus music.', tags: ['playlists'], poll: { options: ['Lo-fi beats', 'Film scores', 'Classical', 'Absolutely silence'], durationHours: 48 } }],
   ['arjun', { communitySlug: 'study-groups', categorySlug: 'school-life', purpose: 'discussion', type: 'text', title: 'Weekly check-in thread 📚', body: 'Drop what you’re studying this week and one goal. I’ll start: finish organic chem chapter 4 and actually sleep 7 hours.', tags: ['accountability'] }],
   ['zoe', { categorySlug: 'relationships', purpose: 'venting', type: 'text', anon: true, title: 'Situationships are emotional damage', body: 'We act like a couple but the second I ask what we are, it’s “why do we need labels”. I’m so tired.', tags: ['situationship'] }],
-  ['kabir', { communitySlug: 'gaming', categorySlug: 'life-lately', purpose: 'sharing', type: 'text', title: 'Finally beat the final boss after 40 tries', body: 'My hands are shaking. 40 attempts. I almost gave up at 25. Never give up kids.', tags: ['gaming-wins'] }],
+  ['kabir', { communitySlug: 'gaming', categorySlug: 'memes', purpose: 'sharing', type: 'text', title: 'Finally beat the final boss after 40 tries', body: 'My hands are shaking. 40 attempts. I almost gave up at 25. Never give up kids.', tags: ['gaming-wins'] }],
   ['arjun', { categorySlug: 'advice-corner', purpose: 'advice', type: 'advice', title: 'Is it normal to have no idea what I want to do after college?', body: 'Everyone around me seems to have a plan. I just know I don’t want to sit in an office all day. Did anyone else feel this way?', tags: ['life'] }],
   ['zoe', { categorySlug: 'drama', purpose: 'am_i_wrong', type: 'experience', title: 'The birthday plan plot twist 🍿', body: 'Planned a surprise party for my best friend for 3 weeks. Day of, she posts a story… at a different party. With the people who were supposed to be at mine. Turns out there was a mix-up with dates and now NOBODY knows whose fault it is.', tags: ['storytime', 'plot-twist'] }],
   ['kabir', { categorySlug: 'drama', purpose: 'laugh', type: 'text', anon: true, title: 'Family group chat is in shambles', body: 'My aunt accidentally sent a voice note complaining about the wedding food… to the family group. The caterer is in the family group. The caterer is my uncle.', tags: ['family-drama', 'group-chat'] }],
   ['mira', { categorySlug: 'confessions', purpose: 'sharing', type: 'text', anon: true, title: 'I still sleep with my childhood teddy', body: 'I’m 20. He has a name (Biscuit). He has been to two countries. I will not be taking questions.', tags: ['guilty-pleasure', 'secret'] }],
   ['arjun', { categorySlug: 'confessions', purpose: 'laugh', type: 'text', anon: true, title: 'I’ve been pronouncing “epitome” wrong in class all year', body: 'Said “epi-tome” in a presentation today. Teacher gently corrected me. Nobody had said anything for MONTHS.', tags: ['embarrassing', 'today-i-messed-up'] }],
-  ['aanya', { communitySlug: 'books', categorySlug: 'life-lately', purpose: 'discussion', type: 'text', title: 'What book made you cry on public transport?', body: 'Asking for a friend (me, yesterday, on the metro).', tags: ['book-recs'] }],
+  ['aanya', { communitySlug: 'books', categorySlug: 'memes', purpose: 'discussion', type: 'text', title: 'What book made you cry on public transport?', body: 'Asking for a friend (me, yesterday, on the metro).', tags: ['book-recs'] }],
 ];
 
 const posts = [];
@@ -153,5 +153,5 @@ for (const [i, who] of names.entries()) {
 server.close();
 console.log(`Seeded ${PEOPLE.length} demo accounts, ${posts.length} posts and their comments, reactions, polls and chats.`);
 console.log(`Demo logins: ${PEOPLE.map((p) => p[0]).join(', ')} — password: ${PASSWORD}`);
-console.log('Demo accounts and posts are labelled “Demo” in the app. Remove them with: npm run seed:demo -- --reset');
+console.log('Remove demo accounts and posts with: npm run seed:demo -- --reset');
 await closeDb();

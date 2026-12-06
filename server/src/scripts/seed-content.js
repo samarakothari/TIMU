@@ -238,6 +238,17 @@ for (const p of all) {
   await recountComments(post.id);
 }
 
+// ---- Retire older example posts that the current files no longer contain ----
+// Only seeded example content is touched (legacy_id 'demo:…', or the early
+// sample posts in the refreshed categories); genuine posts are never deleted.
+const REFRESHED = [...new Set(files.filter((f) => /\.\d+\.txt$/.test(f)).map((f) => f.replace(/\.\d+\.txt$/, '')))]
+  .filter((s) => s !== 'today-i-messed-up' && s !== 'advice-corner');
+const keep = all.filter((p) => !bad.has(p.key)).map((p) => p.key);
+const gone = await query(`DELETE FROM posts WHERE legacy_id LIKE 'demo:%' AND NOT (legacy_id = ANY($1))`, [keep]);
+const goneNamed = await query(
+  `DELETE FROM posts WHERE is_demo AND legacy_id IS NULL AND community_id IS NULL AND category_slug = ANY($1)`, [REFRESHED],
+);
+
 // ---- Communities ----
 for (const [slug, id] of comms) {
   const n = DEMO_MEMBERS[slug] ?? 0;
@@ -246,5 +257,5 @@ for (const [slug, id] of comms) {
 await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active'),
   post_count=(SELECT count(*) FROM posts p WHERE p.community_id=communities.id AND p.status='published')`);
 
-console.log(`Added ${added} demo posts (${skipped} already there), demo reactions on ${older.length} older demo posts, demo member counts on official communities, ${answers} new Advice Corner answers.`);
+console.log(`Added ${added} demo posts (${skipped} already there), retired ${gone.rowCount + goneNamed.rowCount} older example posts, demo reactions on ${older.length} older demo posts, demo member counts on official communities, ${answers} new Advice Corner answers.`);
 await closeDb();

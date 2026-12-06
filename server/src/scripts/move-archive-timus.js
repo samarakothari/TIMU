@@ -1,5 +1,5 @@
 // Moves stories imported from the original TIMU app (legacy_id 'fs:…') out of
-// Life Lately and into the "Today I Messed Up" category when they read like a
+// older categories and into the "Today I Messed Up" category when they read like a
 // mess-up story. Only the category changes; text, reactions and dates stay.
 //
 //   node src/scripts/move-archive-timus.js --dry-run   # list what would move
