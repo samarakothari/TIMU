@@ -7,7 +7,7 @@
 //   npm run seed:content -- --reset   remove this demo content again
 //
 // Genuine data is never changed: posts are owned by is_demo accounts and flagged
-// is_demo (the app shows a "Demo" badge), fictional reactions live in
+// is_demo (kept in the database only, so it can be removed with --reset), fictional reactions live in
 // posts.demo_reaction_counts and fictional members in communities.demo_members.
 // Real reactions and memberships are still counted from their own tables.
 import fs from 'node:fs/promises';
@@ -170,8 +170,8 @@ for (let i = 1; i <= AUTHOR_COUNT; i += 1) {
   if (!u) {
     u = await one(
       `INSERT INTO users(email, password_hash, username, display_name, bio, avatar_emoji, avatar_color, birth_date, onboarded, discoverable, is_demo, is_private)
-       VALUES ($1,$2,$3,$4,'Fictional demo account.', '✨', '#d946ef', '2006-06-01', true, false, true, true) RETURNING id`,
-      [`${username}@demo.timu.invalid`, pw, username, `Demo ${i}`],
+       VALUES ($1,$2,$3,'Member','', '✨', '#d946ef', '2006-06-01', true, false, true, true) RETURNING id`,
+      [`${username}@demo.timu.invalid`, pw, username],
     );
   }
   authors.push(u.id);

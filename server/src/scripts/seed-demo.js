@@ -1,6 +1,6 @@
 // Seeds clearly-labelled DEMO content for local testing and first deploys.
 // Everything goes through the real API (validation, moderation, counters), and
-// every demo account and post is flagged is_demo so the UI shows a "Demo" badge.
+// every demo account and post is flagged is_demo (not shown in the app) so it can be removed again.
 //
 //   npm run seed:demo            create demo users + content (idempotent)
 //   npm run seed:demo -- --reset remove all demo accounts and their content
@@ -52,18 +52,20 @@ function client() {
 }
 
 const PEOPLE = [
-  ['demo_aanya', 'Aanya (demo)', '🌸', '#f472b6', '2009-04-12', 'Books, bad puns and too much chai.', ['relationships', 'school-life', 'life-lately'], ['books', 'study-groups']],
-  ['demo_kabir', 'Kabir (demo)', '🎮', '#6366f1', '2008-09-03', 'Gaming, football, chronic overthinker.', ['memes', 'hot-takes', 'friendship'], ['gaming', 'sports']],
-  ['demo_mira', 'Mira (demo)', '🎨', '#f97316', '2006-01-22', 'Art student. Will draw your cat.', ['life-lately', 'advice-corner', 'vent-space'], ['fashion-creativity', 'music']],
-  ['demo_rohan', 'Rohan (demo)', '🚀', '#14b8a6', '2007-11-30', 'Building tiny apps nobody asked for.', ['advice-corner', 'hot-takes', 'school-life'], ['entrepreneurship', 'study-groups']],
-  ['demo_zoe', 'Zoe (demo)', '🎧', '#ec4899', '2010-06-18', 'Playlists for every mood.', ['memes', 'friendship', 'relationships'], ['music', 'movies-series']],
-  ['demo_arjun', 'Arjun (demo)', '📚', '#3b82f6', '2005-03-09', 'Final year. Surviving on coffee.', ['school-life', 'advice-corner', 'life-lately'], ['study-groups', 'books']],
+  ['demo_aanya', 'Aanya', '🌸', '#f472b6', '2009-04-12', 'Books, bad puns and too much chai.', ['relationships', 'school-life', 'life-lately'], ['books', 'study-groups']],
+  ['demo_kabir', 'Kabir', '🎮', '#6366f1', '2008-09-03', 'Gaming, football, chronic overthinker.', ['memes', 'hot-takes', 'friendship'], ['gaming', 'sports']],
+  ['demo_mira', 'Mira', '🎨', '#f97316', '2006-01-22', 'Art student. Will draw your cat.', ['life-lately', 'advice-corner', 'vent-space'], ['fashion-creativity', 'music']],
+  ['demo_rohan', 'Rohan', '🚀', '#14b8a6', '2007-11-30', 'Building tiny apps nobody asked for.', ['advice-corner', 'hot-takes', 'school-life'], ['entrepreneurship', 'study-groups']],
+  ['demo_zoe', 'Zoe', '🎧', '#ec4899', '2010-06-18', 'Playlists for every mood.', ['memes', 'friendship', 'relationships'], ['music', 'movies-series']],
+  ['demo_arjun', 'Arjun', '📚', '#3b82f6', '2005-03-09', 'Final year. Surviving on coffee.', ['school-life', 'advice-corner', 'life-lately'], ['study-groups', 'books']],
 ];
 
+// Public handles for the example accounts (keys stay demo_* inside this script).
+const HANDLE = { demo_aanya: 'aanya_reads', demo_kabir: 'kabir_plays', demo_mira: 'mira_draws', demo_rohan: 'rohan_builds', demo_zoe: 'zoe_playlists', demo_arjun: 'arjun_studies' };
 const users = {};
 for (const [username, displayName, emoji, color, birthDate, bio, categories, communities] of PEOPLE) {
   const c = client();
-  const { user } = await c.post('/auth/signup', { email: `${username}@demo.timu.invalid`, password: PASSWORD, username, displayName, birthDate, acceptTerms: true });
+  const { user } = await c.post('/auth/signup', { email: `${username}@demo.timu.invalid`, password: PASSWORD, username: HANDLE[username], displayName, birthDate, acceptTerms: true });
   await query(`UPDATE users SET is_demo=true, created_at = now() - interval '20 days' WHERE id=$1`, [user.id]);
   await c.post('/me/onboarding', { categories, communities, interests: [] });
   await c.patch('/me/profile', { bio, avatarEmoji: emoji, avatarColor: color });

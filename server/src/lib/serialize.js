@@ -15,7 +15,6 @@ export function publicUser(u, extra = {}) {
     avatarEmoji: u.avatar_emoji,
     avatarColor: u.avatar_color,
     isTeam: u.role === 'admin',
-    isDemo: u.is_demo || undefined,
     ...extra,
   };
 }
@@ -138,7 +137,6 @@ export async function hydratePosts(rows, viewer, opts = {}) {
       sharesCount: p.shares_count,
       bookmarked: markSet.has(p.id),
       canModerate: staff || (p.community_id && modSet.has(p.community_id)) || false,
-      isDemo: p.is_demo || undefined,
       createdAt: p.created_at,
       editedAt: p.edited_at,
     };

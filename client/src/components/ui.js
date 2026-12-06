@@ -25,7 +25,6 @@ export function UserName({ user, link = true, showHandle = false }) {
     <span className="row gap-6" style={{ minWidth: 0 }}>
       <span className="truncate">{user.displayName}</span>
       {user.isTeam && <span className="badge-team">TIMU</span>}
-      {user.isDemo && <span className="badge-demo" title="Demo account for testing">Demo</span>}
       {showHandle && <span className="muted small" style={{ fontWeight: 450 }}>@{user.username}</span>}
     </span>
   );

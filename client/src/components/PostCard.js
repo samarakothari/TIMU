@@ -181,7 +181,7 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
       <header className="post-head">
         {post.author?.anon ? <Avatar user={post.author} size={40} /> : <Link to={`/u/${post.author?.username}`} onClick={(e) => e.stopPropagation()}><Avatar user={post.author} size={40} /></Link>}
         <div className="post-author grow">
-          <span className="name"><UserName user={post.author} />{post.isDemo && !post.author?.isDemo && <span className="badge-demo">Demo</span>}</span>
+          <span className="name"><UserName user={post.author} /></span>
           {!hideCommunity ? <PostMeta post={post} /> : <span className="meta"><time title={fullDate(post.createdAt)}>{timeAgo(post.createdAt)}</time>{post.editedAt && <span>· edited</span>}</span>}
         </div>
         <Menu trigger={<button className="icon-btn sm" aria-label="More options"><Icon name="more" size={20} /></button>}>
