@@ -134,7 +134,7 @@ function Members({ community, canModerate, isOwner }) {
       {!items ? <PageLoading /> : !items.length ? <p className="muted small">No one here yet.</p> : items.map((u) => (
         <div key={u.id} className="person-row">
           <Avatar user={u} size={40} />
-          <span className="grow" style={{ minWidth: 0 }}><b><UserName user={u} /></b><span className="tiny muted">@{u.username} · {u.role !== 'member' ? u.role : `joined ${timeAgo(u.joinedAt)}`}</span></span>
+          <span className="grow" style={{ minWidth: 0 }}><b><UserName user={u} /></b><span className="tiny muted">@{u.username} · {u.role !== 'member' ? u.role : 'member'}</span></span>
           {u.role !== 'member' && <span className="status-pill neutral">{u.role === 'owner' ? '👑 Owner' : '🛡️ Mod'}</span>}
           {canModerate && u.role !== 'owner' && (
             <Menu trigger={<button className="icon-btn sm" aria-label="Member options"><Icon name="more" size={18} /></button>}>
@@ -258,7 +258,7 @@ export function CommunityPage() {
         )}
         {tab === 'about' && (
           <div className="stack gap-12">
-            <div className="card card-pad"><h3 className="h-sec mb-8">About</h3><p className="muted">{c.description}</p><p className="small muted mt-8">Created {new Date(c.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p></div>
+            <div className="card card-pad"><h3 className="h-sec mb-8">About</h3><p className="muted">{c.description}</p></div>
             <div className="card card-pad"><h3 className="h-sec mb-8">Rules</h3>{c.rules.map((r, i) => <div key={i} className="rule"><span className="n">{i + 1}</span><div><b>{r.title}</b>{r.body && <p className="small muted">{r.body}</p>}</div></div>)}<p className="tiny muted mt-8">TIMU’s <Link to="/guidelines" className="bold">Community Guidelines</Link> apply everywhere too.</p></div>
             <div className="card card-pad"><h3 className="h-sec mb-8">Moderators</h3>{c.moderators.length ? c.moderators.map((m) => <div key={m.id} className="person-row"><Avatar user={m} size={36} /><span className="grow"><b><UserName user={m} /></b><span className="tiny muted"> {m.role}</span></span></div>) : <p className="small muted">Moderated by the TIMU safety team.</p>}</div>
           </div>

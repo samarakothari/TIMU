@@ -8,7 +8,7 @@ import { Avatar, Empty, Menu, MenuItem, MenuSep, RichText, CrisisCard, Modal, us
 import { api, qs } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { compact, timeAgo } from '../lib/format';
+import { compact } from '../lib/format';
 
 export const ADVICE_TOPICS = [
   { key: 'friendships', label: 'Friendships', emoji: '🤝' },
@@ -127,7 +127,7 @@ function AdviceCard({ q, onChange, onRemove }) {
       </header>
       <h2 className="advice-q">{q.title || q.body}</h2>
       {q.title && q.body && <RichText text={q.body} className="advice-q-body" />}
-      <div className="advice-asker"><Avatar user={q.author} size={22} /><span>{q.author?.displayName}</span><span>· {timeAgo(q.createdAt)}</span></div>
+      <div className="advice-asker"><Avatar user={q.author} size={22} /><span>{q.author?.displayName}</span></div>
       <QuickReactions reactions={q.reactions} onReact={react} disabled={q.status !== 'published'} />
 
       <section className="advice-answers" aria-label="Answers">

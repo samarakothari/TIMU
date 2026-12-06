@@ -44,6 +44,8 @@ export async function runFeed(viewer, opts) {
   // Advice Corner lives in its own section, so it stays out of every other feed.
   else where.push(`p.category_slug IS DISTINCT FROM '${ADVICE_CATEGORY}'`);
   if (opts.communityId) where.push(`p.community_id = ${P(opts.communityId)}`);
+  // Category decks show category posts only; community posts stay in their community.
+  else if (opts.category) where.push('p.community_id IS NULL');
   else if (!opts.category && !opts.tag) {
     // Community posts surface in main feeds only for members, or when trending.
     where.push(`(p.community_id IS NULL OR ${vid ? `EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id=p.community_id AND cm.user_id=$1 AND cm.status='active')` : 'false'}${['trending', 'top'].includes(opts.tab) ? ' OR true' : ''})`);

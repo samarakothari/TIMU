@@ -57,7 +57,6 @@ export const CATEGORIES = [
   { slug: 'school-life', name: 'School Life', emoji: '📚', color: '#3b82f6', description: 'Exams, school experiences, teachers and academic pressure.', filters: ['exams', 'teachers', 'homework', 'boards', 'college-apps'] },
   { slug: 'vent-space', name: 'Vent Space', emoji: '🌧️', color: '#8b5cf6', description: 'Frustrations, overthinking and difficult days. Be gentle here.', filters: ['overthinking', 'family', 'stress', 'bad-day', 'loneliness'], sensitive: true },
   { slug: 'advice-corner', name: 'Advice Corner', emoji: '🧭', color: '#14b8a6', description: 'Questions and advice from the community.', filters: ['life', 'school', 'social', 'money', 'health'] },
-  { slug: 'life-lately', name: 'Life Lately', emoji: '🌻', color: '#22c55e', description: 'Achievements, hobbies, experiences and everyday updates.', filters: ['wins', 'hobbies', 'glow-up', 'travel', 'today-i-messed-up'] },
 ];
 
 export const OFFICIAL_COMMUNITIES = [
@@ -79,16 +78,16 @@ export const DEFAULT_COMMUNITY_RULES = [
 ];
 
 export const DAILY_PROMPTS = [
-  ['What is one small win from this week that nobody noticed?', 'life-lately'],
+  ['What is one small win from this week that nobody noticed?', 'confessions'],
   ['Unpopular opinion about school uniforms — go.', 'hot-takes'],
   ['What is the best advice an older sibling or cousin ever gave you?', 'advice-corner'],
   ['Describe your group chat using only three words.', 'friendship'],
-  ['What song has been living in your head rent-free?', 'life-lately'],
+  ['What song has been living in your head rent-free?', 'memes'],
   ['The most chaotic thing that happened in class this week?', 'school-life'],
   ['What helps you on days when everything feels like too much?', 'vent-space'],
   ['Green flag that is massively underrated?', 'relationships'],
   ['Send the meme that describes your exam prep.', 'memes'],
-  ['What is a skill you want to learn before the year ends?', 'life-lately'],
+  ['What is a skill you want to learn before the year ends?', 'hot-takes'],
   ['Hot take: homework should be ___', 'hot-takes'],
   ['How do you make new friends when you feel shy?', 'friendship'],
   ['What is the funniest way you have ever messed up?', 'memes'],

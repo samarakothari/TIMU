@@ -8,14 +8,14 @@ import { Avatar, UserName, PageLoading, Empty, Tabs, Spinner } from '../componen
 import { api, qs, mediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { compact, plural, timeAgo } from '../lib/format';
+import { compact, plural } from '../lib/format';
 import { REACTION_MAP, TIMU_CATEGORY } from '../lib/constants';
 
 export function MiniPost({ post }) {
   const top = Object.entries(post.reactions.counts).sort((a, b) => b[1] - a[1])[0];
   return (
     <Link to={`/p/${post.id}`} className="mini-post">
-      <div className="row gap-8 tiny muted"><Avatar user={post.author} size={22} /><span className="truncate grow">{post.author.displayName}</span><span>{timeAgo(post.createdAt)}</span></div>
+      <div className="row gap-8 tiny muted"><Avatar user={post.author} size={22} /><span className="truncate grow">{post.author.displayName}</span></div>
       {post.images?.[0] && <img src={mediaUrl(post.images[0].url)} alt="" loading="lazy" />}
       {post.title && <div className="t clamp-2">{post.title}</div>}
       {post.body && <div className="b clamp-3">{post.body}</div>}

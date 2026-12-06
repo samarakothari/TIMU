@@ -143,7 +143,7 @@ test('reactions, bookmarks, polls, drafts, edit and delete', async () => {
   const drafts = await a.get('/api/me/drafts');
   assert.equal(drafts.body.items.length, 1);
   assert.equal((await b.get(`/api/posts/${draft.body.post.id}`)).status, 404);
-  await a.patch(`/api/posts/${draft.body.post.id}`, { categorySlug: 'life-lately' });
+  await a.patch(`/api/posts/${draft.body.post.id}`, { categorySlug: 'confessions' });
   const pubd = await a.post(`/api/posts/${draft.body.post.id}/publish`, {});
   assert.equal(pubd.status, 200, JSON.stringify(pubd.body));
   assert.equal(pubd.body.post.status, 'published');
@@ -243,7 +243,7 @@ test('follows, private accounts and blocks', async () => {
   assert.equal(prof2.body.profile.locked, false);
 
   // Blocking hides content both ways and removes follows.
-  const { body: { post } } = await teen.post('/api/posts', { body: 'my cat learned to open doors', categorySlug: 'life-lately' });
+  const { body: { post } } = await teen.post('/api/posts', { body: 'my cat learned to open doors', categorySlug: 'confessions' });
   await teen.post(`/api/users/${adult.user.username}/block`, {});
   assert.equal((await adult.get(`/api/posts/${post.id}`)).status, 404);
   assert.equal((await adult.get(`/api/users/${teen.user.username}`)).status, 404);
@@ -282,7 +282,7 @@ test('communities: create, join, post, chat, moderate', async () => {
   const p = await member.post('/api/posts', { body: 'Nujabes appreciation thread', communitySlug: 'lofi-beats', categorySlug: 'hot-takes', purpose: 'discussion' });
   assert.equal(p.status, 201);
   const catFeed = await owner.get('/api/feed?tab=latest&category=hot-takes');
-  assert.ok(catFeed.body.items.some((x) => x.id === p.body.post.id), 'community post appears in its category feed');
+  assert.ok(!catFeed.body.items.some((x) => x.id === p.body.post.id), 'community posts stay in their community, out of category browsing');
   const feed = await owner.get('/api/feed?tab=latest&community=lofi-beats');
   assert.equal(feed.body.items[0].id, p.body.post.id);
   assert.equal(feed.body.items[0].canModerate, true);
@@ -313,9 +313,9 @@ test('explore, prompts, highlights, categories, settings, badges', async () => {
   const ex = await u.get('/api/explore');
   assert.equal(ex.status, 200);
   assert.ok(ex.body.prompt.text);
-  assert.equal(ex.body.categories.length, 10, 'every category except Advice Corner');
+  assert.equal(ex.body.categories.length, 9, 'every category except Advice Corner');
   const prompt = await u.get('/api/prompts/today');
-  const ans = await u.post('/api/posts', { body: 'My small win: I finally cleaned my desk.', categorySlug: 'life-lately', promptId: prompt.body.prompt.id });
+  const ans = await u.post('/api/posts', { body: 'My small win: I finally cleaned my desk.', categorySlug: 'confessions', promptId: prompt.body.prompt.id });
   assert.equal(ans.status, 201);
   assert.equal((await u.get('/api/prompts/today')).body.prompt.answered, true);
   assert.equal((await u.get('/api/highlights/weekly')).status, 200);
@@ -403,7 +403,7 @@ test('Drama and Confessions categories exist', async () => {
   const slugs = body.categories.map((c) => c.slug);
   assert.ok(slugs.includes('drama') && slugs.includes('confessions'));
   assert.equal(slugs[0], 'today-i-messed-up', 'TIMU comes first');
-  assert.equal(slugs.length, 10);
+  assert.equal(slugs.length, 9);
   assert.ok(!slugs.includes('advice-corner'), 'Advice Corner is its own section, not a category');
 });
 

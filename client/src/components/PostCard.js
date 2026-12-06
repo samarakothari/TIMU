@@ -9,7 +9,7 @@ import { api, mediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PURPOSE_MAP, TYPE_MAP, REACTIONS } from '../lib/constants';
-import { timeAgo, fullDate, compact, timeLeft } from '../lib/format';
+import { compact } from '../lib/format';
 
 export function PostMeta({ post }) {
   return (
@@ -20,9 +20,7 @@ export function PostMeta({ post }) {
       {post.community && (
         <Link to={`/communities/${post.community.slug}`} onClick={(e) => e.stopPropagation()} className="space-tag" style={{ '--c': post.community.color || '#8b5cf6' }} title={`Community: ${post.community.name}`}>{post.community.emoji} {post.community.name}</Link>
       )}
-      {(post.community || post.category) && <span>·</span>}
-      <time dateTime={post.createdAt} title={fullDate(post.createdAt)}>{timeAgo(post.createdAt)}</time>
-      {post.editedAt && <span title={`Edited ${fullDate(post.editedAt)}`}>· edited</span>}
+      {post.editedAt && <span>{post.community || post.category ? '· ' : ''}edited</span>}
     </span>
   );
 }
@@ -53,7 +51,7 @@ export function Poll({ post, onChange }) {
           {reveal && <span className="bold">{o.pct ?? 0}%</span>}
         </button>
       ))}
-      <div className="tiny muted">{compact(poll.totalVotes)} vote{poll.totalVotes === 1 ? '' : 's'} · {poll.closed ? 'Final results' : timeLeft(poll.endsAt)}{!reveal && ' · vote to see results'}</div>
+      <div className="tiny muted">{compact(poll.totalVotes)} vote{poll.totalVotes === 1 ? '' : 's'} · {poll.closed ? 'Final results' : 'Voting open'}{!reveal && ' · vote to see results'}</div>
     </div>
   );
 }
@@ -182,7 +180,7 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
         {post.author?.anon ? <Avatar user={post.author} size={40} /> : <Link to={`/u/${post.author?.username}`} onClick={(e) => e.stopPropagation()}><Avatar user={post.author} size={40} /></Link>}
         <div className="post-author grow">
           <span className="name"><UserName user={post.author} /></span>
-          {!hideCommunity ? <PostMeta post={post} /> : <span className="meta"><time title={fullDate(post.createdAt)}>{timeAgo(post.createdAt)}</time>{post.editedAt && <span>· edited</span>}</span>}
+          {!hideCommunity ? <PostMeta post={post} /> : <span className="meta">{post.editedAt && <span>edited</span>}</span>}
         </div>
         <Menu trigger={<button className="icon-btn sm" aria-label="More options"><Icon name="more" size={20} /></button>}>
           <MenuItem icon="link" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/p/${post.id}`); toast('Link copied'); }}>Copy link</MenuItem>

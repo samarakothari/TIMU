@@ -9,7 +9,7 @@
 //   Add --dry-run to see what would happen without writing anything.
 //
 // Legacy accounts can't be migrated (passwords lived in Firebase Auth), so stories
-// are imported as anonymous posts owned by a "TIMU Archive" account, in Life Lately
+// are imported as anonymous posts owned by a "TIMU Archive" account, in Today I Messed Up
 // with the #today-i-messed-up tag. Emails and usernames from 1.0 are never copied.
 // Every story is screened by the same moderation rules as new posts: anything that
 // would be blocked or held is imported as "pending" for a moderator to review.
@@ -90,7 +90,7 @@ for (const d of docs) {
   const created = d.createdAt && !Number.isNaN(new Date(d.createdAt).getTime()) ? new Date(d.createdAt) : new Date();
   await query(
     `INSERT INTO posts(id, author_id, is_anon, anon_name, category_slug, type, purpose, title, body, tags, status, content_warning, legacy_id, created_at)
-     VALUES ($1,$2,true,$3,'life-lately','experience','laugh',$4,$5,$6,$7,$8,$9,$10)`,
+     VALUES ($1,$2,true,$3,'today-i-messed-up','experience','laugh',$4,$5,$6,$7,$8,$9,$10)`,
     [id, archive.id, anonIdentity(archive.id, id).name, title, body, ['today-i-messed-up'], status, !!mod.contentWarning, legacyId, created],
   );
   if (status === 'pending' || mod.action === 'flag') {

@@ -9,7 +9,7 @@ import { api, qs } from '../api/client';
 import { getSocket } from '../api/socket';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { timeAgo, fullDate, plural } from '../lib/format';
+import { plural } from '../lib/format';
 
 const mapTree = (list, id, fn) => list.map((c) => {
   if (c.id === id) return fn(c);
@@ -145,7 +145,6 @@ function Comment({ c, post, setList, highlight, seen, onCount }) {
           <div className="comment-head">
             <span className="name">{c.author ? <UserName user={c.author} /> : <span className="muted">[deleted]</span>}</span>
             {c.author?.isOp && <span className="badge-op">OP</span>}
-            <span className="muted" title={fullDate(c.createdAt)}>{timeAgo(c.createdAt)}</span>
             {c.editedAt && <span className="muted">· edited</span>}
             {c.status === 'pending' && <span className="status-pill pending">Under review</span>}
           </div>
