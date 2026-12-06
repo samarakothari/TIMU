@@ -6,7 +6,6 @@ import { Empty, PageLoading, useInfinite, useConfirm } from '../components/ui';
 import { api, qs } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
-import { timeAgo, fullDate } from '../lib/format';
 import { PURPOSE_MAP, TYPE_MAP } from '../lib/constants';
 
 export function Saved() {
@@ -49,7 +48,6 @@ export function Drafts() {
               {p.type && TYPE_MAP[p.type] && <span className="chip sm">{TYPE_MAP[p.type].label}</span>}
               {p.purpose && PURPOSE_MAP[p.purpose] && <span className="chip sm">{PURPOSE_MAP[p.purpose].emoji} {PURPOSE_MAP[p.purpose].label}</span>}
               {p.isAnon && <span className="chip sm"><Icon name="ghost" size={13} /> Anonymous</span>}
-              <span title={fullDate(p.updatedAt || p.createdAt)}>Edited {timeAgo(p.updatedAt || p.createdAt)}</span>
             </div>
             {p.title && <h3 style={{ fontSize: 17 }}>{p.title}</h3>}
             <p className="clamp-3 small" style={{ whiteSpace: 'pre-wrap' }}>{p.body || <span className="muted">(no text yet)</span>}</p>
@@ -91,7 +89,7 @@ export function Badges() {
             <span style={{ fontSize: 34, filter: b.earned ? 'none' : 'grayscale(1)' }}>{b.emoji}</span>
             <b>{b.name}</b>
             <span className="small muted">{b.description}</span>
-            <span className="tiny">{b.earned ? <span className="status-pill ok">Earned {fullDate(b.awardedAt)}</span> : <span className="status-pill neutral">Not yet</span>}</span>
+            <span className="tiny">{b.earned ? <span className="status-pill ok">Earned</span> : <span className="status-pill neutral">Not yet</span>}</span>
           </div>
         ))}
       </div>

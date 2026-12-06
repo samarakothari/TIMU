@@ -8,7 +8,7 @@ import { getSocket } from '../api/socket';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
-import { timeAgo, fullDate, plural } from '../lib/format';
+import { plural } from '../lib/format';
 
 export function Inbox() {
   const [d, setD] = useState(null);
@@ -34,7 +34,7 @@ export function Inbox() {
                 <Link key={c.id} to={`/communities/${c.slug}/chat`} className="notif">
                   <span className="comm-icon" style={{ '--c': c.color, width: 48, height: 48, fontSize: 24, borderRadius: 14 }}>{c.emoji}</span>
                   <span className="grow" style={{ minWidth: 0 }}>
-                    <span className="row between"><b>{c.name}</b>{c.last && <span className="tiny muted">{timeAgo(c.last.created_at)}</span>}</span>
+                    <span className="row between"><b>{c.name}</b></span>
                     <span className={`small truncate ${c.unread ? 'bold' : 'muted'}`} style={{ display: 'block' }}>{c.last ? `${c.last.author}: ${c.last.body}` : 'No messages yet — say hi 👋'}</span>
                   </span>
                   {c.unread > 0 && <span className="count">{c.unread > 99 ? '99+' : c.unread}</span>}
@@ -47,7 +47,7 @@ export function Inbox() {
             <div className="stack gap-8">
               {d.system.map((m) => (
                 <div key={m.id} className="card card-pad">
-                  <div className="row gap-10"><span className="avatar" style={{ width: 36, height: 36, background: 'var(--grad)', color: '#fff', fontSize: 16 }}>t</span><div className="grow"><b>{m.title}</b><div className="tiny muted">TIMU Safety Team · {fullDate(m.createdAt)}</div></div></div>
+                  <div className="row gap-10"><span className="avatar" style={{ width: 36, height: 36, background: 'var(--grad)', color: '#fff', fontSize: 16 }}>t</span><div className="grow"><b>{m.title}</b><div className="tiny muted">TIMU Safety Team</div></div></div>
                   <p className="small mt-12" style={{ whiteSpace: 'pre-wrap' }}>{m.body}</p>
                   {m.actionId && <Link to="/settings/standing" className="btn btn-soft btn-sm mt-12">View account standing</Link>}
                 </div>
@@ -59,15 +59,6 @@ export function Inbox() {
     </main>
   );
 }
-
-const dayLabel = (d) => {
-  const date = new Date(d);
-  const today = new Date();
-  const y = new Date(Date.now() - 864e5);
-  if (date.toDateString() === today.toDateString()) return 'Today';
-  if (date.toDateString() === y.toDateString()) return 'Yesterday';
-  return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
-};
 
 export function ChatRoom() {
   const { slug } = useParams();
@@ -147,7 +138,6 @@ export function ChatRoom() {
   if (err) return <main className="main-col"><Empty emoji="🔒" title="You can’t see this chat" action={<Link to={`/communities/${slug}`} className="btn btn-primary">Go to community</Link>}>{err.message}</Empty></main>;
   if (!c || !msgs) return <main className="main-col"><PageLoading /></main>;
 
-  let lastDay = null;
   let lastAuthor = null;
   return (
     <main className="main-col">
@@ -161,18 +151,15 @@ export function ChatRoom() {
           {hasMore && <button className="btn btn-soft btn-sm" style={{ alignSelf: 'center' }} onClick={loadOlder}>Load earlier messages</button>}
           <div className="notice info" style={{ alignSelf: 'center', maxWidth: 440, marginBottom: 10 }}><Icon name="shield" size={18} /><span className="tiny">This is a public group chat for members. Keep it kind, don’t share contact details, and report anything that feels off.</span></div>
           {msgs.map((m) => {
-            const day = dayLabel(m.createdAt);
-            const showDay = day !== lastDay;
             const me = m.author?.id === user?.id;
-            const cont = !showDay && lastAuthor === m.author?.id;
-            lastDay = day; lastAuthor = m.author?.id;
+            const cont = lastAuthor === m.author?.id;
+            lastAuthor = m.author?.id;
             return (
               <React.Fragment key={m.id}>
-                {showDay && <div className="chat-day">{day}</div>}
                 {!me && !cont && <div className="msg"><span className="who"><UserName user={m.author} /></span></div>}
                 <div className={`msg ${me ? 'me' : ''} ${cont ? 'cont' : ''}`}>
                   {!me && (cont ? <span style={{ width: 32, flexShrink: 0 }} /> : <Avatar user={m.author} size={32} />)}
-                  <div className={`bubble ${m.body ? '' : 'removed'}`} title={fullDate(m.createdAt)}>{m.body || 'Message removed'}</div>
+                  <div className={`bubble ${m.body ? '' : 'removed'}`}>{m.body || 'Message removed'}</div>
                   {m.body && (
                     <Menu trigger={<button className="icon-btn sm" aria-label="Message options" style={{ opacity: 0.6 }}><Icon name="more" size={16} /></button>} width={190}>
                       {me && <MenuItem icon="trash" danger onClick={() => del(m)}>Delete</MenuItem>}
@@ -298,7 +285,6 @@ export function Notifications() {
                     </span>
                     {n.post && <span className="ex truncate" style={{ display: 'block' }}>{n.data?.excerpt ? `“${n.data.excerpt}”` : n.post.title}</span>}
                     {!n.post && n.data?.excerpt && <span className="ex truncate" style={{ display: 'block' }}>“{n.data.excerpt}”</span>}
-                    <span className="tiny muted">{timeAgo(n.createdAt)}</span>
                   </span>
                 </button>
               );

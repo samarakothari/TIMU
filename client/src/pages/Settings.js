@@ -67,7 +67,6 @@ function Account() {
         <h2 className="h-section">Your account</h2>
         <Row title="Email" hint="Only you can see this.">{user.email}</Row>
         <Row title="Profile" hint="Name, username, bio and photo."><Link className="btn btn-soft btn-sm" to={`/u/${user.username}`}>Edit on profile</Link></Row>
-        <Row title="Joined">{fullDate(user.createdAt)}</Row>
         {user.isMinor && <div className="notice info mt-12"><Icon name="shield" size={18} /><span>Because you’re under 18, your account started private and hidden from search. You can change this below, but we recommend keeping it.</span></div>}
       </section>
 
@@ -146,8 +145,8 @@ function Privacy() {
 
   const List = ({ items, empty }) => (!items?.length ? <p className="small muted mt-8">{empty}</p> : items.map((x, i) => (
     <div key={i} className="row gap-12" style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
-      {x.anon ? <><span className="avatar anon" style={{ width: 36, height: 36, background: 'var(--surface-3)' }}><span>👻</span></span><span className="grow small"><b>{x.label || 'Anonymous poster'}</b><br /><span className="tiny muted">Hidden on anonymous posts only · {timeAgo(x.createdAt)}</span></span></>
-        : <><Avatar user={x.user} size={36} /><span className="grow small"><b><UserName user={x.user} /></b><br /><span className="tiny muted">@{x.user.username} · {timeAgo(x.createdAt)}</span></span></>}
+      {x.anon ? <><span className="avatar anon" style={{ width: 36, height: 36, background: 'var(--surface-3)' }}><span>👻</span></span><span className="grow small"><b>{x.label || 'Anonymous poster'}</b><br /><span className="tiny muted">Hidden on anonymous posts only</span></span></>
+        : <><Avatar user={x.user} size={36} /><span className="grow small"><b><UserName user={x.user} /></b><br /><span className="tiny muted">@{x.user.username}</span></span></>}
       <button className="btn btn-soft btn-sm" onClick={() => undo(x)}>{x.kind === 'block' ? 'Unblock' : 'Unmute'}</button>
     </div>
   )));
