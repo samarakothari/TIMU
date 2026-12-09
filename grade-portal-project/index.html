@@ -264,6 +264,22 @@
   @media (max-width: 1100px) { .widgets3 { grid-template-columns: 1fr; } }
   @media (max-width: 700px) { .quick { grid-template-columns: 1fr; } }
   .scroll { overflow-x: auto; }
+  .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(30, 20, 40, .45); display: grid; place-items: center; z-index: 100; padding: 16px; animation: fade .2s ease; }
+  .modal { background: #fff; border-radius: 14px; max-width: 460px; width: 100%; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.25); animation: pop .25s ease; }
+  .modal-top { background: linear-gradient(100deg, #fbe3c4 0%, #f8b878 45%, #f07a2a 100%); padding: 26px 24px 20px; display: flex; gap: 14px; align-items: center; }
+  .modal-top .badge { width: 52px; height: 52px; border-radius: 12px; background: var(--purple); display: grid; place-items: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  .modal-top h2 { font-size: 22px; line-height: 1.2; color: #2b2b33; }
+  .modal-top p { font-size: 14px; color: #5a3a1a; margin-top: 2px; }
+  .modal-body { padding: 20px 24px 24px; }
+  .modal-body ul { list-style: none; margin: 10px 0 20px; display: grid; gap: 10px; }
+  .modal-body li { display: flex; gap: 10px; font-size: 15px; line-height: 1.4; }
+  .modal-body li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--purple); margin-top: 7px; flex-shrink: 0; }
+  .btn-purple { background: var(--purple); color: #fff; border: none; border-radius: 8px; padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; }
+  .btn-purple:hover { background: #5a215a; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { transform: translateY(12px) scale(.97); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .modal-bg, .modal { animation: none; } }
   .hidden { display: none; }
   .note { font-size: 12px; color: var(--muted); margin-top: 12px; }
 
@@ -297,7 +313,7 @@
 <body>
 
 <aside class="sidebar">
-  <div class="brand"><div class="logo">S</div> StudyBoard</div>
+  <div class="brand"><div class="logo">S</div><div>StudyBoard<small>ManageBac-inspired grade portal</small></div></div>
   <nav class="nav">
     <div class="group ws" onclick="this.classList.toggle('closed')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 4-4 4-4-4zM5 10l4 4-4 4-4-4zM19 10l4 4-4 4-4-4zM12 13l4 4-4 4-4-4z"/></svg> My Workspace <span class="caret">▲</span></div>
     <div class="ws-subs">
@@ -329,6 +345,24 @@
     </div>
     <div class="dropdown hidden" id="bellMenu"></div>
   </header>
+  <div class="modal-bg" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="wmTitle" onclick="if(event.target===this)closeWelcome()">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="badge"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z"/></svg></div>
+        <div><h2 id="wmTitle">Your grades just got an upgrade</h2><p>Meet StudyBoard: a ManageBac-inspired grade portal</p></div>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:15px">I took the idea of ManageBac and built my own version with extra features:</p>
+        <ul>
+          <li>Letter-grade charts for every class, using Cambridge IGCSE boundaries</li>
+          <li>Achievements: A* count, best results and a subject ranking</li>
+          <li>Grade report with a full grade distribution</li>
+          <li>Home dashboard with calendar, timetable and latest results</li>
+        </ul>
+        <button class="btn-purple" onclick="closeWelcome()" id="wmBtn">Take a look</button>
+      </div>
+    </div>
+  </div>
   <main class="content">
     <section id="dashboard">
       <div class="welcome-row">
@@ -781,6 +815,9 @@ $("sideClasses").innerHTML = classes.map((c, i) =>
 document.querySelectorAll(".nav a[data-view]").forEach(a =>
   a.addEventListener("click", () => show(a.dataset.view, a.textContent.trim())));
 
+function closeWelcome() { $("welcomeModal").remove(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("welcomeModal")) closeWelcome(); });
+
 function toggleMenu(e) {
   e.stopPropagation();
   document.body.classList.toggle(window.innerWidth <= 700 ? "menu-open" : "collapsed");
@@ -941,6 +978,7 @@ $("welcome").textContent = `Welcome, ${student.name.split(" ")[0]}!`;
 $("calDate").value = $("ttDate").value = iso(today);
 renderDaily(); renderTasksWidget(); renderLatest(); applyWidgets();
 $("aboutName").textContent = student.name;
+if ($("wmBtn")) $("wmBtn").focus();
 
 $("bellCount").textContent = recentGraded().length;
 renderTiles(); renderGrids(); renderReport();
