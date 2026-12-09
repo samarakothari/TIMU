@@ -121,7 +121,6 @@
   .plot { flex: 1; height: 260px; position: relative; display: flex; align-items: flex-end; gap: 4%; padding: 0 2%;
           background: repeating-linear-gradient(to top, transparent 0, transparent calc(11.111% - 1px), var(--border) calc(11.111% - 1px), var(--border) 11.111%); border-bottom: 1px solid #c7ced8; }
   .y-axis span { line-height: 0; }
-  .bar-col .lbl.est { color: var(--muted); font-style: italic; }
   .bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
   .bar-col .lbl { position: absolute; bottom: 100%; left: 0; right: 0; text-align: center; font-size: 12px; font-weight: 700; margin-bottom: 3px; color: var(--navy); }
   .bar-col .b { position: relative; width: 100%; max-width: 110px; border-radius: 3px 3px 0 0; }
@@ -346,7 +345,7 @@ $("avatar").textContent = student.name.split(" ").map(w => w[0]).join("").slice(
 function renderTiles() {
   const all = avg(classes.map(overall));
   const best = classes.reduce((a, b) => overall(b) > overall(a) ? b : a);
-  const astars = classes.flatMap(c => c.tasks).filter(t => t.grade === "A*").length;
+  const astars = classes.flatMap(c => c.tasks.filter(t => letterFor(c, t) === "A*")).length;
   const markedCount = classes.flatMap(c => marked(c)).length;
   $("tiles").innerHTML = [
     ["School", student.school, true], ["Year", student.year], ["Term", student.term], ["Overall average", fmt(all)],
@@ -399,18 +398,33 @@ function dotColor(t) {
 }
 
 const LETTERS = ["A*", "A", "B", "C", "D", "E", "F", "G", "U", "N/A"];
-// Used only when the teacher gave points but no letter: an estimate from the %.
-const estLetter = p => p >= 90 ? "A*" : p >= 80 ? "A" : p >= 70 ? "B" : p >= 60 ? "C" : p >= 50 ? "D" : p >= 40 ? "E" : p >= 30 ? "F" : p >= 20 ? "G" : "U";
+// Cambridge IGCSE grade thresholds, June 2026 (official tables, Extended / main option, variant 2).
+// Used for tasks where the teacher gave points but no letter: the task % is compared with each threshold as a % of the max mark.
+const BOUNDARIES = {
+  "English":                   { src: "0500, papers 12 + 22", max: 160, g: { "A*": 107, A: 96, B: 85, C: 74, D: 63, E: 53, F: 41, G: 29 } },
+  "Global Perspectives":       { src: "0457, components 02 + 03 + 12", max: 200, g: { "A*": 154, A: 139, B: 124, C: 109, D: 98, E: 87, F: 77, G: 67 } },
+  "Chemistry":                 { src: "0620, papers 22 + 42 + 62", max: 200, g: { "A*": 169, A: 139, B: 109, C: 80, D: 68, E: 57, F: 46, G: 35 } },
+  "Physics":                   { src: "0625, papers 22 + 42 + 62", max: 200, g: { "A*": 161, A: 134, B: 107, C: 80, D: 70, E: 61, F: 51, G: 41 } },
+  "International Mathematics": { src: "0607, papers 22 + 42 + 62", max: 250, g: { "A*": 219, A: 189, B: 145, C: 101, D: 81, E: 61 } },
+};
+function letterFor(c, t) {
+  if (t.grade) return t.grade;
+  const b = BOUNDARIES[c.name];
+  if (!b || !t.total) return "";
+  const hit = Object.entries(b.g).find(([, min]) => pct(t) >= min / b.max * 100);
+  return hit ? hit[0] : "U";
+}
 const letterHeight = l => (LETTERS.length - 1 - LETTERS.indexOf(l)) / (LETTERS.length - 1) * 100;
 
 function assessmentChart(c) {
   const items = c.tasks.filter(t => t.total && MAIN.includes(t.kind)).slice().reverse();
-  const anyEst = items.some(t => !t.grade);
+  const b = BOUNDARIES[c.name];
+  const anyBoundary = b && items.some(t => !t.grade);
   const bars = items.map((t, k) => {
     const color = BAR_COLORS[k % BAR_COLORS.length];
-    const letter = t.grade || estLetter(pct(t));
-    return `<div class="bar-col" title="${t.title}: ${letter}${t.grade ? "" : " (estimated)"}, ${t.score}/${t.total} pts">
-      <div class="b" style="height:${letterHeight(letter)}%;background:${fill(color, isStriped(t))}"><div class="lbl${t.grade ? "" : " est"}">${letter}</div></div></div>`;
+    const letter = letterFor(c, t);
+    return `<div class="bar-col" title="${t.title}: ${letter}, ${t.score}/${t.total} pts">
+      <div class="b" style="height:${letterHeight(letter)}%;background:${fill(color, isStriped(t))}"><div class="lbl">${letter}</div></div></div>`;
   }).join("");
   const legend = items.map((t, k) =>
     `<div><i style="background:${fill(BAR_COLORS[k % BAR_COLORS.length], isStriped(t))}"></i>${t.title}</div>`).join("");
@@ -418,7 +432,7 @@ function assessmentChart(c) {
     <div class="bars"><div class="y-axis">${LETTERS.map(l => `<span>${l}</span>`).join("")}</div>
     <div class="plot">${bars}</div></div>
     <div class="legend">${legend}</div></div>
-    <p class="note">Striped bars are Assessed Tasks.${anyEst ? " Grey italic letters are estimated from the % because no letter grade was given (A* 90%+, A 80%+, B 70%+, C 60%+ …)." : ""}</p>`;
+    <p class="note">Striped bars are Assessed Tasks.${anyBoundary ? ` Grades for tasks marked in points only use the Cambridge IGCSE June 2026 grade thresholds (${b.src}): ${Object.entries(b.g).map(([l, m]) => `${l} ${(m / b.max * 100).toFixed(1)}%`).join(", ")}.` : ""}</p>`;
 }
 
 function completionChart(c) {
@@ -452,10 +466,10 @@ function breakdownChart(c) {
     <div class="legend">${kinds.map(([k, v]) => `<div><i style="background:${KIND_COLORS[k]}"></i>${k} — ${v} task${v > 1 ? "s" : ""}</div>`).join("")}</div></div>`;
 }
 
-function taskCard(t) {
+function taskCard(t, c) {
   const kc = KIND_COLORS[t.kind];
   const right = t.total
-    ? `${t.grade ? `<div class="letter" style="color:${t.grade === "A*" ? "var(--green)" : "var(--navy)"}">${t.grade}</div>` : ""}
+    ? `${letterFor(c, t) ? `<div class="letter" style="color:${letterFor(c, t) === "A*" ? "var(--green)" : "var(--navy)"}">${letterFor(c, t)}</div>` : ""}
        <div class="pts">${t.score} / ${t.total} pts</div><div class="st">${pct(t).toFixed(1)}%</div>`
     : `<div class="st">${t.status}</div>`;
   return `<div class="task-card"><div class="task-main">
@@ -493,7 +507,7 @@ function renderDetail() {
       </div>
       <div class="section-title">Tasks</div>
       <div class="filters">${kinds.map(k => `<button class="${k === state.filter ? "on" : ""}" onclick="setDetail({filter:'${k}'})">${k}</button>`).join("")}</div>
-      ${tasks.map(taskCard).join("")}
+      ${tasks.map(t => taskCard(t, c)).join("")}
     </div>`;
 
   $("detail").innerHTML = `<span class="back" onclick="show('dashboard','Dashboard')">← Back to dashboard</span>
