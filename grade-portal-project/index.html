@@ -6,15 +6,18 @@
 <title>StudyBoard – My Grades</title>
 <style>
   :root {
-    --navy: #1f2d3d;
-    --navy-2: #2a3b4f;
-    --blue: #2f80ed;
-    --blue-light: #e8f1fd;
-    --bg: #f4f6f9;
+    --navy: #2b2b33;
+    --navy-2: #3a3a44;
+    --blue: #1f6fd1;
+    --blue-light: #eaf2fc;
+    --purple: #6e2a6e;
+    --purple-light: #f6edf4;
+    --coral: #f0564a;
+    --bg: #f3f4f6;
     --card: #ffffff;
-    --text: #2b3440;
-    --muted: #7a8694;
-    --border: #e3e7ed;
+    --text: #2b2b33;
+    --muted: #6f7380;
+    --border: #e2e4e9;
     --green: #27ae60;
     --orange: #f2994a;
     --red: #eb5757;
@@ -23,22 +26,22 @@
   body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
 
   /* Sidebar */
-  .sidebar { width: 230px; background: var(--navy); color: #cfd8e3; flex-shrink: 0; display: flex; flex-direction: column; }
-  .brand { padding: 22px 20px; font-size: 20px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--navy-2); }
-  .brand .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--blue); display: grid; place-items: center; font-size: 15px; }
-  .nav { padding: 12px 0; flex: 1; }
-  .nav a { display: block; padding: 11px 22px; color: #cfd8e3; text-decoration: none; font-size: 14px; border-left: 3px solid transparent; cursor: pointer; }
-  .nav a:hover { background: var(--navy-2); color: #fff; }
-  .nav a.active { background: var(--navy-2); color: #fff; border-left-color: var(--blue); }
-  .nav .section { padding: 16px 22px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #6f8196; }
-  .credit { padding: 16px 20px; font-size: 11px; color: #6f8196; border-top: 1px solid var(--navy-2); }
+  .sidebar { width: 250px; background: #fff; color: var(--text); border-right: 1px solid var(--border); flex-shrink: 0; display: flex; flex-direction: column; }
+  .brand { padding: 22px 20px; font-size: 20px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+  .brand .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--purple); color: #fff; display: grid; place-items: center; font-size: 15px; }
+  .nav { padding: 12px; flex: 1; }
+  .nav a { display: block; padding: 11px 14px; color: var(--text); text-decoration: none; font-size: 15px; font-weight: 500; border-radius: 8px; cursor: pointer; margin-bottom: 2px; }
+  .nav a:hover { background: #f5f5f7; }
+  .nav a.active { background: var(--purple-light); color: var(--purple); }
+  .nav .section { padding: 16px 14px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .credit { padding: 16px 20px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); }
 
   /* Main */
   .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
   .topbar h1 { font-size: 18px; font-weight: 600; }
   .user { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-weight: 600; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--purple); color: #fff; display: grid; place-items: center; font-weight: 600; }
   .content { padding: 28px; }
 
   /* Summary tiles */
@@ -62,14 +65,14 @@
   .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px; margin-bottom: 20px; overflow-x: auto; }
   .panel h2 { font-size: 16px; margin-bottom: 16px; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
-  .stat { background: var(--blue-light); border-radius: 8px; padding: 14px; }
+  .stat { background: var(--purple-light); border-radius: 8px; padding: 14px; }
   .stat .name { font-size: 13px; color: var(--muted); }
   .stat .num { font-size: 22px; font-weight: 700; color: var(--navy); margin: 4px 0 8px; }
-  .bar { height: 6px; background: #d6e4f7; border-radius: 3px; overflow: hidden; }
-  .bar span { display: block; height: 100%; background: var(--blue); }
+  .bar { height: 6px; background: #eadbe6; border-radius: 3px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--purple); }
   .filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
   .filters button { border: 1px solid var(--border); background: #fff; padding: 6px 14px; border-radius: 16px; cursor: pointer; font-size: 13px; color: var(--text); }
-  .filters button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .filters button.on { background: var(--purple); border-color: var(--purple); color: #fff; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   td { padding: 11px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -84,7 +87,7 @@
   .type.Formative { color: var(--orange); }
 
   /* Sidebar class list */
-  .nav .cls { display: flex; align-items: center; gap: 10px; padding: 8px 22px; font-size: 13px; }
+  .nav .cls { display: flex; align-items: center; gap: 12px; padding: 9px 14px; font-size: 14px; font-weight: 400; }
   .nav .cls .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
   /* Class banner + tabs */
@@ -99,7 +102,7 @@
   .class-head .subtitle { color: var(--muted); font-size: 14px; margin-top: 2px; }
   .tabs { display: flex; gap: 6px; padding: 14px 26px 0; }
   .tabs button { background: none; border: none; padding: 10px 14px; font-size: 15px; cursor: pointer; color: var(--text); border-bottom: 3px solid transparent; }
-  .tabs button.on { border-bottom-color: var(--blue); font-weight: 600; color: var(--blue); background: var(--blue-light); border-radius: 6px 6px 0 0; }
+  .tabs button.on { border-bottom-color: var(--purple); font-weight: 600; color: var(--purple); background: var(--purple-light); border-radius: 6px 6px 0 0; }
 
   /* Chart panel */
   .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
@@ -111,7 +114,7 @@
   .toggle { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .toggle button { border: none; background: #fff; padding: 7px 12px; cursor: pointer; font-size: 16px; color: var(--muted); }
   .toggle button + button { border-left: 1px solid var(--border); }
-  .toggle button.on { background: var(--blue-light); color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
+  .toggle button.on { background: #fff; color: var(--purple); box-shadow: inset 0 0 0 2px var(--purple); }
   .chart-body { padding: 18px; }
 
   /* Bar chart */
@@ -512,7 +515,7 @@ function renderDetail() {
 
   $("detail").innerHTML = `<span class="back" onclick="show('dashboard','Dashboard')">← Back to dashboard</span>
     <div class="banner-wrap">
-      <div class="banner" style="background:linear-gradient(110deg, ${c.color}33, ${c.color})"></div>
+      <div class="banner" style="background:linear-gradient(100deg, #fbe3c4 0%, #f8b878 45%, #f07a2a 100%)"></div>
       <div class="class-head"><div class="class-icon" style="background:${c.color}">${c.name[0]}</div>
         <div><h2>${c.name} (Grade 10)</h2><div class="subtitle">${c.tasks.length} tasks · ${marked(c).length} marked · Overall ${fmt(overall(c))}</div></div></div>
       <div class="tabs">${[["overview", "Overview"], ["tasks", "Tasks"]].map(([k, n]) =>
@@ -529,7 +532,7 @@ function showDetail(i) {
 }
 
 $("sideClasses").innerHTML = classes.map((c, i) =>
-  `<a class="cls" onclick="showDetail(${i})"><span class="dot" style="background:${c.color}"></span>${c.name}</a>`).join("");
+  `<a class="cls" onclick="showDetail(${i})"><span class="dot" style="background:var(--coral)"></span>${c.name}</a>`).join("");
 
 document.querySelectorAll(".nav a[data-view]").forEach(a =>
   a.addEventListener("click", () => show(a.dataset.view, a.textContent)));
