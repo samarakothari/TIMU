@@ -189,6 +189,57 @@
   .crumbs { font-size: 15px; margin-bottom: 16px; color: var(--text); }
   .crumbs a { color: var(--blue); cursor: pointer; }
   .crumbs .sep { color: var(--muted); margin: 0 10px; }
+
+  /* Home dashboard */
+  .welcome-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; gap: 12px; flex-wrap: wrap; }
+  .today { color: var(--muted); font-size: 16px; margin-bottom: 4px; }
+  .welcome { font-size: 34px; font-weight: 700; }
+  .btn-outline { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; }
+  .btn-outline:hover { background: #f7f7f9; }
+  .btn-outline.sm { padding: 7px 14px; font-size: 14px; }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 26px; }
+  .quick-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 18px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 17px; font-weight: 600; cursor: pointer; color: var(--text); }
+  .quick-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.07); }
+  .widgets3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-bottom: 26px; }
+  .widget { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 20px; min-height: 340px; display: flex; flex-direction: column; }
+  .widget-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .widget-head h3 { font-size: 21px; font-weight: 600; }
+  .date-nav { display: flex; gap: 8px; margin-bottom: 14px; }
+  .date-nav button { width: 40px; flex-shrink: 0; background: #fff; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; display: grid; place-items: center; color: var(--text); }
+  .date-nav input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 14px; font-family: inherit; color: var(--text); }
+  .ev { background: #f5f5f7; border-radius: 6px; padding: 12px 14px; margin-bottom: 10px; border-left: 4px solid var(--coral); position: relative; }
+  .ev .t { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .ev .n { font-size: 16px; font-weight: 600; }
+  .ev .ic { position: absolute; right: 10px; top: 10px; color: var(--coral); }
+  .slot { display: flex; gap: 12px; align-items: center; background: #f5f5f7; border-radius: 6px; padding: 12px; margin-bottom: 10px; }
+  .slot .sq { width: 40px; height: 40px; border-radius: 8px; background: #fff; display: grid; place-items: center; font-weight: 700; flex-shrink: 0; }
+  .slot .t { font-size: 13px; color: var(--muted); }
+  .slot .n { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot .per { margin-left: auto; width: 24px; height: 24px; border: 1px solid #c7cad3; border-radius: 50%; font-size: 12px; display: grid; place-items: center; flex-shrink: 0; }
+  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); gap: 8px; padding: 20px 0; }
+  .empty h4 { color: var(--text); font-size: 20px; margin-top: 8px; }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { background: #fff; border: none; padding: 9px 18px; font-size: 15px; cursor: pointer; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button.on { color: var(--purple); box-shadow: inset 0 0 0 2px var(--purple); font-weight: 600; }
+  .seg .cnt { background: #e0352b; color: #fff; border-radius: 10px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+  .cust { right: 0; top: 48px; width: 260px; }
+  .cust label { display: flex; gap: 10px; padding: 10px 16px; font-size: 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .nav .sub { padding: 10px 14px 10px 48px !important; font-size: 15px !important; font-weight: 400 !important; }
+  .nav .group.ws { background: none; }
+  .nav .group.ws.closed + .ws-subs { display: none; }
+  /* Month calendar */
+  .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
+  .month-grid > div { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-height: 96px; padding: 6px; font-size: 12px; min-width: 0; }
+  .month-grid > .dow { min-height: 0; font-weight: 600; color: var(--muted); text-align: center; background: #fafafb; }
+  .month-grid .num { font-weight: 600; margin-bottom: 4px; }
+  .month-grid .off { background: #fafafb; color: #b8bcc6; }
+  .month-grid .is-today .num { color: #fff; background: var(--purple); border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; }
+  .chip { background: #fdeceb; border-left: 3px solid var(--coral); border-radius: 3px; padding: 2px 5px; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .tt { width: 100%; border-collapse: collapse; }
+  .tt th, .tt td { border: 1px solid var(--border); padding: 10px; font-size: 13px; vertical-align: top; }
+  @media (max-width: 1100px) { .widgets3 { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) { .quick { grid-template-columns: 1fr; } }
   .hidden { display: none; }
   .note { font-size: 12px; color: var(--muted); margin-top: 12px; }
 
@@ -208,7 +259,13 @@
 <aside class="sidebar">
   <div class="brand"><div class="logo">S</div> StudyBoard</div>
   <nav class="nav">
-    <a class="main-link active" data-view="dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 4-4 4-4-4zM5 10l4 4-4 4-4-4zM19 10l4 4-4 4-4-4zM12 13l4 4-4 4-4-4z"/></svg> My Workspace</a>
+    <div class="group ws" onclick="this.classList.toggle('closed')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 4-4 4-4-4zM5 10l4 4-4 4-4-4zM19 10l4 4-4 4-4-4zM12 13l4 4-4 4-4-4z"/></svg> My Workspace <span class="caret">▲</span></div>
+    <div class="ws-subs">
+      <a class="sub active" data-view="dashboard">My Workspace</a>
+      <a class="sub" data-view="calendar">Calendar</a>
+      <a class="sub" data-view="timetable">Timetables</a>
+      <a class="sub" data-view="tasks">Tasks &amp; Deadlines</a>
+    </div>
     <a class="main-link" data-view="report"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></svg> Grade Report</a>
     <div class="group" onclick="this.classList.toggle('closed')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14"/><circle cx="14" cy="11" r="2"/></svg> Classes <span class="caret">▲</span></div>
     <div id="sideClasses"></div>
@@ -233,9 +290,42 @@
   </header>
   <main class="content">
     <section id="dashboard">
-      <div class="tiles" id="tiles"></div>
-      <div class="grid" id="classGrid"></div>
+      <div class="welcome-row">
+        <div><div class="today" id="todayLabel"></div><div class="welcome" id="welcome"></div></div>
+        <div style="position:relative"><button class="btn-outline" onclick="toggleCustomise(event)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg> Customise Dashboard</button>
+          <div class="dropdown cust hidden" id="customMenu"></div></div>
+      </div>
+      <div class="quick" data-w="quick">
+        <button class="quick-card" onclick="show('report','Grade Report')"><svg width="44" height="44" viewBox="0 0 48 48"><rect x="6" y="16" width="36" height="24" rx="4" fill="#f6b53d"/><rect x="18" y="10" width="12" height="8" rx="2" fill="none" stroke="#8a5a14" stroke-width="3"/><rect x="6" y="24" width="36" height="4" fill="#e09a22"/><circle cx="24" cy="26" r="3" fill="#8a5a14"/></svg> Portfolio <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+        <button class="quick-card" onclick="show('service','Service Learning')"><svg width="44" height="44" viewBox="0 0 48 48"><circle cx="24" cy="22" r="14" fill="#4fa3e0"/><path d="M16 14c4 2 4 6 1 8s0 6 4 6M30 10c-2 4 2 6 5 6M28 30c2-3 6-3 8-1" fill="none" stroke="#3aa35a" stroke-width="4" stroke-linecap="round"/><path d="M8 34c6 0 8 4 16 4s10-4 16-4v6H8z" fill="#f0a64a"/></svg> Service Learning <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+      </div>
+      <div class="widgets3">
+        <div class="widget" data-w="calendar">
+          <div class="widget-head"><h3>Daily Calendar</h3><button class="btn-outline sm" onclick="show('calendar','Calendar')">View All</button></div>
+          <div class="date-nav"><button onclick="shiftDay('cal',-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><input type="date" id="calDate" onchange="renderDaily()"><button onclick="shiftDay('cal',1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+          <div id="calItems" style="flex:1;display:flex;flex-direction:column"></div>
+        </div>
+        <div class="widget" data-w="timetable">
+          <div class="widget-head"><h3>Daily Timetable</h3><button class="btn-outline sm" onclick="show('timetable','Timetables')">View All</button></div>
+          <div class="date-nav"><button onclick="shiftDay('tt',-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><input type="date" id="ttDate" onchange="renderDaily()"><button onclick="shiftDay('tt',1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+          <div id="ttItems" style="flex:1;display:flex;flex-direction:column;overflow:auto;max-height:290px"></div>
+        </div>
+        <div class="widget" data-w="deadlines">
+          <div class="widget-head"><h3>Project Deadlines</h3></div>
+          <div class="empty"><svg width="70" height="62" viewBox="0 0 70 62"><rect x="5" y="8" width="60" height="50" rx="6" fill="#fff" stroke="#d9dce3" stroke-width="2"/><rect x="5" y="8" width="60" height="12" rx="6" fill="#f0564a"/><g stroke="#f0564a" stroke-width="2.5" stroke-linecap="round"><path d="M16 28l5 5M21 28l-5 5M44 40l5 5M49 40l-5 5"/></g><g fill="none" stroke="#3aa35a" stroke-width="2.5"><circle cx="35" cy="30.5" r="3"/><circle cx="20" cy="43" r="3"/><circle cx="35" cy="43" r="3"/><circle cx="50" cy="30.5" r="3"/></g></svg><h4>No Upcoming Deadlines</h4><div>You don't have any upcoming deadlines yet.</div></div>
+        </div>
+      </div>
+      <div class="panel" data-w="tasks"><div class="tasks-widget"></div></div>
+      <div data-w="grades">
+        <div class="section-title">My Grades</div>
+        <div class="tiles" id="tiles"></div>
+        <div class="grid" id="classGrid"></div>
+      </div>
     </section>
+    <section id="calendar" class="hidden"></section>
+    <section id="timetable" class="hidden"></section>
+    <section id="tasks" class="hidden"><div class="panel"><div class="tasks-widget"></div></div></section>
+    <section id="service" class="hidden"><div class="panel"><h2>Service Learning</h2><div class="empty"><svg width="70" height="62" viewBox="0 0 70 62"><rect x="5" y="8" width="60" height="50" rx="6" fill="#fff" stroke="#d9dce3" stroke-width="2"/><rect x="5" y="8" width="60" height="12" rx="6" fill="#f0564a"/><g stroke="#f0564a" stroke-width="2.5" stroke-linecap="round"><path d="M16 28l5 5M21 28l-5 5M44 40l5 5M49 40l-5 5"/></g><g fill="none" stroke="#3aa35a" stroke-width="2.5"><circle cx="35" cy="30.5" r="3"/><circle cx="20" cy="43" r="3"/><circle cx="35" cy="43" r="3"/><circle cx="50" cy="30.5" r="3"/></g></svg><h4>No Service Learning yet</h4><div>Experiences you add will show up here.</div></div></div></section>
     <section id="classes" class="hidden"><div class="grid" id="classGrid2"></div></section>
     <section id="report" class="hidden">
       <div class="panel"><h2>Semester 1 Grade Report</h2><table id="reportTable"></table>
@@ -255,6 +345,15 @@
    Leave date as "" if you don't know it, and grade as "" if there's no letter.
    ============================================================ */
 const student = { name: "Samara Kothari", school: "RP Goenka International School", year: "Grade 10", term: "Semester 1, 2026" };
+
+// Daily timetable. Add your other periods here (day: Mon, Tue, Wed, Thu, Fri; cls must match a class name below).
+const TIMETABLE = {
+  Wed: [
+    { time: "8:15 AM - 9:00 AM", cls: "International Mathematics" },
+    { time: "9:20 AM - 10:05 AM", cls: "English", room: "10B" },
+    { time: "10:10 AM - 10:55 AM", cls: "English" },
+  ],
+};
 
 const g = (date, title, kind, label, grade, score, total) => ({ date, title, kind, label, grade, score, total });
 const s = (date, title, kind, label, status) => ({ date, title, kind, label, status });
@@ -437,9 +536,11 @@ function renderReport() {
 
 function show(view, title) {
   $("bellMenu").classList.add("hidden");
-  ["dashboard", "classes", "report", "detail", "search"].forEach(v => $(v).classList.toggle("hidden", v !== view));
-  $("pageTitle").textContent = title;
+  ["dashboard", "classes", "report", "detail", "search", "calendar", "timetable", "tasks", "service"].forEach(v => $(v).classList.toggle("hidden", v !== view));
+  $("pageTitle").textContent = view === "dashboard" ? "My Workspace" : title;
   document.querySelectorAll(".nav a[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === view));
+  if (view === "calendar") renderMonth();
+  if (view === "timetable") renderWeek();
   window.scrollTo(0, 0);
 }
 
@@ -615,6 +716,105 @@ function runSearch(q) {
     ${hits.map(({ c, t }) => taskCard(t, c).replace('<div class="tags">', `<div style="font-size:12px;color:var(--muted);margin-bottom:4px">${c.full}</div><div class="tags">`)).join("") || (cls.length ? "" : "<p>No matches.</p>")}</div>`;
   show("search", "Search");
 }
+
+/* ---------- Home page widgets ---------- */
+const MON = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+const YEAR = 2026;
+const dateOf = t => { if (!t.date) return null; const [m, d] = t.date.split(" "); return new Date(YEAR, MON[m], +d); };
+const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString();
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const fromIso = v => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const allTasks = () => classes.flatMap((c, i) => c.tasks.map(t => ({ c, i, t })));
+
+function shiftDay(which, n) {
+  const el = $(which === "cal" ? "calDate" : "ttDate");
+  const d = fromIso(el.value); d.setDate(d.getDate() + n); el.value = iso(d); renderDaily();
+}
+function renderDaily() {
+  const cd = fromIso($("calDate").value);
+  const evs = allTasks().filter(({ t }) => sameDay(dateOf(t), cd));
+  $("calItems").innerHTML = evs.length ? evs.map(({ c, i, t }) => `<div class="ev" style="cursor:pointer" onclick="showDetail(${i})">
+      <div class="t">${c.full}</div><div class="n">${t.title}</div><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h4"/></svg></span></div>`).join("")
+    : `<div class="empty"><div>Nothing on the calendar for this day.</div></div>`;
+  const td = fromIso($("ttDate").value);
+  const slots = TIMETABLE[DAYS[td.getDay()]] || [];
+  $("ttItems").innerHTML = slots.length ? slots.map((sl, k) => {
+    const c = classes.find(x => x.name === sl.cls) || { full: sl.cls, color: "#999", name: sl.cls };
+    return `<div class="slot"><div class="sq" style="color:${c.color}">${c.name[0]}</div><div style="min-width:0;flex:1">
+      <div class="t">${sl.time}</div><div class="n">${c.full}</div>${sl.room ? `<div class="t">${sl.room}</div>` : ""}</div><div class="per">${k + 1}</div></div>`;
+  }).join("") : `<div class="empty"><div>No timetable added for this day.</div></div>`;
+}
+
+const taskState = { tab: "past" };
+function taskBuckets() {
+  const all = allTasks();
+  return {
+    upcoming: all.filter(({ t }) => dateOf(t) && dateOf(t) > today && !t.total && !["Complete", "Submitted"].includes(t.status)),
+    past: all.filter(({ t }) => t.total || ["Complete", "Submitted", "Not Assessed Yet", "N/A"].includes(t.status)),
+    overdue: all.filter(({ t }) => t.status === "Not Submitted"),
+  };
+}
+function renderTasksWidget() {
+  const b = taskBuckets();
+  const tabs = [["upcoming", "Upcoming"], ["past", "Past"], ["overdue", "Overdue"]];
+  const list = b[taskState.tab];
+  const render = limit => `<div class="panel-head"><h2 style="font-size:22px">Tasks &amp; Deadlines</h2>
+      <div class="seg">${tabs.map(([k, n]) => `<button class="${taskState.tab === k ? "on" : ""}" onclick="taskState.tab='${k}';renderTasksWidget()">${n}${k === "overdue" && b.overdue.length ? ` <span class="cnt">${b.overdue.length}</span>` : ""}</button>`).join("")}</div></div>
+    ${list.length ? list.slice(0, limit).map(({ c, t }) => taskCard(t, c).replace('<div class="tags">', `<div style="font-size:12px;color:var(--muted);margin-bottom:4px">${c.full}</div><div class="tags">`)).join("")
+      : `<div class="empty"><svg width="70" height="62" viewBox="0 0 70 62"><rect x="5" y="8" width="60" height="50" rx="6" fill="#fff" stroke="#d9dce3" stroke-width="2"/><rect x="5" y="8" width="60" height="12" rx="6" fill="#f0564a"/><g stroke="#f0564a" stroke-width="2.5" stroke-linecap="round"><path d="M16 28l5 5M21 28l-5 5M44 40l5 5M49 40l-5 5"/></g><g fill="none" stroke="#3aa35a" stroke-width="2.5"><circle cx="35" cy="30.5" r="3"/><circle cx="20" cy="43" r="3"/><circle cx="35" cy="43" r="3"/><circle cx="50" cy="30.5" r="3"/></g></svg><h4>No ${taskState.tab} tasks</h4><div>You're all caught up.</div></div>`}
+    ${list.length > limit ? `<div style="text-align:center;margin-top:6px"><button class="btn-outline sm" style="display:inline-flex" onclick="show('tasks','Tasks & Deadlines')">View all ${list.length} tasks</button></div>` : ""}`;
+  document.querySelectorAll("#dashboard .tasks-widget").forEach(el => el.innerHTML = render(5));
+  document.querySelectorAll("#tasks .tasks-widget").forEach(el => el.innerHTML = render(Infinity));
+}
+
+const monthState = { m: today.getMonth(), y: today.getFullYear() };
+function renderMonth() {
+  const { m, y } = monthState;
+  const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+  const cells = Array.from({ length: 42 }, (_, k) => { const d = new Date(start); d.setDate(start.getDate() + k); return d; });
+  const label = first.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  $("calendar").innerHTML = `<div class="panel"><div class="panel-head"><h2>${label}</h2>
+    <div class="date-nav" style="margin:0"><button onclick="monthState.m--;if(monthState.m<0){monthState.m=11;monthState.y--}renderMonth()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button onclick="monthState.m++;if(monthState.m>11){monthState.m=0;monthState.y++}renderMonth()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+    <div class="month-grid">${DAYS.map(d => `<div class="dow">${d}</div>`).join("")}${cells.map(d => {
+      const evs = allTasks().filter(({ t }) => sameDay(dateOf(t), d));
+      return `<div class="${d.getMonth() !== m ? "off" : ""} ${sameDay(d, today) ? "is-today" : ""}"><div class="num">${d.getDate()}</div>
+        ${evs.map(({ i, t }) => `<div class="chip" title="${t.title}" onclick="showDetail(${i})">${t.title}</div>`).join("")}</div>`;
+    }).join("")}</div></div>`;
+}
+function renderWeek() {
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+  const max = Math.max(1, ...days.map(d => (TIMETABLE[d] || []).length));
+  $("timetable").innerHTML = `<div class="panel"><h2>Weekly Timetable</h2><table class="tt"><tr><th>Period</th>${days.map(d => `<th>${d}</th>`).join("")}</tr>
+    ${Array.from({ length: max }, (_, k) => `<tr><td><b>${k + 1}</b></td>${days.map(d => {
+      const sl = (TIMETABLE[d] || [])[k];
+      if (!sl) return "<td></td>";
+      const c = classes.find(x => x.name === sl.cls);
+      return `<td><div style="color:var(--muted)">${sl.time}</div><b>${c ? c.full : sl.cls}</b>${sl.room ? `<div>${sl.room}</div>` : ""}</td>`;
+    }).join("")}</tr>`).join("")}</table>
+    <p class="note">Only the periods added in the TIMETABLE section of the file are shown.</p></div>`;
+}
+
+const WIDGETS = [["quick", "Portfolio & Service Learning"], ["calendar", "Daily Calendar"], ["timetable", "Daily Timetable"], ["deadlines", "Project Deadlines"], ["tasks", "Tasks & Deadlines"], ["grades", "My Grades"]];
+const hiddenW = new Set(JSON.parse(localStorage.getItem("sbHidden") || "[]"));
+function applyWidgets() {
+  document.querySelectorAll("#dashboard [data-w]").forEach(el => el.classList.toggle("hidden", hiddenW.has(el.dataset.w)));
+}
+function toggleCustomise(e) {
+  e.stopPropagation();
+  const m = $("customMenu");
+  m.innerHTML = `<h4>Show on dashboard</h4>` + WIDGETS.map(([k, n]) =>
+    `<label><input type="checkbox" ${hiddenW.has(k) ? "" : "checked"} onchange="this.checked?hiddenW.delete('${k}'):hiddenW.add('${k}');localStorage.setItem('sbHidden',JSON.stringify([...hiddenW]));applyWidgets()">${n}</label>`).join("");
+  m.classList.toggle("hidden");
+}
+document.addEventListener("click", e => { if (!$("customMenu").contains(e.target)) $("customMenu").classList.add("hidden"); });
+
+$("todayLabel").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "2-digit", year: "numeric" });
+$("welcome").textContent = `Welcome, ${student.name.split(" ")[0]}!`;
+$("calDate").value = $("ttDate").value = iso(today);
+renderDaily(); renderTasksWidget(); applyWidgets();
 
 $("bellCount").textContent = recentGraded().length;
 renderTiles(); renderGrids(); renderReport();
