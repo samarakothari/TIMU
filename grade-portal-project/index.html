@@ -159,6 +159,36 @@
   .task-grade .pts { font-size: 14px; }
   .task-grade .st { font-size: 13px; color: var(--muted); }
   .section-title { font-size: 20px; font-weight: 600; margin: 22px 0 14px; }
+
+  /* Top bar (portal style) */
+  .topbar { padding: 12px 24px; gap: 16px; }
+  .top-left, .top-right { display: flex; align-items: center; gap: 14px; }
+  .icon-btn { background: #fff; border: 1px solid var(--border); border-radius: 8px; width: 42px; height: 42px; display: grid; place-items: center; cursor: pointer; color: var(--text); position: relative; }
+  .icon-btn.plain { border: none; background: none; width: 36px; }
+  .icon-btn.purple { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .badge-count { position: absolute; top: -6px; right: -8px; background: #e0352b; color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 6px; border: 2px solid #fff; }
+  .search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; height: 42px; width: 320px; color: var(--muted); }
+  .search input { border: none; outline: none; font-size: 15px; flex: 1; color: var(--text); background: none; }
+  .dropdown { position: absolute; top: 64px; right: 70px; width: 360px; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.12); z-index: 20; max-height: 420px; overflow: auto; }
+  .dropdown h4 { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 15px; }
+  .dropdown .item { padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 13px; cursor: pointer; }
+  .dropdown .item:hover { background: #f7f7f9; }
+  .dropdown .item b { color: var(--blue); font-weight: 600; }
+  /* Sidebar groups */
+  .nav a.main-link { display: flex; align-items: center; gap: 14px; font-size: 16px; padding: 13px 14px; }
+  .nav .group { display: flex; align-items: center; gap: 14px; font-size: 16px; font-weight: 500; padding: 13px 14px; border-radius: 8px; cursor: pointer; background: #f5f5f7; margin: 6px 0 4px; }
+  .nav .group .caret { margin-left: auto; transition: transform .15s; font-size: 12px; }
+  .nav .group.closed .caret { transform: rotate(180deg); }
+  .nav .group.closed + #sideClasses { display: none; }
+  .nav .cls { align-items: flex-start !important; line-height: 1.35; padding: 9px 14px 9px 18px !important; }
+  .nav .cls .dot { margin-top: 6px; }
+  .browse-dots { display: grid; grid-template-columns: 8px 8px; gap: 3px; }
+  .browse-dots i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+  body.collapsed .sidebar { display: none; }
+  /* Breadcrumbs */
+  .crumbs { font-size: 15px; margin-bottom: 16px; color: var(--text); }
+  .crumbs a { color: var(--blue); cursor: pointer; }
+  .crumbs .sep { color: var(--muted); margin: 0 10px; }
   .hidden { display: none; }
   .note { font-size: 12px; color: var(--muted); margin-top: 12px; }
 
@@ -178,20 +208,28 @@
 <aside class="sidebar">
   <div class="brand"><div class="logo">S</div> StudyBoard</div>
   <nav class="nav">
-    <div class="section">Student</div>
-    <a class="active" data-view="dashboard">Dashboard</a>
-    <a data-view="classes">My Classes</a>
-    <a data-view="report">Grade Report</a>
-    <div class="section">Classes</div>
+    <a class="main-link active" data-view="dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 4-4 4-4-4zM5 10l4 4-4 4-4-4zM19 10l4 4-4 4-4-4zM12 13l4 4-4 4-4-4z"/></svg> My Workspace</a>
+    <a class="main-link" data-view="report"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></svg> Grade Report</a>
+    <div class="group" onclick="this.classList.toggle('closed')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14"/><circle cx="14" cy="11" r="2"/></svg> Classes <span class="caret">▲</span></div>
     <div id="sideClasses"></div>
+    <a class="main-link" data-view="classes"><span class="browse-dots"><i style="background:#3b82f6"></i><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#22c55e"></i></span> Browse All Classes</a>
   </nav>
   <div class="credit">School computer project.<br>Design inspired by ManageBac. Not an official school system.</div>
 </aside>
 
 <div class="main">
   <header class="topbar">
-    <h1 id="pageTitle">Dashboard</h1>
-    <div class="user"><span id="studentName"></span><span id="studentSchool" style="color:var(--muted);font-size:13px"></span><div class="avatar" id="avatar"></div></div>
+    <div class="top-left">
+      <button class="icon-btn" title="Menu" onclick="document.body.classList.toggle('collapsed')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <h1 id="pageTitle">My Workspace</h1>
+    </div>
+    <div class="top-right">
+      <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="searchBox" placeholder="Search" onkeydown="if(event.key==='Enter')runSearch(this.value)"></label>
+      <button class="icon-btn purple" title="Grade Report" onclick="show('report','Grade Report')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+      <button class="icon-btn plain" title="Recent grades" onclick="toggleBell(event)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge-count" id="bellCount"></span></button>
+      <div class="user"><div style="text-align:right"><div id="studentName" style="font-weight:600"></div><div id="studentSchool" style="color:var(--muted);font-size:12px"></div></div><div class="avatar" id="avatar"></div></div>
+    </div>
+    <div class="dropdown hidden" id="bellMenu"></div>
   </header>
   <main class="content">
     <section id="dashboard">
@@ -204,6 +242,7 @@
       <p class="note">Percentages are averages of the marked tasks in each group. Overall = average of all marked End Semester, Mid Semester and Assessed Task results.</p></div>
     </section>
     <section id="detail" class="hidden"></section>
+    <section id="search" class="hidden"></section>
   </main>
 </div>
 
@@ -329,6 +368,23 @@ const classes = [
     s("Jul 30", "Paper practise", "Summative", "Classwork", "—"),
   ]},
 ];
+const FULL_NAMES = {
+  "English": "CAIE IGCSE FIRST LANGUAGE ENGLISH (Grade 10)",
+  "Economics": "CAIE IGCSE ECONOMICS (Grade 10)",
+  "Hindi": "CAIE IGCSE HINDI (Grade 10)",
+  "Global Perspectives": "CAIE IGCSE GLOBAL PERSPECTIVES (Grade 10)",
+  "Chemistry": "CAIE IGCSE CHEMISTRY Extended (Grade 10)",
+  "Physics": "CAIE IGCSE PHYSICS Extended (Grade 10)",
+  "International Mathematics": "CAIE IGCSE MATHEMATICS-INTERNATIONAL Extended (Grade 10)",
+  "Computer Science": "CAIE IGCSE COMPUTER SCIENCE (Grade 10)",
+};
+const SUBJECT_AREA = {
+  "English": "Language and Literature — English", "Economics": "Humanities and Social Sciences — Economics",
+  "Hindi": "Language Acquisition — Hindi", "Global Perspectives": "Humanities and Social Sciences — Global Perspectives",
+  "Chemistry": "Sciences — Chemistry", "Physics": "Sciences — Physics",
+  "International Mathematics": "Mathematics — International Mathematics", "Computer Science": "Design and Technology — Computer Science",
+};
+classes.forEach(c => { c.full = FULL_NAMES[c.name] || c.name; });
 /* ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -342,7 +398,7 @@ const colorFor = p => p >= 85 ? "var(--green)" : p >= 70 ? "var(--blue)" : p >= 
 const typeClass = k => k === "Formative" ? "Formative" : k === "Assessed Task" ? "Assessed" : "Summative";
 
 $("studentName").textContent = student.name;
-$("studentSchool").textContent = "· " + student.school;
+$("studentSchool").textContent = student.school;
 $("avatar").textContent = student.name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
 function renderTiles() {
@@ -360,7 +416,7 @@ function cardHTML(c, i) {
   const o = overall(c);
   return `<div class="class-card" onclick="showDetail(${i})">
     <div class="stripe" style="background:${c.color}"></div>
-    <div class="body"><div><h3>${c.name}</h3><div class="meta">${c.tasks.length} tasks · ${marked(c).length} marked</div></div>
+    <div class="body"><div><h3>${c.full}</h3><div class="meta">${c.tasks.length} tasks · ${marked(c).length} marked</div></div>
     <div class="badge" style="background:${colorFor(o)}">${Math.round(o)}%</div></div></div>`;
 }
 
@@ -372,7 +428,7 @@ function renderGrids() {
 
 function renderReport() {
   $("reportTable").innerHTML = `<tr><th>Subject</th><th>End Semester</th><th>Mid Semester</th><th>Assessed Tasks</th><th>Overall</th></tr>` +
-    classes.map(c => `<tr><td>${c.name}</td>
+    classes.map(c => `<tr><td>${c.full}</td>
       <td>${fmt(avg(marked(c, ["End Sem"]).map(pct)))}</td>
       <td>${fmt(avg(marked(c, ["Mid Sem"]).map(pct)))}</td>
       <td>${fmt(avg(marked(c, ["Assessed Task"]).map(pct)))}</td>
@@ -380,7 +436,8 @@ function renderReport() {
 }
 
 function show(view, title) {
-  ["dashboard", "classes", "report", "detail"].forEach(v => $(v).classList.toggle("hidden", v !== view));
+  $("bellMenu").classList.add("hidden");
+  ["dashboard", "classes", "report", "detail", "search"].forEach(v => $(v).classList.toggle("hidden", v !== view));
   $("pageTitle").textContent = title;
   document.querySelectorAll(".nav a[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === view));
   window.scrollTo(0, 0);
@@ -513,11 +570,11 @@ function renderDetail() {
       ${tasks.map(t => taskCard(t, c)).join("")}
     </div>`;
 
-  $("detail").innerHTML = `<span class="back" onclick="show('dashboard','Dashboard')">← Back to dashboard</span>
+  $("detail").innerHTML = `<div class="crumbs"><a onclick="show('classes','Browse All Classes')">Classes</a><span class="sep">›</span><a onclick="setDetail({tab:'overview'})">${c.full}</a><span class="sep">›</span>${state.tab === "tasks" ? "Tasks" : "Overview"}</div>
     <div class="banner-wrap">
       <div class="banner" style="background:linear-gradient(100deg, #fbe3c4 0%, #f8b878 45%, #f07a2a 100%)"></div>
       <div class="class-head"><div class="class-icon" style="background:${c.color}">${c.name[0]}</div>
-        <div><h2>${c.name} (Grade 10)</h2><div class="subtitle">${c.tasks.length} tasks · ${marked(c).length} marked · Overall ${fmt(overall(c))}</div></div></div>
+        <div><h2>${c.full}</h2><div class="subtitle">${SUBJECT_AREA[c.name] || ""}</div></div></div>
       <div class="tabs">${[["overview", "Overview"], ["tasks", "Tasks"]].map(([k, n]) =>
         `<button class="${k === state.tab ? "on" : ""}" onclick="setDetail({tab:'${k}'})">${n}</button>`).join("")}</div>
     </div>
@@ -527,16 +584,39 @@ function renderDetail() {
 function showDetail(i) {
   Object.assign(state, { i, tab: "tasks", filter: "All", mode: "assessment" });
   renderDetail();
-  show("detail", classes[i].name);
+  show("detail", "Classes");
   document.querySelectorAll("#sideClasses .cls").forEach((a, k) => a.classList.toggle("active", k === i));
 }
 
 $("sideClasses").innerHTML = classes.map((c, i) =>
-  `<a class="cls" onclick="showDetail(${i})"><span class="dot" style="background:var(--coral)"></span>${c.name}</a>`).join("");
+  `<a class="cls" onclick="showDetail(${i})"><span class="dot" style="background:var(--coral)"></span>${c.full}</a>`).join("");
 
 document.querySelectorAll(".nav a[data-view]").forEach(a =>
-  a.addEventListener("click", () => show(a.dataset.view, a.textContent)));
+  a.addEventListener("click", () => show(a.dataset.view, a.textContent.trim())));
 
+function recentGraded() {
+  return classes.flatMap((c, i) => c.tasks.filter(t => t.total).map(t => ({ c, i, t })));
+}
+function toggleBell(e) {
+  e.stopPropagation();
+  const m = $("bellMenu");
+  m.innerHTML = `<h4>Recent grades</h4>` + recentGraded().slice(0, 30).map(({ c, i, t }) =>
+    `<div class="item" onclick="showDetail(${i})"><b>${t.title}</b> — ${letterFor(c, t) ? letterFor(c, t) + ", " : ""}${t.score}/${t.total} pts<br><span style="color:var(--muted)">${c.full}</span></div>`).join("");
+  m.classList.toggle("hidden");
+}
+document.addEventListener("click", e => { if (!$("bellMenu").contains(e.target)) $("bellMenu").classList.add("hidden"); });
+function runSearch(q) {
+  q = q.trim().toLowerCase();
+  if (!q) return;
+  const hits = classes.flatMap(c => c.tasks.filter(t => (t.title + " " + t.label + " " + c.full).toLowerCase().includes(q)).map(t => ({ c, t })));
+  const cls = classes.map((c, i) => ({ c, i })).filter(({ c }) => c.full.toLowerCase().includes(q));
+  $("search").innerHTML = `<div class="panel"><h2>Results for “${q.replace(/</g, "&lt;")}”</h2>
+    ${cls.length ? `<div class="grid" style="margin-bottom:18px">${cls.map(({ c, i }) => cardHTML(c, i)).join("")}</div>` : ""}
+    ${hits.map(({ c, t }) => taskCard(t, c).replace('<div class="tags">', `<div style="font-size:12px;color:var(--muted);margin-bottom:4px">${c.full}</div><div class="tags">`)).join("") || (cls.length ? "" : "<p>No matches.</p>")}</div>`;
+  show("search", "Search");
+}
+
+$("bellCount").textContent = recentGraded().length;
 renderTiles(); renderGrids(); renderReport();
 </script>
 </body>
