@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>StudyBoard – My Grades</title>
+<meta name="claude:search" content="A student grade portal built as a school computer project. It shows a home dashboard with a daily calendar, timetable, latest results and tasks, plus a page for each class with letter-grade bar charts, task completion and a semester grade report. Light layout with a white sidebar, plum accents and orange class banners, in the style of a school learning platform.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236e2a6e'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='18' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
 <style>
   :root {
     --navy: #2b2b33;
@@ -25,7 +27,24 @@
     --orange: #f2994a;
     --red: #eb5757;
   }
+  :root { color-scheme: light; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  :focus-visible { outline: 3px solid #b36bb3; outline-offset: 2px; }
+  .about h3 { font-size: 17px; margin: 18px 0 8px; }
+  .about p, .about li { font-size: 15px; line-height: 1.6; }
+  .about ul { padding-left: 20px; }
+  .feat { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 10px; }
+  .feat div { background: var(--purple-light); border-radius: 8px; padding: 14px; font-size: 14px; }
+  .feat b { display: block; color: var(--purple); margin-bottom: 4px; font-size: 15px; }
+  .dist { display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin: 8px 0 10px; }
+  .dist span { display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700; min-width: 0; }
+  .rank { display: grid; grid-template-columns: minmax(0, 1fr) 2fr 60px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .rank .track { height: 10px; background: #eee; border-radius: 5px; overflow: hidden; }
+  .rank .track span { display: block; height: 100%; border-radius: 5px; }
+  .res { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; background: #f5f5f7; border-radius: 6px; margin-bottom: 8px; cursor: pointer; }
+  .res .n { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res .c { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res .l { font-weight: 700; font-size: 18px; flex-shrink: 0; }
   button, input, select { font-family: inherit; }
   body { font-family: "Nunito Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
 
@@ -244,17 +263,34 @@
   .tt th, .tt td { border: 1px solid var(--border); padding: 10px; font-size: 13px; vertical-align: top; }
   @media (max-width: 1100px) { .widgets3 { grid-template-columns: 1fr; } }
   @media (max-width: 700px) { .quick { grid-template-columns: 1fr; } }
+  .scroll { overflow-x: auto; }
   .hidden { display: none; }
   .note { font-size: 12px; color: var(--muted); margin-top: 12px; }
 
   @media (max-width: 700px) {
     body { flex-direction: column; }
-    .sidebar { width: 100%; }
-    .nav { display: flex; overflow-x: auto; padding: 0; }
-    .nav .section, .credit { display: none; }
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 280px; z-index: 40; transform: translateX(-105%); transition: transform .2s; overflow-y: auto; box-shadow: 0 0 30px rgba(0,0,0,.2); }
+    body.menu-open .sidebar { transform: none; }
+    body.collapsed .sidebar { display: flex; }
+    .widgets3, .quick { grid-template-columns: minmax(0, 1fr); }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile[style] { grid-column: span 2; }
+    .task-main { padding: 12px; }
+    .seg button { padding: 8px 10px; font-size: 14px; }
+    .panel-head { align-items: flex-start; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .bars { min-width: 0; }
+    .month-grid > div { min-height: 64px; padding: 3px; font-size: 10px; }
     .content { padding: 16px; }
     .task-grade { width: 100px; }
     .class-head h2 { font-size: 18px; }
+    .topbar { flex-wrap: wrap; padding: 10px 14px; }
+    .top-right { flex-wrap: wrap; gap: 8px; }
+    .search { width: 100%; order: 5; }
+    .user > div:first-child { display: none; }
+    .welcome { font-size: 26px; }
+    .rank { grid-template-columns: minmax(0, 1fr) 70px 54px; }
+    .bars-wrap .legend { min-width: 0; }
   }
 </style>
 </head>
@@ -273,6 +309,7 @@
     <a class="main-link" data-view="report"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></svg> Grade Report</a>
     <div class="group" onclick="this.classList.toggle('closed')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14"/><circle cx="14" cy="11" r="2"/></svg> Classes <span class="caret">▲</span></div>
     <div id="sideClasses"></div>
+    <a class="main-link" data-view="about"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg> About this Project</a>
     <a class="main-link" data-view="classes"><span class="browse-dots"><i style="background:#3b82f6"></i><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#22c55e"></i></span> Browse All Classes</a>
   </nav>
   <div class="credit">School computer project.<br>Design inspired by ManageBac. Not an official school system.</div>
@@ -281,7 +318,7 @@
 <div class="main">
   <header class="topbar">
     <div class="top-left">
-      <button class="icon-btn" title="Menu" onclick="document.body.classList.toggle('collapsed')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <button class="icon-btn" title="Menu" onclick="toggleMenu(event)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <h1 id="pageTitle">My Workspace</h1>
     </div>
     <div class="top-right">
@@ -301,7 +338,7 @@
       </div>
       <div class="quick" data-w="quick">
         <button class="quick-card" onclick="show('report','Grade Report')"><svg width="44" height="44" viewBox="0 0 48 48"><rect x="6" y="16" width="36" height="24" rx="4" fill="#f6b53d"/><rect x="18" y="10" width="12" height="8" rx="2" fill="none" stroke="#8a5a14" stroke-width="3"/><rect x="6" y="24" width="36" height="4" fill="#e09a22"/><circle cx="24" cy="26" r="3" fill="#8a5a14"/></svg> Portfolio <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
-        <button class="quick-card" onclick="show('service','Service Learning')"><svg width="44" height="44" viewBox="0 0 48 48"><circle cx="24" cy="22" r="14" fill="#4fa3e0"/><path d="M16 14c4 2 4 6 1 8s0 6 4 6M30 10c-2 4 2 6 5 6M28 30c2-3 6-3 8-1" fill="none" stroke="#3aa35a" stroke-width="4" stroke-linecap="round"/><path d="M8 34c6 0 8 4 16 4s10-4 16-4v6H8z" fill="#f0a64a"/></svg> Service Learning <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+        <button class="quick-card" onclick="show('service','Achievements')"><svg width="44" height="44" viewBox="0 0 48 48"><path d="M14 8h20v10a10 10 0 0 1-20 0z" fill="#f6b53d"/><path d="M14 11H8v3a7 7 0 0 0 7 7M34 11h6v3a7 7 0 0 1-7 7" fill="none" stroke="#e09a22" stroke-width="3"/><rect x="21" y="27" width="6" height="7" fill="#e09a22"/><rect x="14" y="34" width="20" height="6" rx="2" fill="#8a5a14"/><path d="M24 12l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#fff"/></svg> Achievements <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
       </div>
       <div class="widgets3">
         <div class="widget" data-w="calendar">
@@ -315,8 +352,8 @@
           <div id="ttItems" style="flex:1;display:flex;flex-direction:column;overflow:auto;max-height:290px"></div>
         </div>
         <div class="widget" data-w="deadlines">
-          <div class="widget-head"><h3>Project Deadlines</h3></div>
-          <div class="empty"><svg width="70" height="62" viewBox="0 0 70 62"><rect x="5" y="8" width="60" height="50" rx="6" fill="#fff" stroke="#d9dce3" stroke-width="2"/><rect x="5" y="8" width="60" height="12" rx="6" fill="#f0564a"/><g stroke="#f0564a" stroke-width="2.5" stroke-linecap="round"><path d="M16 28l5 5M21 28l-5 5M44 40l5 5M49 40l-5 5"/></g><g fill="none" stroke="#3aa35a" stroke-width="2.5"><circle cx="35" cy="30.5" r="3"/><circle cx="20" cy="43" r="3"/><circle cx="35" cy="43" r="3"/><circle cx="50" cy="30.5" r="3"/></g></svg><h4>No Upcoming Deadlines</h4><div>You don't have any upcoming deadlines yet.</div></div>
+          <div class="widget-head"><h3>Latest Results</h3><button class="btn-outline sm" onclick="show('report','Grade Report')">View All</button></div>
+          <div id="latestResults"></div>
         </div>
       </div>
       <div class="panel" data-w="tasks"><div class="tasks-widget"></div></div>
@@ -329,14 +366,44 @@
     <section id="calendar" class="hidden"></section>
     <section id="timetable" class="hidden"></section>
     <section id="tasks" class="hidden"><div class="panel"><div class="tasks-widget"></div></div></section>
-    <section id="service" class="hidden"><div class="panel"><h2>Service Learning</h2><div class="empty"><svg width="70" height="62" viewBox="0 0 70 62"><rect x="5" y="8" width="60" height="50" rx="6" fill="#fff" stroke="#d9dce3" stroke-width="2"/><rect x="5" y="8" width="60" height="12" rx="6" fill="#f0564a"/><g stroke="#f0564a" stroke-width="2.5" stroke-linecap="round"><path d="M16 28l5 5M21 28l-5 5M44 40l5 5M49 40l-5 5"/></g><g fill="none" stroke="#3aa35a" stroke-width="2.5"><circle cx="35" cy="30.5" r="3"/><circle cx="20" cy="43" r="3"/><circle cx="35" cy="43" r="3"/><circle cx="50" cy="30.5" r="3"/></g></svg><h4>No Service Learning yet</h4><div>Experiences you add will show up here.</div></div></div></section>
+    <section id="service" class="hidden"></section>
     <section id="classes" class="hidden"><div class="grid" id="classGrid2"></div></section>
     <section id="report" class="hidden">
-      <div class="panel"><h2>Semester 1 Grade Report</h2><table id="reportTable"></table>
+      <div class="panel"><h2>Grade Distribution</h2><div id="dist"></div></div>
+      <div class="panel"><h2>Semester 1 Grade Report</h2><div class="scroll"><table id="reportTable"></table></div>
       <p class="note">Percentages are averages of the marked tasks in each group. Overall = average of all marked End Semester, Mid Semester and Assessed Task results.</p></div>
     </section>
     <section id="detail" class="hidden"></section>
     <section id="search" class="hidden"></section>
+    <section id="about" class="hidden"><div class="panel about">
+      <h2 style="font-size:24px">About StudyBoard</h2>
+      <p>StudyBoard is a student grade portal I built for my computer project. It turns my Semester 1 results into a dashboard that is easy to read: every class, every task, letter grades, charts and a full grade report. The design is inspired by the learning platform my school uses, but the code, layout and name are my own.</p>
+      <h3>What it can do</h3>
+      <div class="feat">
+        <div><b>Home dashboard</b>Welcome header, daily calendar, daily timetable, latest results and tasks, all customisable.</div>
+        <div><b>Class pages</b>Banner, breadcrumbs, Overview and Tasks tabs, task filters and a card for every task.</div>
+        <div><b>Three charts</b>Letter-grade bar chart, task completion grid and a task breakdown ring chart.</div>
+        <div><b>IGCSE letter grades</b>Tasks marked only in points get a letter from the official Cambridge IGCSE grade thresholds.</div>
+        <div><b>Grade report</b>End Semester, Mid Semester, Assessed Task and overall averages, plus a grade distribution.</div>
+        <div><b>Achievements</b>A* count, best results and a subject ranking, worked out from the data.</div>
+        <div><b>Calendar &amp; timetable</b>Month calendar of every dated task and a weekly timetable.</div>
+        <div><b>Search &amp; notifications</b>Search across classes and tasks; the bell lists every marked task.</div>
+      </div>
+      <h3>How it is built</h3>
+      <ul>
+        <li>One file of plain HTML, CSS and JavaScript. No frameworks and no chart libraries: bars are sized &lt;div&gt; elements and the ring chart is a CSS <code>conic-gradient</code>.</li>
+        <li>All grades live in one data list (<code>classes</code>). Every number on the site, from averages to the A* count, is calculated from that list, so changing one score updates the whole site.</li>
+        <li>Pages are sections that are shown or hidden by one function, <code>show()</code>, so the site never reloads.</li>
+        <li>Dashboard choices are remembered in the browser with <code>localStorage</code>.</li>
+      </ul>
+      <h3>How grades are calculated</h3>
+      <ul>
+        <li>Each task's percentage is score ÷ total.</li>
+        <li>Overall for a subject = the average percentage of its End Semester, Mid Semester and Assessed Task results. Formative and practice tasks are left out.</li>
+        <li>Letters given by teachers are shown as they are. For tasks marked only in points, the letter comes from the Cambridge IGCSE June 2026 grade threshold tables for that subject, turned into percentages.</li>
+      </ul>
+      <p class="note">School computer project by <span id="aboutName"></span>. Not an official school system.</p>
+    </div></section>
   </main>
 </div>
 
@@ -529,22 +596,33 @@ function renderGrids() {
   $("classGrid2").innerHTML = html;
 }
 
+const LETTER_COLORS = { "A*": "#1f9d55", A: "#2f80ed", B: "#7b61d9", C: "#f2994a", D: "#eb5757", E: "#b84a4a", F: "#8c8c8c", G: "#6b6b6b", U: "#444" };
+function allLetters() { return classes.flatMap(c => c.tasks.filter(t => t.total).map(t => letterFor(c, t)).filter(Boolean)); }
+function renderDist() {
+  const ls = allLetters(), n = ls.length;
+  const counts = Object.keys(LETTER_COLORS).map(l => [l, ls.filter(x => x === l).length]).filter(([, v]) => v);
+  $("dist").innerHTML = `<div class="dist">${counts.map(([l, v]) => `<span style="flex:${v};background:${LETTER_COLORS[l]}" title="${l}: ${v}">${v / n > .06 ? l : ""}</span>`).join("")}</div>
+    <div class="legend row" style="justify-content:flex-start">${counts.map(([l, v]) => `<div><i style="background:${LETTER_COLORS[l]}"></i>${l} — ${v} task${v > 1 ? "s" : ""} (${Math.round(v / n * 100)}%)</div>`).join("")}</div>`;
+}
 function renderReport() {
-  $("reportTable").innerHTML = `<tr><th>Subject</th><th>End Semester</th><th>Mid Semester</th><th>Assessed Tasks</th><th>Overall</th></tr>` +
+  renderDist();
+  $("reportTable").innerHTML = `<tr><th>Subject</th><th>End Semester</th><th>Mid Semester</th><th>Assessed Tasks</th><th>A* grades</th><th>Overall</th></tr>` +
     classes.map(c => `<tr><td>${c.full}</td>
       <td>${fmt(avg(marked(c, ["End Sem"]).map(pct)))}</td>
       <td>${fmt(avg(marked(c, ["Mid Sem"]).map(pct)))}</td>
       <td>${fmt(avg(marked(c, ["Assessed Task"]).map(pct)))}</td>
+      <td>${c.tasks.filter(t => t.total && letterFor(c, t) === "A*").length} / ${marked(c).length}</td>
       <td><span class="pill grade" style="background:${colorFor(overall(c))}">${fmt(overall(c))}</span></td></tr>`).join("");
 }
 
 function show(view, title) {
   $("bellMenu").classList.add("hidden");
-  ["dashboard", "classes", "report", "detail", "search", "calendar", "timetable", "tasks", "service"].forEach(v => $(v).classList.toggle("hidden", v !== view));
+  ["dashboard", "classes", "report", "detail", "search", "calendar", "timetable", "tasks", "service", "about"].forEach(v => $(v).classList.toggle("hidden", v !== view));
   $("pageTitle").textContent = view === "dashboard" ? "My Workspace" : title;
   document.querySelectorAll(".nav a[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === view));
   if (view === "calendar") renderMonth();
   if (view === "timetable") renderWeek();
+  if (view === "service") renderAchievements();
   window.scrollTo(0, 0);
 }
 
@@ -699,6 +777,12 @@ $("sideClasses").innerHTML = classes.map((c, i) =>
 document.querySelectorAll(".nav a[data-view]").forEach(a =>
   a.addEventListener("click", () => show(a.dataset.view, a.textContent.trim())));
 
+function toggleMenu(e) {
+  e.stopPropagation();
+  document.body.classList.toggle(window.innerWidth <= 700 ? "menu-open" : "collapsed");
+}
+document.addEventListener("click", e => { if (!e.target.closest(".sidebar") || e.target.closest("a")) document.body.classList.remove("menu-open"); });
+
 function recentGraded() {
   return classes.flatMap((c, i) => c.tasks.filter(t => t.total).map(t => ({ c, i, t })));
 }
@@ -748,7 +832,14 @@ function renderDaily() {
     const c = classes.find(x => x.name === sl.cls) || { full: sl.cls, color: "#999", name: sl.cls };
     return `<div class="slot"><div class="sq" style="color:${c.color}">${c.name[0]}</div><div style="min-width:0;flex:1">
       <div class="t">${sl.time}</div><div class="n">${c.full}</div>${sl.room ? `<div class="t">${sl.room}</div>` : ""}</div><div class="per">${k + 1}</div></div>`;
-  }).join("") : `<div class="empty"><div>No timetable added for this day.</div></div>`;
+  }).join("") : `<div class="empty"><div>No lessons saved for ${DAYS[td.getDay()] === "Sat" || DAYS[td.getDay()] === "Sun" ? "the weekend" : "this day"}.</div>
+      <button class="btn-outline sm" onclick="jumpToLessons()">Go to next school day with lessons</button></div>`;
+}
+
+function jumpToLessons() {
+  const d = fromIso($("ttDate").value);
+  for (let k = 1; k <= 7; k++) { d.setDate(d.getDate() + 1); if ((TIMETABLE[DAYS[d.getDay()]] || []).length) break; }
+  $("ttDate").value = iso(d); renderDaily();
 }
 
 const taskState = { tab: "past" };
@@ -789,7 +880,7 @@ function renderMonth() {
     }).join("")}</div></div>`;
 }
 function renderWeek() {
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"].filter(d => (TIMETABLE[d] || []).length);
   const max = Math.max(1, ...days.map(d => (TIMETABLE[d] || []).length));
   $("timetable").innerHTML = `<div class="panel"><h2>Weekly Timetable</h2><table class="tt"><tr><th>Period</th>${days.map(d => `<th>${d}</th>`).join("")}</tr>
     ${Array.from({ length: max }, (_, k) => `<tr><td><b>${k + 1}</b></td>${days.map(d => {
@@ -798,11 +889,37 @@ function renderWeek() {
       const c = classes.find(x => x.name === sl.cls);
       return `<td><div style="color:var(--muted)">${sl.time}</div><b>${c ? c.full : sl.cls}</b>${sl.room ? `<div>${sl.room}</div>` : ""}</td>`;
     }).join("")}</tr>`).join("")}</table>
-    <p class="note">Only the periods added in the TIMETABLE section of the file are shown.</p></div>`;
+    </div>`;
 }
 
-const WIDGETS = [["quick", "Portfolio & Service Learning"], ["calendar", "Daily Calendar"], ["timetable", "Daily Timetable"], ["deadlines", "Project Deadlines"], ["tasks", "Tasks & Deadlines"], ["grades", "My Grades"]];
-const hiddenW = new Set(JSON.parse(localStorage.getItem("sbHidden") || "[]"));
+function renderLatest() {
+  const items = allTasks().filter(({ t }) => t.total && MAIN.includes(t.kind)).sort((a, b) => (dateOf(b.t) || 0) - (dateOf(a.t) || 0)).slice(0, 5);
+  $("latestResults").innerHTML = items.map(({ c, i, t }) => `<div class="res" onclick="showDetail(${i})"><div style="min-width:0"><div class="n">${t.title}</div><div class="c">${c.full}</div></div>
+    <div class="l" style="color:${LETTER_COLORS[letterFor(c, t)] || "var(--text)"}">${letterFor(c, t)}</div></div>`).join("");
+}
+function renderAchievements() {
+  const scored = allTasks().filter(({ t }) => t.total);
+  const top = scored.slice().sort((a, b) => pct(b.t) - pct(a.t)).slice(0, 6);
+  const ranked = classes.slice().sort((a, b) => overall(b) - overall(a));
+  const astar = scored.filter(({ c, t }) => letterFor(c, t) === "A*");
+  const perfect = scored.filter(({ t }) => t.score === t.total);
+  const allA = classes.filter(c => marked(c, MAIN).every(t => ["A*", "A"].includes(letterFor(c, t))));
+  $("service").innerHTML = `<div class="tiles">
+      <div class="tile"><div class="label">A* grades</div><div class="value">${astar.length}</div></div>
+      <div class="tile"><div class="label">Full marks</div><div class="value">${perfect.length}</div></div>
+      <div class="tile"><div class="label">Best subject</div><div class="value">${ranked[0].name}</div></div>
+      <div class="tile"><div class="label">Subjects all A/A*</div><div class="value">${allA.length}</div></div>
+    </div>
+    <div class="panel"><h2>Subject ranking</h2>${ranked.map(c => `<div class="rank"><div>${c.full}</div>
+      <div class="track"><span style="width:${overall(c)}%;background:${colorFor(overall(c))}"></span></div><b style="text-align:right">${fmt(overall(c))}</b></div>`).join("")}</div>
+    <div class="panel"><h2>Best results</h2>${top.map(({ c, t }) => taskCard(t, c).replace('<div class="tags">', `<div style="font-size:12px;color:var(--muted);margin-bottom:4px">${c.full}</div><div class="tags">`)).join("")}</div>
+    ${allA.length ? `<div class="panel"><h2>Every main result an A or A*</h2><p>${allA.map(c => c.full).join(" · ")}</p></div>` : ""}`;
+}
+
+const WIDGETS = [["quick", "Portfolio & Achievements"], ["calendar", "Daily Calendar"], ["timetable", "Daily Timetable"], ["deadlines", "Latest Results"], ["tasks", "Tasks & Deadlines"], ["grades", "My Grades"]];
+let hiddenW = new Set();
+try { hiddenW = new Set(JSON.parse(localStorage.getItem("sbHidden") || "[]")); } catch (e) { /* storage unavailable */ }
+function saveHidden() { try { localStorage.setItem("sbHidden", JSON.stringify([...hiddenW])); } catch (e) { /* ignore */ } }
 function applyWidgets() {
   document.querySelectorAll("#dashboard [data-w]").forEach(el => el.classList.toggle("hidden", hiddenW.has(el.dataset.w)));
 }
@@ -810,7 +927,7 @@ function toggleCustomise(e) {
   e.stopPropagation();
   const m = $("customMenu");
   m.innerHTML = `<h4>Show on dashboard</h4>` + WIDGETS.map(([k, n]) =>
-    `<label><input type="checkbox" ${hiddenW.has(k) ? "" : "checked"} onchange="this.checked?hiddenW.delete('${k}'):hiddenW.add('${k}');localStorage.setItem('sbHidden',JSON.stringify([...hiddenW]));applyWidgets()">${n}</label>`).join("");
+    `<label><input type="checkbox" ${hiddenW.has(k) ? "" : "checked"} onchange="this.checked?hiddenW.delete('${k}'):hiddenW.add('${k}');saveHidden();applyWidgets()">${n}</label>`).join("");
   m.classList.toggle("hidden");
 }
 document.addEventListener("click", e => { if (!$("customMenu").contains(e.target)) $("customMenu").classList.add("hidden"); });
@@ -818,7 +935,8 @@ document.addEventListener("click", e => { if (!$("customMenu").contains(e.target
 $("todayLabel").textContent = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "2-digit", year: "numeric" });
 $("welcome").textContent = `Welcome, ${student.name.split(" ")[0]}!`;
 $("calDate").value = $("ttDate").value = iso(today);
-renderDaily(); renderTasksWidget(); applyWidgets();
+renderDaily(); renderTasksWidget(); renderLatest(); applyWidgets();
+$("aboutName").textContent = student.name;
 
 $("bellCount").textContent = recentGraded().length;
 renderTiles(); renderGrids(); renderReport();
