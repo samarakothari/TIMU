@@ -45,7 +45,7 @@
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 28px; }
   .tile { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
   .tile .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-  .tile .value { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--navy); }
+  .tile .value { font-size: 22px; font-weight: 700; margin-top: 6px; color: var(--navy); }
 
   /* Class cards */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
@@ -119,10 +119,13 @@
   .bars { flex: 1; min-width: 300px; display: flex; gap: 8px; }
   .y-axis { display: flex; flex-direction: column; justify-content: space-between; height: 260px; font-size: 11px; color: var(--muted); text-align: right; padding-right: 4px; }
   .plot { flex: 1; height: 260px; position: relative; display: flex; align-items: flex-end; gap: 4%; padding: 0 2%;
-          background: repeating-linear-gradient(to top, transparent 0, transparent calc(20% - 1px), var(--border) calc(20% - 1px), var(--border) 20%); border-bottom: 1px solid #c7ced8; }
+          background: repeating-linear-gradient(to top, transparent 0, transparent calc(11.111% - 1px), var(--border) calc(11.111% - 1px), var(--border) 11.111%); border-bottom: 1px solid #c7ced8; }
+  .y-axis span { line-height: 0; }
+  .bar-col .lbl.est { color: var(--muted); font-style: italic; }
   .bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-  .bar-col .lbl { font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--navy); }
-  .bar-col .b { width: 100%; max-width: 110px; border-radius: 3px 3px 0 0; }
+  .bar-col .lbl { position: absolute; bottom: 100%; left: 0; right: 0; text-align: center; font-size: 12px; font-weight: 700; margin-bottom: 3px; color: var(--navy); }
+  .bar-col .b { position: relative; width: 100%; max-width: 110px; border-radius: 3px 3px 0 0; }
+  .toggle svg { width: 18px; height: 18px; display: block; }
   .legend { display: flex; flex-direction: column; gap: 8px; font-size: 13px; min-width: 200px; }
   .legend div { display: flex; align-items: center; gap: 8px; }
   .legend i { width: 13px; height: 13px; border-radius: 2px; flex-shrink: 0; display: inline-block; }
@@ -186,7 +189,7 @@
 <div class="main">
   <header class="topbar">
     <h1 id="pageTitle">Dashboard</h1>
-    <div class="user"><span id="studentName"></span><div class="avatar" id="avatar"></div></div>
+    <div class="user"><span id="studentName"></span><span id="studentSchool" style="color:var(--muted);font-size:13px"></span><div class="avatar" id="avatar"></div></div>
   </header>
   <main class="content">
     <section id="dashboard">
@@ -205,12 +208,12 @@
 <script>
 /* ============================================================
    EDIT YOUR INFO AND GRADES HERE
-   g(date, title, kind, label, grade, score, total)  -> marked task
+   g(date, title, kind, label, grade, score, total)  -> marked task  (dates are not shown on the page)
    s(date, title, kind, label, status)                -> unmarked task
    kind is one of: "End Sem", "Mid Sem", "Assessed Task", "Summative", "Formative"
    Leave date as "" if you don't know it, and grade as "" if there's no letter.
    ============================================================ */
-const student = { name: "Your Name", year: "Grade 10", term: "Semester 1, 2026" };
+const student = { name: "Samara Kothari", school: "RP Goenka International School", year: "Grade 10", term: "Semester 1, 2026" };
 
 const g = (date, title, kind, label, grade, score, total) => ({ date, title, kind, label, grade, score, total });
 const s = (date, title, kind, label, status) => ({ date, title, kind, label, status });
@@ -337,6 +340,7 @@ const colorFor = p => p >= 85 ? "var(--green)" : p >= 70 ? "var(--blue)" : p >= 
 const typeClass = k => k === "Formative" ? "Formative" : k === "Assessed Task" ? "Assessed" : "Summative";
 
 $("studentName").textContent = student.name;
+$("studentSchool").textContent = "· " + student.school;
 $("avatar").textContent = student.name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
 function renderTiles() {
@@ -345,9 +349,9 @@ function renderTiles() {
   const astars = classes.flatMap(c => c.tasks).filter(t => t.grade === "A*").length;
   const markedCount = classes.flatMap(c => marked(c)).length;
   $("tiles").innerHTML = [
-    ["Year", student.year], ["Term", student.term], ["Overall average", fmt(all)],
+    ["School", student.school, true], ["Year", student.year], ["Term", student.term], ["Overall average", fmt(all)],
     ["Top subject", best.name], ["A* grades", astars], ["Marked tasks", markedCount]
-  ].map(([l, v]) => `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div></div>`).join("");
+  ].map(([l, v, wide]) => `<div class="tile"${wide ? ' style="grid-column: span 2"' : ""}><div class="label">${l}</div><div class="value">${v}</div></div>`).join("");
 }
 
 function cardHTML(c, i) {
@@ -380,7 +384,6 @@ function show(view, title) {
   window.scrollTo(0, 0);
 }
 
-const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const BAR_COLORS = ["#2f80ed", "#0aa585", "#5b8def", "#f59e0b", "#ef3e2d", "#9b51e0", "#56ccf2", "#e2557b", "#2d9c9c", "#f2994a"];
 const KIND_COLORS = { "End Sem": "#eb5757", "Mid Sem": "#27ae60", "Assessed Task": "#2f80ed", "Summative": "#f2994a", "Formative": "#9b51e0" };
 const state = { i: 0, tab: "overview", filter: "All", mode: "assessment" };
@@ -395,28 +398,33 @@ function dotColor(t) {
   return "#9aa5b4";
 }
 
+const LETTERS = ["A*", "A", "B", "C", "D", "E", "F", "G", "U", "N/A"];
+// Used only when the teacher gave points but no letter: an estimate from the %.
+const estLetter = p => p >= 90 ? "A*" : p >= 80 ? "A" : p >= 70 ? "B" : p >= 60 ? "C" : p >= 50 ? "D" : p >= 40 ? "E" : p >= 30 ? "F" : p >= 20 ? "G" : "U";
+const letterHeight = l => (LETTERS.length - 1 - LETTERS.indexOf(l)) / (LETTERS.length - 1) * 100;
+
 function assessmentChart(c) {
   const items = c.tasks.filter(t => t.total && MAIN.includes(t.kind)).slice().reverse();
+  const anyEst = items.some(t => !t.grade);
   const bars = items.map((t, k) => {
     const color = BAR_COLORS[k % BAR_COLORS.length];
-    return `<div class="bar-col" title="${t.title}: ${t.score}/${t.total} (${pct(t).toFixed(1)}%)">
-      <div class="lbl">${t.grade || Math.round(pct(t)) + "%"}</div>
-      <div class="b" style="height:${pct(t)}%;background:${fill(color, isStriped(t))}"></div></div>`;
+    const letter = t.grade || estLetter(pct(t));
+    return `<div class="bar-col" title="${t.title}: ${letter}${t.grade ? "" : " (estimated)"}, ${t.score}/${t.total} pts">
+      <div class="b" style="height:${letterHeight(letter)}%;background:${fill(color, isStriped(t))}"><div class="lbl${t.grade ? "" : " est"}">${letter}</div></div></div>`;
   }).join("");
   const legend = items.map((t, k) =>
     `<div><i style="background:${fill(BAR_COLORS[k % BAR_COLORS.length], isStriped(t))}"></i>${t.title}</div>`).join("");
   return `<div class="bars-wrap">
-    <div class="bars"><div class="y-axis">${[100, 80, 60, 40, 20, 0].map(v => `<span>${v}%</span>`).join("")}</div>
+    <div class="bars"><div class="y-axis">${LETTERS.map(l => `<span>${l}</span>`).join("")}</div>
     <div class="plot">${bars}</div></div>
     <div class="legend">${legend}</div></div>
-    <p class="note">Oldest on the left. Striped bars are Assessed Tasks. The label on each bar is the grade (or % when no grade was given).</p>`;
+    <p class="note">Striped bars are Assessed Tasks.${anyEst ? " Grey italic letters are estimated from the % because no letter grade was given (A* 90%+, A 80%+, B 70%+, C 60%+ …)." : ""}</p>`;
 }
 
 function completionChart(c) {
-  const cols = [...MONTHS];
-  if (c.tasks.some(t => !t.date)) cols.push("No date");
-  const months = cols.map(m => {
-    const ts = c.tasks.filter(t => m === "No date" ? !t.date : t.date.startsWith(m)).slice().reverse();
+  const cols = ["End Sem", "Mid Sem", "Assessed Task", "Summative", "Formative"].filter(k => c.tasks.some(t => t.kind === k));
+  const groups = cols.map(m => {
+    const ts = c.tasks.filter(t => t.kind === m).slice().reverse();
     const dots = Array.from({ length: 25 }, (_, k) => {
       const t = ts[k - (25 - ts.length)];
       return `<span${t ? ` style="background:${dotColor(t)}" title="${t.title}"` : ""}></span>`;
@@ -424,7 +432,7 @@ function completionChart(c) {
     return `<div class="month"><div class="dots">${dots}</div><div class="name">${m}</div></div>`;
   }).join("");
   const n = f => c.tasks.filter(f).length;
-  return `<div class="months">${months}</div>
+  return `<div class="months">${groups}</div>
     <div class="legend row">
       <div><i style="background:var(--blue)"></i>Marked — ${n(t => t.total)}</div>
       <div><i style="background:var(--green)"></i>Complete / Submitted — ${n(t => !t.total && ["Complete", "Submitted"].includes(t.status))}</div>
@@ -445,14 +453,12 @@ function breakdownChart(c) {
 }
 
 function taskCard(t) {
-  const [m, d] = t.date ? t.date.split(" ") : ["—", ""];
   const kc = KIND_COLORS[t.kind];
   const right = t.total
     ? `${t.grade ? `<div class="letter" style="color:${t.grade === "A*" ? "var(--green)" : "var(--navy)"}">${t.grade}</div>` : ""}
        <div class="pts">${t.score} / ${t.total} pts</div><div class="st">${pct(t).toFixed(1)}%</div>`
     : `<div class="st">${t.status}</div>`;
   return `<div class="task-card"><div class="task-main">
-      <div class="date-tile"><div class="m">${m}</div><div class="d">${d || "&nbsp;"}</div></div>
       <div style="min-width:0"><div class="task-title">${t.title}</div>
       <div class="tags"><span class="tag" style="color:${kc};border-color:${kc}">${t.kind}</span>
       <span class="tag" style="color:var(--muted);border-color:var(--border)">${t.label}</span></div></div>
@@ -464,7 +470,7 @@ function setDetail(changes) { Object.assign(state, changes); renderDetail(); }
 function renderDetail() {
   const c = classes[state.i];
   const groups = [["End Semester", ["End Sem"]], ["Mid Semester", ["Mid Sem"]], ["Assessed Tasks", ["Assessed Task"]], ["Overall", MAIN]];
-  const modes = [["completion", "▥", "Overall Task Completion"], ["breakdown", "◐", "Task Breakdown"], ["assessment", "▤", "Assessment"]];
+  const modes = [["completion", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5" y="11" width="3" height="9"/><rect x="10.5" y="5" width="3" height="15"/><rect x="16" y="9" width="3" height="11"/></svg>', "Overall Task Completion"], ["breakdown", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v8h8"/></svg>', "Task Breakdown"], ["assessment", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>', "Assessment"]];
   const mode = modes.find(m => m[0] === state.mode);
   const chart = state.mode === "assessment" ? assessmentChart(c) : state.mode === "completion" ? completionChart(c) : breakdownChart(c);
   const kinds = ["All", ...new Set(c.tasks.map(t => t.kind))];
