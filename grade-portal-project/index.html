@@ -42,42 +42,55 @@
   .content { padding: 28px; }
 
   /* Summary tiles */
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 28px; }
   .tile { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
   .tile .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-  .tile .value { font-size: 28px; font-weight: 700; margin-top: 6px; color: var(--navy); }
+  .tile .value { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--navy); }
 
   /* Class cards */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
   .class-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; transition: box-shadow .15s, transform .15s; }
   .class-card:hover { box-shadow: 0 6px 18px rgba(31,45,61,.12); transform: translateY(-2px); }
   .class-card .stripe { height: 6px; }
-  .class-card .body { padding: 18px; display: flex; justify-content: space-between; align-items: center; }
+  .class-card .body { padding: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .class-card h3 { font-size: 16px; margin-bottom: 4px; }
-  .class-card .teacher { font-size: 13px; color: var(--muted); }
-  .grade-badge { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .class-card .meta { font-size: 13px; color: var(--muted); }
+  .badge { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 700; color: #fff; flex-shrink: 0; }
 
-  /* Class detail */
+  /* Detail */
   .back { color: var(--blue); cursor: pointer; font-size: 14px; margin-bottom: 16px; display: inline-block; }
-  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px; margin-bottom: 20px; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px; margin-bottom: 20px; overflow-x: auto; }
   .panel h2 { font-size: 16px; margin-bottom: 16px; }
-  .criteria { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
-  .crit { background: var(--blue-light); border-radius: 8px; padding: 14px; }
-  .crit .name { font-size: 13px; color: var(--muted); }
-  .crit .score { font-size: 22px; font-weight: 700; color: var(--navy); margin: 4px 0 8px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .stat { background: var(--blue-light); border-radius: 8px; padding: 14px; }
+  .stat .name { font-size: 13px; color: var(--muted); }
+  .stat .num { font-size: 22px; font-weight: 700; color: var(--navy); margin: 4px 0 8px; }
   .bar { height: 6px; background: #d6e4f7; border-radius: 3px; overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--blue); }
+  .filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filters button { border: 1px solid var(--border); background: #fff; padding: 6px 14px; border-radius: 16px; cursor: pointer; font-size: 13px; color: var(--text); }
+  .filters button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-  td { padding: 12px 8px; border-bottom: 1px solid var(--border); }
-  .pill { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; background: var(--blue-light); color: var(--blue); font-weight: 600; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 11px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td .sub { font-size: 12px; color: var(--muted); }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .pill.grade { background: var(--navy); color: #fff; }
+  .pill.astar { background: var(--green); color: #fff; }
+  .pill.status { background: #eef1f5; color: var(--muted); }
+  .type { font-size: 12px; font-weight: 600; }
+  .type.Summative { color: var(--blue); }
+  .type.Assessed { color: #9b51e0; }
+  .type.Formative { color: var(--orange); }
   .hidden { display: none; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 12px; }
 
   @media (max-width: 700px) {
     body { flex-direction: column; }
     .sidebar { width: 100%; }
     .nav { display: flex; overflow-x: auto; padding: 0; }
     .nav .section, .credit { display: none; }
+    .content { padding: 16px; }
   }
 </style>
 </head>
@@ -105,7 +118,10 @@
       <div class="grid" id="classGrid"></div>
     </section>
     <section id="classes" class="hidden"><div class="grid" id="classGrid2"></div></section>
-    <section id="report" class="hidden"><div class="panel"><h2>Grade Report</h2><table id="reportTable"></table></div></section>
+    <section id="report" class="hidden">
+      <div class="panel"><h2>Semester 1 Grade Report</h2><table id="reportTable"></table>
+      <p class="note">Percentages are averages of the marked tasks in each group. Overall = average of all marked End Semester, Mid Semester and Assessed Task results.</p></div>
+    </section>
     <section id="detail" class="hidden"></section>
   </main>
 </div>
@@ -113,56 +129,157 @@
 <script>
 /* ============================================================
    EDIT YOUR INFO AND GRADES HERE
-   Grades are on the IB 1–7 scale; criteria are out of 8.
+   g(date, title, kind, label, grade, score, total)  -> marked task
+   s(date, title, kind, label, status)                -> unmarked task
+   kind is one of: "End Sem", "Mid Sem", "Assessed Task", "Summative", "Formative"
+   Leave date as "" if you don't know it, and grade as "" if there's no letter.
    ============================================================ */
-const student = { name: "Your Name", year: "Grade 10", term: "Term 1 2026" };
+const student = { name: "Your Name", year: "Grade 10", term: "Semester 1, 2026" };
+
+const g = (date, title, kind, label, grade, score, total) => ({ date, title, kind, label, grade, score, total });
+const s = (date, title, kind, label, status) => ({ date, title, kind, label, status });
 
 const classes = [
-  { name: "English Language & Literature", teacher: "Ms. Teacher", color: "#2f80ed", grade: 6,
-    criteria: { "A: Analysing": 6, "B: Organising": 7, "C: Producing text": 6, "D: Using language": 6 },
-    tasks: [ { title: "Poetry Analysis Essay", type: "Summative", score: "6" },
-             { title: "Oral Presentation", type: "Summative", score: "7" } ] },
-  { name: "Mathematics", teacher: "Mr. Teacher", color: "#9b51e0", grade: 7,
-    criteria: { "A: Knowing & understanding": 7, "B: Investigating patterns": 7, "C: Communicating": 6, "D: Real-life application": 7 },
-    tasks: [ { title: "Algebra Test", type: "Summative", score: "7" },
-             { title: "Statistics Investigation", type: "Summative", score: "7" } ] },
-  { name: "Sciences", teacher: "Dr. Teacher", color: "#27ae60", grade: 5,
-    criteria: { "A: Knowing & understanding": 5, "B: Inquiring & designing": 6, "C: Processing data": 5, "D: Impact of science": 5 },
-    tasks: [ { title: "Chemistry Lab Report", type: "Summative", score: "5" },
-             { title: "Physics Unit Test", type: "Summative", score: "6" } ] },
-  { name: "Individuals & Societies", teacher: "Ms. Teacher", color: "#f2994a", grade: 6,
-    criteria: { "A: Knowing & understanding": 6, "B: Investigating": 6, "C: Communicating": 7, "D: Thinking critically": 6 },
-    tasks: [ { title: "History Source Analysis", type: "Summative", score: "6" } ] },
-  { name: "Language Acquisition", teacher: "Mme. Teacher", color: "#eb5757", grade: 5,
-    criteria: { "A: Listening": 5, "B: Reading": 6, "C: Speaking": 5, "D: Writing": 5 },
-    tasks: [ { title: "Speaking Assessment", type: "Summative", score: "5" } ] },
-  { name: "Design", teacher: "Mr. Teacher", color: "#56ccf2", grade: 7,
-    criteria: { "A: Inquiring & analysing": 7, "B: Developing ideas": 7, "C: Creating the solution": 7, "D: Evaluating": 6 },
-    tasks: [ { title: "Website Project", type: "Summative", score: "7" } ] },
+  { name: "English", color: "#2f80ed", tasks: [
+    g("", "End Semester Paper 1", "End Sem", "End Semester Assessment", "", 66, 80),
+    g("", "End Semester Paper 2", "End Sem", "End Semester Assessment", "", 64, 80),
+    g("", "Assessed Task - 2", "Assessed Task", "Assessed Task", "A", 28, 40),
+    s("Oct 7", "Newspaper Report - The Duvall Family", "Summative", "Classwork", "Complete"),
+    g("Sep 10", "Mid Semester Summative 1", "Mid Sem", "Mid Semester Summative Assessment", "A", 53, 75),
+    g("Aug 12", "Assessed Task 1 - Writers' Effect_Paper 1", "Assessed Task", "Assessed Task", "B", 19, 30),
+  ]},
+  { name: "Economics", color: "#f2994a", tasks: [
+    g("", "ESA - Paper 2", "End Sem", "YEA Paper 1", "A*", 76, 80),
+    g("Dec 9", "ESA - Paper 1", "End Sem", "YEA Paper 1", "A*", 38, 40),
+    g("Nov 4", "Sem 1 - Assessed Task 2", "Assessed Task", "Semester 1 Assessed Task 2", "A*", 17, 20),
+    s("Sep 30", "Past paper questions practice", "Formative", "Classwork", "Complete"),
+    s("Sep 25", "Worksheet - Benefits of international trade", "Formative", "Classwork", "Complete"),
+    s("Sep 23", "Socratic seminar - International trade and globalization", "Formative", "Classwork", "Complete"),
+    g("Sep 8", "MID SEM PAPER 2", "Mid Sem", "Mid Semester Exam", "A*", 76, 80),
+    s("Aug 19", "Worksheet_PED_Mixed Economy", "Formative", "Homework", "Complete"),
+    g("Aug 5", "Sem 1 - Assessed Task 1", "Assessed Task", "Semester 1 Assessed Task 1", "A*", 20, 20),
+    s("Aug 2", "Market Failure - homework", "Formative", "Homework", "—"),
+  ]},
+  { name: "Hindi", color: "#eb5757", tasks: [
+    g("", "End Semester Assessment", "End Sem", "End Semester - paper 1 R&W + Listening", "A", 76.34, 100),
+    g("Nov 14", "Assessed Task", "Assessed Task", "Assessed task", "A*", 28, 35),
+    s("Oct 5", "पठन अभ्यास १,2,3", "Summative", "Formative Assessment", "Complete"),
+    s("Sep 23", "vachan- Sudharatmak kaary patrika", "Formative", "Formative Assessment", "Not Assessed Yet"),
+    g("Sep 9", "Mid Sem Assessment, Paper 2 - Listening", "Mid Sem", "Mid Semester Summative", "A*", 32, 40),
+    g("Sep 9", "Mid Sem Assessment, Paper 1 - Reading And Writing", "Mid Sem", "Mid Semester Summative", "A", 46, 60),
+    s("Aug 31", "classwork", "Summative", "Classwork", "Not Assessed Yet"),
+    s("Aug 24", "sudharatmak - kary (Worksheet)", "Formative", "Home Work", "Complete"),
+    s("Aug 19", "Writing-skill (Sudharatmak) Worksheet", "Formative", "Classwork", "Complete"),
+    s("Aug 17", "weekend homework", "Summative", "Home Work", "Complete"),
+    g("Aug 11", "Assessed task 1", "Assessed Task", "Assessed task", "B", 21, 30),
+    g("Aug 5", "श्रवण अभ्यास Formative Assessment 2", "Formative", "Formative Assessment", "A", 30, 40),
+    s("Jul 30", "पठन अभ्यास", "Summative", "Formative Assessment", "N/A"),
+    s("Jul 27", "Weekend homework", "Summative", "Home Work", "Not Submitted"),
+    s("Jul 21", "Reading exercise", "Summative", "Home Work", "—"),
+  ]},
+  { name: "Global Perspectives", color: "#56ccf2", tasks: [
+    g("", "End Semester Assessment", "End Sem", "End Semester Assessment", "", 60, 70),
+    g("Nov 6", "Assessed Task 2", "Assessed Task", "Assessed Task", "A*", 17, 20),
+    s("Oct 9", "Individual Report Submission", "Formative", "Class Task", "Complete"),
+    s("Sep 25", "Individual Report Final Submission", "Formative", "Class Task", "Complete"),
+    g("Sep 7", "Mid Semester Assessment 1", "Mid Sem", "MSSA", "A", 30, 40),
+    s("Aug 10", "Explanation of Research and Planning", "Assessed Task", "Assessed Task", "Submitted"),
+  ]},
+  { name: "Chemistry", color: "#27ae60", tasks: [
+    g("", "End Semester Assessment 1", "End Sem", "End Semester Assessment", "", 27, 40),
+    g("", "End Semester Assessment 2", "End Sem", "End Semester Assessment", "", 27, 40),
+    g("", "End Semester Assessment 3", "End Sem", "End Semester Assessment", "", 68, 80),
+    g("", "Pre-Assessment ESA P-4", "Formative", "Classwork", "A", 70, 80),
+    g("Nov 12", "Pre-Assessment for ESA: Paper-2 (MCQ)", "Formative", "Formative", "A", 35, 40),
+    g("Nov 6", "Assessed Task-2 (Sem-1): Chemistry IG-10", "Assessed Task", "Assessed Task", "B", 15, 20),
+    s("Nov 6", "Additional Practice Question: Paper-6 Q-4 (Planning, Organic)", "Formative", "Homework", "N/A"),
+    s("Nov 5", "Pre-Assessment for AT-2", "Formative", "Homework", "N/A"),
+    s("Nov 2", "Practice Worksheet: Unit 16 (Organic Chemistry)", "Formative", "Homework", "N/A"),
+    g("Sep 14", "IG-10 MSA P-4", "Mid Sem", "Mid-Semester Assessment Paper-4", "A", 51, 60),
+    g("Sep 14", "IG-10 MSA P-2", "Mid Sem", "Mid-Semester Assessment Paper-2", "A", 34, 40),
+    s("Sep 14", "Additional Practice Worksheet-2: Unit 13, 14, 15", "Formative", "Homework", "N/A"),
+    g("Sep 11", "Pre-Assessment for MSA-1 Paper-4", "Formative", "Pre-Assessments", "A", 51, 65),
+    g("Sep 10", "Pre-Assessment for MSA-1 Paper-2", "Formative", "Pre-Assessments", "A", 33, 40),
+    s("Sep 3", "Additional Practice Worksheet-1: Unit 3-12", "Formative", "Formative", "N/A"),
+    s("Aug 31", "Graded Formative-2: Unit 13, 14, 15", "Formative", "Formative", "N/A"),
+    g("Aug 27", "Revision Worksheet-11: Unit 11, 12", "Formative", "Formative", "A*", 31, 32),
+    g("Aug 24", "Revision Worksheet-10: Unit 8, 9, 10", "Formative", "Formative", "A", 32, 37),
+    g("Aug 21", "Revision Worksheet-9: Unit 18, 19", "Formative", "Formative", "B", 39, 56),
+    g("Aug 20", "Revision Worksheet-8: Unit 6, 7", "Formative", "Formative", "A", 31, 37),
+    s("Aug 17", "Revision Worksheet-7: Unit 4, 5", "Formative", "Formative", "N/A"),
+    g("Aug 14", "Graded Formative-1: Unit 13, 14", "Formative", "Formative", "C", 22, 36),
+    s("Aug 13", "Unit 14.4-14.5: End of Topic Worksheet", "Formative", "Formative", "Complete"),
+    g("Aug 13", "Assessed Task-1 (Sem-1): Chemistry/EVM Collab Project", "Assessed Task", "Assessed Task", "A*", 23, 25),
+    s("Aug 10", "Unit 14: End of Topic Worksheet 14.2-14.3", "Formative", "Homework", "Complete"),
+    s("Jul 31", "Practical Worksheet: WS-3: U-13", "Formative", "Formative", "N/A"),
+    s("Jul 24", "End-of-unit Worksheet: WS-2 Unit-13", "Formative", "Formative", "Complete"),
+    s("Jul 23", "End-of-unit Worksheet: WS-1: Unit-15", "Formative", "Formative", "Complete"),
+    s("Jul 17", "Revision Worksheet (Grade-9 syllabus)", "Formative", "Formative", "—"),
+  ]},
+  { name: "Physics", color: "#9b51e0", tasks: [
+    g("", "End Semester Assessment 1", "End Sem", "End Semester Assessment", "", 38, 40),
+    g("", "End Semester Assessment 2", "End Sem", "End Semester Assessment", "", 35, 40),
+    g("", "End Semester Assessment 3", "End Sem", "End Semester Assessment", "", 60, 80),
+    g("", "Mid Semester Assessment 1", "Mid Sem", "Mid Semester Assessment", "", 51, 60),
+    g("", "Mid Semester Assessment 2", "Mid Sem", "Mid Semester Assessment", "", 35, 40),
+    g("", "Assessed Task 1", "Assessed Task", "Assessed Task", "", 17, 20),
+    g("", "Assessed Task 2", "Assessed Task", "Assessed Task", "", 19, 20),
+  ]},
+  { name: "International Mathematics", color: "#2d9c9c", tasks: [
+    g("", "End Semester Assessment 1", "End Sem", "End Semester Assessment", "", 45, 50),
+    g("", "End Semester Assessment 2", "End Sem", "End Semester Assessment", "", 65, 80),
+    g("", "End Semester Assessment 3", "End Sem", "End Semester Assessment", "", 63, 80),
+    g("", "Mid Semester Assessment", "Mid Sem", "Mid Semester Assessment", "", 70, 75),
+    g("", "Assessed Task 1", "Assessed Task", "Assessed Task", "", 27, 30),
+    g("", "Assessed Task 2", "Assessed Task", "Assessed Task", "", 22, 30),
+  ]},
+  { name: "Computer Science", color: "#1f2d3d", tasks: [
+    g("", "Paper 2 End Semester", "End Sem", "Semester_Paper 2", "A*", 66, 75),
+    g("Nov 19", "Paper 1 End Semester", "End Sem", "Semester_Paper 1", "A*", 72, 75),
+    g("Nov 6", "AT2 - Sem 1", "Assessed Task", "Assessed task", "A*", 20, 20),
+    s("Nov 5", "15 marker breakdown - O/N 2024 qp 23", "Summative", "Classwork", "Complete"),
+    s("Oct 6", "Paper 1 practise", "Summative", "Classwork", "Not Assessed Yet"),
+    s("Sep 18", "Unit 8_2D arrays", "Summative", "Classwork", "Complete"),
+    g("Sep 9", "Mid-Sem exam", "Mid Sem", "Mid-Sem", "A*", 45, 50),
+    s("Aug 25", "Formative task_P2", "Summative", "Classwork", "Complete"),
+    s("Aug 24", "IGCSE March 2026 P2", "Summative", "Homework", "Complete"),
+    g("Aug 20", "AT1 - Sem 1", "Assessed Task", "Assessed task", "A*", 18, 20),
+    s("Aug 18", "Paper 2 classwork", "Summative", "Classwork", "Complete"),
+    s("Jul 30", "Paper practise", "Summative", "Classwork", "—"),
+  ]},
 ];
 /* ============================================================ */
 
 const $ = id => document.getElementById(id);
-const badgeColor = g => g >= 6 ? "var(--green)" : g >= 4 ? "var(--orange)" : "var(--red)";
+const pct = t => t.score / t.total * 100;
+const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+const fmt = v => v === null ? "—" : v.toFixed(1) + "%";
+const marked = (c, kinds) => c.tasks.filter(t => t.total && (!kinds || kinds.includes(t.kind)));
+const MAIN = ["End Sem", "Mid Sem", "Assessed Task"];
+const overall = c => avg(marked(c, MAIN).map(pct));
+const colorFor = p => p >= 85 ? "var(--green)" : p >= 70 ? "var(--blue)" : p >= 55 ? "var(--orange)" : "var(--red)";
+const typeClass = k => k === "Formative" ? "Formative" : k === "Assessed Task" ? "Assessed" : "Summative";
 
 $("studentName").textContent = student.name;
 $("avatar").textContent = student.name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
 function renderTiles() {
-  const total = classes.reduce((s, c) => s + c.grade, 0);
-  const avg = (total / classes.length).toFixed(1);
-  const best = classes.reduce((a, b) => b.grade > a.grade ? b : a);
+  const all = avg(classes.map(overall));
+  const best = classes.reduce((a, b) => overall(b) > overall(a) ? b : a);
+  const astars = classes.flatMap(c => c.tasks).filter(t => t.grade === "A*").length;
+  const markedCount = classes.flatMap(c => marked(c)).length;
   $("tiles").innerHTML = [
-    ["Year", student.year], ["Term", student.term], ["Average grade", avg],
-    ["Total points", `${total} / ${classes.length * 7}`], ["Top subject", best.name.split(" ")[0]]
+    ["Year", student.year], ["Term", student.term], ["Overall average", fmt(all)],
+    ["Top subject", best.name], ["A* grades", astars], ["Marked tasks", markedCount]
   ].map(([l, v]) => `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div></div>`).join("");
 }
 
 function cardHTML(c, i) {
+  const o = overall(c);
   return `<div class="class-card" onclick="showDetail(${i})">
     <div class="stripe" style="background:${c.color}"></div>
-    <div class="body"><div><h3>${c.name}</h3><div class="teacher">${c.teacher}</div></div>
-    <div class="grade-badge" style="background:${badgeColor(c.grade)}">${c.grade}</div></div></div>`;
+    <div class="body"><div><h3>${c.name}</h3><div class="meta">${c.tasks.length} tasks · ${marked(c).length} marked</div></div>
+    <div class="badge" style="background:${colorFor(o)}">${Math.round(o)}%</div></div></div>`;
 }
 
 function renderGrids() {
@@ -172,34 +289,49 @@ function renderGrids() {
 }
 
 function renderReport() {
-  const names = ["A", "B", "C", "D"];
-  $("reportTable").innerHTML = `<tr><th>Subject</th>${names.map(n => `<th>Crit ${n}</th>`).join("")}<th>Total</th><th>Grade</th></tr>` +
-    classes.map(c => {
-      const vals = Object.values(c.criteria);
-      return `<tr><td>${c.name}</td>${vals.map(v => `<td>${v}</td>`).join("")}<td>${vals.reduce((a, b) => a + b, 0)} / 32</td>
-      <td><span class="pill">${c.grade}</span></td></tr>`;
-    }).join("");
+  $("reportTable").innerHTML = `<tr><th>Subject</th><th>End Semester</th><th>Mid Semester</th><th>Assessed Tasks</th><th>Overall</th></tr>` +
+    classes.map(c => `<tr><td>${c.name}</td>
+      <td>${fmt(avg(marked(c, ["End Sem"]).map(pct)))}</td>
+      <td>${fmt(avg(marked(c, ["Mid Sem"]).map(pct)))}</td>
+      <td>${fmt(avg(marked(c, ["Assessed Task"]).map(pct)))}</td>
+      <td><span class="pill grade" style="background:${colorFor(overall(c))}">${fmt(overall(c))}</span></td></tr>`).join("");
 }
 
 function show(view, title) {
   ["dashboard", "classes", "report", "detail"].forEach(v => $(v).classList.toggle("hidden", v !== view));
   $("pageTitle").textContent = title;
   document.querySelectorAll(".nav a").forEach(a => a.classList.toggle("active", a.dataset.view === view));
+  window.scrollTo(0, 0);
 }
 
-function showDetail(i) {
+function taskRows(c, filter) {
+  return c.tasks.filter(t => filter === "All" || t.kind === filter).map(t => {
+    const result = t.total
+      ? `${t.grade ? `<span class="pill ${t.grade === "A*" ? "astar" : "grade"}">${t.grade}</span> ` : ""}${t.score} / ${t.total} pts`
+      : `<span class="pill status">${t.status}</span>`;
+    return `<tr><td>${t.date || "—"}</td><td>${t.title}<div class="sub">${t.label}</div></td>
+      <td><span class="type ${typeClass(t.kind)}">${t.kind}</span></td><td>${result}</td>
+      <td>${t.total ? pct(t).toFixed(1) + "%" : ""}</td></tr>`;
+  }).join("");
+}
+
+function showDetail(i, filter = "All") {
   const c = classes[i];
+  const groups = [["End Semester", ["End Sem"]], ["Mid Semester", ["Mid Sem"]], ["Assessed Tasks", ["Assessed Task"]], ["Overall", MAIN]];
+  const kinds = ["All", ...new Set(c.tasks.map(t => t.kind))];
   $("detail").innerHTML = `<span class="back" onclick="show('dashboard','Dashboard')">← Back to dashboard</span>
     <div class="panel" style="border-top:4px solid ${c.color}">
-      <h2>${c.name} — Current grade: <span class="pill">${c.grade}</span></h2>
-      <div class="criteria">${Object.entries(c.criteria).map(([n, s]) =>
-        `<div class="crit"><div class="name">${n}</div><div class="score">${s} / 8</div><div class="bar"><span style="width:${s / 8 * 100}%"></span></div></div>`).join("")}</div>
+      <h2>${c.name} — Semester 1 summary</h2>
+      <div class="stats">${groups.map(([n, k]) => {
+        const v = avg(marked(c, k).map(pct));
+        return `<div class="stat"><div class="name">${n}</div><div class="num">${fmt(v)}</div><div class="bar"><span style="width:${v || 0}%"></span></div></div>`;
+      }).join("")}</div>
     </div>
-    <div class="panel"><h2>Assessments</h2><table>
-      <tr><th>Task</th><th>Type</th><th>Score</th></tr>
-      ${c.tasks.map(t => `<tr><td>${t.title}</td><td>${t.type}</td><td><span class="pill">${t.score}</span></td></tr>`).join("")}
-    </table></div>`;
-  show("detail", c.name);
+    <div class="panel"><h2>Tasks</h2>
+      <div class="filters">${kinds.map(k => `<button class="${k === filter ? "on" : ""}" onclick="showDetail(${i}, '${k}')">${k}</button>`).join("")}</div>
+      <table><tr><th>Date</th><th>Task</th><th>Type</th><th>Result</th><th>%</th></tr>${taskRows(c, filter)}</table>
+    </div>`;
+  if (filter === "All") show("detail", c.name);
 }
 
 document.querySelectorAll(".nav a").forEach(a =>
