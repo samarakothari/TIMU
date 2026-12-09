@@ -349,7 +349,7 @@
         <div class="widget" data-w="timetable">
           <div class="widget-head"><h3>Daily Timetable</h3><button class="btn-outline sm" onclick="show('timetable','Timetables')">View All</button></div>
           <div class="date-nav"><button onclick="shiftDay('tt',-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><input type="date" id="ttDate" onchange="renderDaily()"><button onclick="shiftDay('tt',1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
-          <div id="ttItems" style="flex:1;display:flex;flex-direction:column;overflow:auto;max-height:290px"></div>
+          <div id="ttItems" style="flex:1;display:flex;flex-direction:column;overflow:auto;max-height:300px"></div>
         </div>
         <div class="widget" data-w="deadlines">
           <div class="widget-head"><h3>Latest Results</h3><button class="btn-outline sm" onclick="show('report','Grade Report')">View All</button></div>
@@ -417,14 +417,18 @@
    ============================================================ */
 const student = { name: "Samara Kothari", school: "RP Goenka International School", year: "Grade 10", term: "Semester 1, 2026" };
 
-// Daily timetable. Add your other periods here (day: Mon, Tue, Wed, Thu, Fri; cls must match a class name below).
-const TIMETABLE = {
-  Wed: [
-    { time: "8:15 AM - 9:00 AM", cls: "International Mathematics" },
-    { time: "9:20 AM - 10:05 AM", cls: "English", room: "10B" },
-    { time: "10:10 AM - 10:55 AM", cls: "English" },
-  ],
+// Weekly timetable: 7 periods a day. Wednesday periods 1-3 are my real lessons; the rest is a sample schedule.
+const PERIOD_TIMES = ["8:15 AM - 9:00 AM", "9:20 AM - 10:05 AM", "10:10 AM - 10:55 AM", "11:15 AM - 12:00 PM", "12:05 PM - 12:50 PM", "1:35 PM - 2:20 PM", "2:25 PM - 3:10 PM"];
+const ROOMS = { "Chemistry": "Chemistry Lab", "Physics": "Physics Lab", "Computer Science": "Computer Lab" };
+const WEEK = {
+  Mon: ["International Mathematics", "English", "Physics", "Chemistry", "Economics", "Computer Science", "Hindi"],
+  Tue: ["English", "Chemistry", "International Mathematics", "Global Perspectives", "Physics", "Economics", "Computer Science"],
+  Wed: ["International Mathematics", "English", "English", "Hindi", "Chemistry", "Physics", "Global Perspectives"],
+  Thu: ["Physics", "Economics", "Computer Science", "International Mathematics", "English", "Hindi", "Chemistry"],
+  Fri: ["Computer Science", "Global Perspectives", "Hindi", "Economics", "International Mathematics", "Chemistry", "Physics"],
 };
+const TIMETABLE = Object.fromEntries(Object.entries(WEEK).map(([day, list]) =>
+  [day, list.map((cls, k) => ({ time: PERIOD_TIMES[k], cls, room: ROOMS[cls] || "10B" }))]));
 
 const g = (date, title, kind, label, grade, score, total) => ({ date, title, kind, label, grade, score, total });
 const s = (date, title, kind, label, status) => ({ date, title, kind, label, status });
@@ -882,7 +886,7 @@ function renderMonth() {
 function renderWeek() {
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri"].filter(d => (TIMETABLE[d] || []).length);
   const max = Math.max(1, ...days.map(d => (TIMETABLE[d] || []).length));
-  $("timetable").innerHTML = `<div class="panel"><h2>Weekly Timetable</h2><table class="tt"><tr><th>Period</th>${days.map(d => `<th>${d}</th>`).join("")}</tr>
+  $("timetable").innerHTML = `<div class="panel"><h2>Weekly Timetable</h2><p class="note" style="margin:-8px 0 14px">Sample timetable for this project. Wednesday periods 1–3 are real.</p><table class="tt"><tr><th>Period</th>${days.map(d => `<th>${d}</th>`).join("")}</tr>
     ${Array.from({ length: max }, (_, k) => `<tr><td><b>${k + 1}</b></td>${days.map(d => {
       const sl = (TIMETABLE[d] || [])[k];
       if (!sl) return "<td></td>";
