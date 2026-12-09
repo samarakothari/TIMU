@@ -8,7 +8,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>Managebac</title>
 <meta name="claude:search" content="A student grade portal built as a school computer project. It shows a home dashboard with a daily calendar, timetable, latest results and tasks, plus a page for each class with letter-grade bar charts, task completion and a semester grade report. Light layout with a white sidebar, plum accents and orange class banners, in the style of a school learning platform.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236e2a6e'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='18' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="StudyBoard">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a0730">
 <style>
   :root {
     --navy: #2b2b33;
@@ -51,6 +58,7 @@
   /* Sidebar */
   .sidebar { width: 250px; background: #fff; color: var(--text); border-right: 1px solid var(--border); flex-shrink: 0; display: flex; flex-direction: column; }
   .brand { padding: 22px 20px; font-size: 20px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+  .brand img.logo { object-fit: cover; padding: 0; }
   .brand .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--purple); color: #fff; display: grid; place-items: center; font-size: 15px; }
   .nav { padding: 12px; flex: 1; }
   .nav a { display: block; padding: 11px 14px; color: var(--text); text-decoration: none; font-size: 15px; font-weight: 500; border-radius: 8px; cursor: pointer; margin-bottom: 2px; }
@@ -313,7 +321,7 @@
 <body>
 
 <aside class="sidebar">
-  <div class="brand"><div class="logo">S</div><div>StudyBoard<small>ManageBac-inspired grade portal</small></div></div>
+  <div class="brand"><img class="logo" src="icon-180.png" alt="StudyBoard logo"><div>StudyBoard<small>ManageBac-inspired grade portal</small></div></div>
   <nav class="nav">
     <div class="group ws" onclick="this.classList.toggle('closed')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 4-4 4-4-4zM5 10l4 4-4 4-4-4zM19 10l4 4-4 4-4-4zM12 13l4 4-4 4-4-4z"/></svg> My Workspace <span class="caret">▲</span></div>
     <div class="ws-subs">
