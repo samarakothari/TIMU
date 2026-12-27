@@ -125,4 +125,6 @@ The tests cover auth, age checks, privacy defaults, posts, anonymity, moderation
 - `ADMIN_EMAILS`, `SAFETY_ALERT_EMAIL` and `SMTP_URL`.
 - Serve the API from a subdomain (for example `api.timu.co.in`) and set `COOKIE_DOMAIN=.timu.co.in` so the session cookie is first-party.
 
+**Example content.** In production the server adds new example posts and advice by itself about 15 seconds after a deploy, once per version of the files in `server/src/scripts/demo-content`. Set `LOAD_EXAMPLE_CONTENT=false` to stop that.
+
 **Client.** Deploy `client/` to Vercel (`client/vercel.json` handles SPA routing) or any static host. Set `REACT_APP_API_URL=https://api.timu.co.in` at build time.

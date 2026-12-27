@@ -2,6 +2,8 @@ import { many, query } from './db/index.js';
 import { notify } from './lib/notify.js';
 import { sweepAdvice } from './lib/advice.js';
 import { runDaily } from './lib/daily.js';
+import { loadExampleContentOnce } from './lib/exampleContent.js';
+import { config } from './config.js';
 
 /** Background jobs: poll results, session cleanup. Safe to run on every instance. */
 export async function runJobs() {
@@ -22,6 +24,7 @@ export function startJobs() {
   const slow = async () => {
     if (busy) return;
     busy = true;
+    if (config.loadExamples) await loadExampleContentOnce().catch((e) => console.error('[content]', e.message));
     try { await sweepAdvice(); await runDaily(); } catch (e) { console.error('[jobs]', e.message); } finally { busy = false; }
   };
   setTimeout(slow, 15000).unref();
