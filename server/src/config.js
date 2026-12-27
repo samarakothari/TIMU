@@ -47,5 +47,7 @@ export const config = {
     // 'review' waits for a staff member; 'auto' publishes whatever passes the safety filters cleanly.
     publish: env.DAILY_TIMU_PUBLISH === 'auto' ? 'auto' : 'review',
   },
+  // New example posts and advice load by themselves after a deploy. LOAD_EXAMPLE_CONTENT=false stops that.
+  loadExamples: env.LOAD_EXAMPLE_CONTENT ? env.LOAD_EXAMPLE_CONTENT === 'true' : isProd,
   disableRateLimits: env.DISABLE_RATE_LIMITS === 'true',
 };
