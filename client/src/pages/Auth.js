@@ -5,6 +5,7 @@ import { Wordmark } from '../components/AppShell';
 import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
+import { afterAuth } from '../lib/draft';
 import { forgetInvite, invitedBy } from '../lib/site';
 
 function AuthLayout({ children }) {
@@ -33,9 +34,10 @@ export function Login() {
     e.preventDefault();
     setErr('');
     setBusy(true);
+    const next = afterAuth(location.state?.from); // read first: the composer picks the draft up as soon as we're in
     try {
       const u = await login(identifier, password);
-      navigate(u.onboarded ? (location.state?.from || '/') : '/welcome', { replace: true });
+      navigate(u.onboarded ? next : '/welcome', { replace: true });
     } catch (e2) { setErr(e2.message); } finally { setBusy(false); }
   };
   return (

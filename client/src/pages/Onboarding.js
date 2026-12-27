@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { afterAuth } from '../lib/draft';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Wordmark } from '../components/AppShell';
@@ -32,7 +33,7 @@ export default function Onboarding() {
       await api.patch('/me/profile', { avatarEmoji: look.avatarEmoji, avatarColor: look.avatarColor, ...(look.bio ? { bio: look.bio } : {}) });
       const r = await api.post('/me/onboarding', { categories: pickedCats, interests: [] });
       setUser(r.user);
-      navigate('/', { replace: true });
+      navigate(afterAuth(), { replace: true });
     } catch (e) { error(e); } finally { setBusy(false); }
   };
 

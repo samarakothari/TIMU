@@ -40,7 +40,7 @@ export function CommentComposer({ post, parent, onPosted, autoFocus, onCancel, p
   const grow = (el) => { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 240)}px`; };
 
   if (!user) {
-    return <div className="card card-pad row between gap-12"><span className="muted">Join the conversation</span><button className="btn btn-primary btn-sm" onClick={() => navigate('/signup')}>Sign up</button></div>;
+    return <button type="button" className="input comment-open" onClick={() => navigate('/login', { state: { from: `/p/${post.id}` } })}>Add a comment…</button>;
   }
   const submit = async (e) => {
     e?.preventDefault();

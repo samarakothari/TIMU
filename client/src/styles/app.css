@@ -1233,6 +1233,7 @@ a.tcard:hover { border-color: var(--accent); transform: translateY(-1px); }
 .take-votes i { position: absolute; inset: 0 auto 0 0; background: var(--grad-soft); }
 .take-votes span, .take-votes b { position: relative; }
 .take-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13.5px; color: var(--ink-2); }
+.comment-open { display: block; width: 100%; text-align: left; color: var(--ink-3); cursor: text; }
 .take-foot > span { flex: 1; }
 .take-foot .btn { flex-shrink: 0; }
 .take h2 { margin: 10px 0 14px; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
@@ -1251,8 +1252,6 @@ a.tcard:hover { border-color: var(--accent); transform: translateY(-1px); }
 .hub-more b, .hub-more small { display: block; }
 .hub-more small { color: var(--ink-3); font-size: 13px; }
 .hub-invite { margin-top: 12px; font-size: 14.5px; color: var(--ink-2); }
-.join-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--grad-soft); }
-.join-card > span { font-size: 26px; }
 .invite-hero { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 28px 18px; border-radius: 24px; background: var(--grad); color: #fff; }
 .invite-hero .em { font-size: 44px; line-height: 1; }
 .invite-hero h2 { font-size: 24px; line-height: 1.2; }
