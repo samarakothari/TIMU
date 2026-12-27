@@ -105,13 +105,19 @@ if (reset) {
 }
 
 // ---- Load content ----
+const panels = JSON.parse(await fs.readFile(path.join(dir, 'advice-panels.json'), 'utf8'));
 const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.txt')).sort();
+const NEWEST = 'today-i-messed-up.7.txt'; // the latest batch goes to the top of "New"
 const all = [];
 for (const f of files) {
   const text = await fs.readFile(path.join(dir, f), 'utf8');
   const base = f.replace(/\.txt$/, '');
   const slug = base.replace(/\.\d+$/, ''); // today-i-messed-up.2.txt -> today-i-messed-up
-  parse(text).forEach((p, i) => all.push({ ...p, category: slug, key: `demo:${base}:${i + 1}`, n: i }));
+  parse(text).forEach((p, i) => {
+    // Advice Corner only shows the example questions that have a written panel.
+    if (slug === 'advice-corner' && !panels[`${base}:${i + 1}`]) return;
+    all.push({ ...p, category: slug, key: `demo:${base}:${i + 1}`, n: i, fresh: f === NEWEST });
+  });
 }
 
 const cats = new Set((await many(`SELECT slug FROM categories`)).map((c) => c.slug));
@@ -132,7 +138,6 @@ for (const p of all) {
     if (am.action === 'block' || am.action === 'hold' || am.crisis) problems.push(`${p.key}: answer ${j + 1} moderation ${am.action} (${am.reasons.join(', ')})`);
   });
 }
-const panels = JSON.parse(await fs.readFile(path.join(dir, 'advice-panels.json'), 'utf8'));
 for (const [key, list] of Object.entries(panels)) {
   for (const a of list) {
     const m = analyzeText(Object.values(a).join('\n'), { kind: 'comment' });
@@ -175,7 +180,7 @@ for (const p of all) {
   const id = crypto.randomUUID();
   const author = authors[Math.floor(rand() * authors.length)];
   // Spread over the last ~6 weeks, more of them recent.
-  const ageHours = Math.pow(rand(), 1.8) * 24 * 42 + rand() * 3;
+  const ageHours = p.fresh ? rand() * 4 : Math.pow(rand(), 1.8) * 24 * 42 + rand() * 3;
   const created = new Date(now - ageHours * 3600e3);
   await query(
     `INSERT INTO posts(id, author_id, is_anon, anon_name, category_slug, type, purpose, title, body, tags, status,
@@ -230,7 +235,7 @@ for (const p of all) {
 // Only seeded example content is touched (legacy_id 'demo:…', or the early
 // sample posts in the refreshed categories); genuine posts are never deleted.
 const REFRESHED = [...new Set(files.filter((f) => /\.\d+\.txt$/.test(f)).map((f) => f.replace(/\.\d+\.txt$/, '')))]
-  .filter((s) => s !== 'today-i-messed-up' && s !== 'advice-corner');
+  .filter((s) => s !== 'today-i-messed-up');
 const keep = all.filter((p) => !bad.has(p.key)).map((p) => p.key);
 const gone = await query(`DELETE FROM posts WHERE legacy_id LIKE 'demo:%' AND NOT (legacy_id = ANY($1))`, [keep]);
 const goneNamed = await query(
