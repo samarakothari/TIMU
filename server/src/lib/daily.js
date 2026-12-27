@@ -82,7 +82,7 @@ async function editorialUser() {
   const taken = await one(`SELECT 1 FROM users WHERE lower(username)='timu'`);
   await query(
     `INSERT INTO users(email, password_hash, username, display_name, bio, avatar_emoji, avatar_color, birth_date, onboarded, discoverable, allow_dms, is_editorial)
-     VALUES ('originals@timu.invalid',$1,$2,'TIMU Originals','Stories written by TIMU with AI and checked before they go up. Not a real person, just very embarrassed.','🤦','#d946ef','2000-01-01',true,false,'none',true) ON CONFLICT DO NOTHING`,
+     VALUES ('originals@timu.invalid',$1,$2,'TIMU Originals','Stories from the TIMU team. Not a real person, just very embarrassed.','🤦','#d946ef','2000-01-01',true,false,'none',true) ON CONFLICT DO NOTHING`,
     [await hashPassword(crypto.randomBytes(32).toString('hex')), taken ? 'timu.originals' : 'timu']);
   return one(`SELECT * FROM users WHERE is_editorial LIMIT 1`);
 }

@@ -73,8 +73,8 @@ export function Privacy() {
         <li>We don’t read chats for fun. Automatic safety checks run when you send, and a moderator only sees a message if it’s reported or flagged by those checks.</li>
         <li>We don’t offer disappearing messages or photos in chats.</li>
       </ul>
-      <h2>AI in Advice Corner</h2>
-      <p>When you ask a question in Advice Corner, its text (never your name, username or age) is sent to Anthropic, whose Claude model writes the panel’s answers. Don’t put names or contact details in a question.</p>
+      <h2>AI on TIMU</h2>
+      <p>When you ask a question in Advice Corner, its text (never your name, username or age) is sent to Anthropic, whose Claude model writes the panel’s answers. TIMU’s own example posts and answers, and stories from TIMU Originals, are written with AI too. Don’t put names or contact details in a question.</p>
       <h2>Under-18 defaults</h2>
       <p>If you’re under 18, your account starts private, hidden from search and suggestions, with follower counts hidden and mentions limited to people you follow. Adults need your approval to follow you, and can’t chat with you unless you follow them.</p>
       <h2>Who can see what</h2>

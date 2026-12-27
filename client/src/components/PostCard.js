@@ -18,7 +18,6 @@ export function PostMeta({ post }) {
       {post.category && (
         <Link to={`/c/${post.category.slug}`} onClick={(e) => e.stopPropagation()} className="space-tag" style={{ '--c': post.category.color || '#d946ef' }} title={`Category: ${post.category.name}`}>{post.category.emoji} {post.category.name}</Link>
       )}
-      {post.editorial && <span className="editorial-tag" title="Written with AI by the TIMU team and checked before posting">· AI-written</span>}
       {post.editedAt && <span>{post.category ? '· ' : ''}edited</span>}
     </span>
   );

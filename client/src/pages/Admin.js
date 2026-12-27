@@ -306,7 +306,7 @@ function Daily() {
     <div className="stack gap-12">
       <div className={`notice ${s.aiReady && s.enabled ? 'info' : 'warn'}`}><Icon name="info" size={18} /><span>
         {!s.enabled ? 'Daily TIMUs are switched off (DAILY_TIMUS=false on the server).' : !s.aiReady ? 'Daily TIMUs need an Anthropic API key. Add ANTHROPIC_API_KEY to the server’s environment and redeploy.'
-          : `${s.count} new drafts are written every day after ${String(s.hourUtc).padStart(2, '0')}:00 UTC. ${s.publish === 'auto' ? 'Drafts that pass the safety checks are published automatically.' : 'Nothing goes live until you publish it here.'} They post from the TIMU Originals account and are marked as AI-written.`}
+          : `${s.count} new drafts are written every day after ${String(s.hourUtc).padStart(2, '0')}:00 UTC. ${s.publish === 'auto' ? 'Drafts that pass the safety checks are published automatically.' : 'Nothing goes live until you publish it here.'} They post from the TIMU Originals account.`}
       </span></div>
       {!data.items.length ? <Empty emoji="☕" title="No drafts waiting">New ones land here after each daily run.</Empty> : data.items.map((d) => {
         const v = val(d);
