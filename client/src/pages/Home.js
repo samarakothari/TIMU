@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Icon from '../components/Icon';
-import TodayCard from '../components/TodayCard';
+import HotTake from '../components/HotTake';
 import { useAuth } from '../context/AuthContext';
 import { invitedBy } from '../lib/site';
 
@@ -16,7 +16,7 @@ const TILES = [
 ];
 
 /**
- * Home: the TIMU wordmark, six big doors into the app and the TIMU of the day. Visitors see it full
+ * Home: the TIMU wordmark, six big doors into the app and the hot take of the day. Visitors see it full
  * screen with Log in / Sign up; members see it inside the app.
  */
 export default function Home({ standalone = false }) {
@@ -39,7 +39,7 @@ export default function Home({ standalone = false }) {
             </motion.div>
           ))}
         </nav>
-        <TodayCard />
+        <HotTake />
         {user && (
           <Link to="/invite" className="hub-more"><span aria-hidden="true">🫂</span><span className="grow"><b>Invite a friend</b><small>You know exactly who needs this app</small></span><Icon name="right" size={18} /></Link>
         )}

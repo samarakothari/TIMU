@@ -14,7 +14,7 @@ import feedRoutes from './routes/feed.js';
 import { users, me } from './routes/users.js';
 import chatRoutes from './routes/chats.js';
 import { advice } from './routes/advice.js';
-import { today } from './routes/today.js';
+import { hotTake } from './routes/hotTake.js';
 import { notifications, inbox } from './routes/notifications.js';
 import { reports, appeals } from './routes/reports.js';
 import uploadRoutes from './routes/uploads.js';
@@ -52,7 +52,7 @@ export function createApp() {
   api.use('/me', me);
   api.use('/chats', chatRoutes);
   api.use('/advice', advice);
-  api.use('/today', today);
+  api.use('/hot-take', hotTake);
   api.use('/notifications', notifications);
   api.use('/inbox', inbox);
   api.use('/reports', reports);

@@ -8,12 +8,12 @@ import { api, qs } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { linkTo, whatsapp } from '../lib/site';
-import { answerPicture, postPicture } from '../lib/storyPicture';
+import { answerPicture, postPicture, takePicture } from '../lib/storyPicture';
 
 const ShareCtx = createContext(null);
 export const useShare = () => useContext(ShareCtx);
 
-/** Holds the one "send to a friend" window. Open it with share({ post }) or share({ answer }). */
+/** Holds the one "send to a friend" window. Open it with share({ post }), share({ answer }) or share({ take }). */
 export function ShareProvider({ children }) {
   const [item, setItem] = useState(null);
   const [open, setOpen] = useState(false);
@@ -24,8 +24,8 @@ export function ShareProvider({ children }) {
   return (
     <ShareCtx.Provider value={share}>
       {children}
-      <Modal open={open} onClose={close} title={item?.answer ? 'Send this advice' : 'Send this TIMU'}>
-        {item && <ShareBody item={item} onClose={close} />}
+      <Modal open={open} onClose={close} title={item?.take ? 'Send this hot take' : item?.answer ? 'Send this advice' : 'Send this TIMU'}>
+        {item && (item.take ? <TakeBody take={item.take} /> : <ShareBody item={item} onClose={close} />)}
       </Modal>
     </ShareCtx.Provider>
   );
@@ -76,11 +76,30 @@ function Picture({ blob, url, onBack, onShared }) {
       {src && <img src={src} alt="Ready to share, with the TIMU written on a pink and purple card" />}
       <p className="tiny muted">No usernames on it. Safe for your story.</p>
       <div className="row gap-8 center wrap">
-        <button type="button" className="btn btn-ghost" onClick={onBack}>Back</button>
+        {onBack && <button type="button" className="btn btn-ghost" onClick={onBack}>Back</button>}
         {src && <a className={`btn ${canShare ? 'btn-soft' : 'btn-primary'}`} href={src} download="timu.png" onClick={() => { toast('Picture saved'); onShared(); }}><Icon name="download" size={17} /> Save</a>}
         {canShare && <button type="button" className="btn btn-primary" onClick={send}><Icon name="share" size={17} /> Share</button>}
       </div>
     </div>
+  );
+}
+
+/** Hot takes aren't posts, so they go out as a picture or a link instead of a chat card. */
+function TakeBody({ take }) {
+  const { toast, error } = useToast();
+  const [blob, setBlob] = useState(null);
+  const url = linkTo('/');
+  useEffect(() => { takePicture(take).then(setBlob).catch(error); }, [take]); // eslint-disable-line react-hooks/exhaustive-deps
+  const copy = async () => { try { await navigator.clipboard.writeText(`${take.text} ${url}`); toast('Copied'); } catch { error('Couldn’t copy it.'); } };
+  if (!blob) return <div className="row center" style={{ padding: 40 }}><Spinner /></div>;
+  return (
+    <>
+      <Picture blob={blob} url={url} onShared={() => {}} />
+      <div className="share-alt mt-12">
+        <a className="btn btn-ghost btn-sm" href={whatsapp(`🌶️ “${take.text}” Agree, or nope? ${url}`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={copy}><Icon name="link" size={16} /> Copy</button>
+      </div>
+    </>
   );
 }
 

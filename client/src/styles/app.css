@@ -634,8 +634,8 @@ img { max-width: 100%; display: block; }
 .streak-week .dot { width: 38px; height: 38px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 18px; }
 .streak-week .sd.on .dot { background: linear-gradient(140deg, #fed7aa, #fecdd3); }
 .streak-week .sd.frozen .dot { background: #e0f2fe; }
-.streak-week .sd.today .dot { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #f97316; }
-.streak-week .sd.today .tiny { color: #ea580c; font-weight: 800; }
+.streak-week .sd.take .dot { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #f97316; }
+.streak-week .sd.take .tiny { color: #ea580c; font-weight: 800; }
 .streak-pop { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: 96px; z-index: 120; display: flex; align-items: center; gap: 12px; padding: 14px 20px 14px 16px; border-radius: 20px;
   background: linear-gradient(120deg, #f97316, #e11d48 55%, #d946ef); color: #fff; box-shadow: 0 20px 50px -16px rgba(225,29,72,.7); cursor: pointer; white-space: nowrap; }
 .streak-pop .big { font-size: 38px; display: inline-block; }
@@ -1222,20 +1222,30 @@ a.tcard:hover { border-color: var(--accent); transform: translateY(-1px); }
 .sidebar-create .btn .label { color: inherit; }
 
 /* ==========================================================================
-   6.0 — TIMU of the day, invites, story pictures
+   6.0 — hot take of the day, invites, story pictures
    ========================================================================== */
-.today { margin-top: 14px; padding: 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); text-align: left; }
-.today-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
-.today-top span { font-size: 12px; color: var(--ink-3); }
-.today-story { display: block; margin: 10px 0 14px; font-size: 16px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
-.today-story b { display: block; font-family: var(--display); font-size: 18px; color: var(--ink); margin-bottom: 3px; }
-.today-votes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.today-votes button { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 12px; border-radius: 14px; background: var(--surface-2); font-weight: 650; font-size: 14.5px; color: var(--ink); }
-.today-votes button.on { box-shadow: inset 0 0 0 2px var(--fuchsia); }
-.today-votes i { position: absolute; inset: 0 auto 0 0; background: var(--grad-soft); }
-.today-votes span, .today-votes b { position: relative; }
-.today-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13.5px; color: var(--ink-2); }
-.today-foot .btn { flex-shrink: 0; }
+.take { margin-top: 14px; padding: 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); text-align: left; }
+.take-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.take-top span { font-size: 12px; color: var(--ink-3); }
+.take-votes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.take-votes button { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 12px; border-radius: 14px; background: var(--surface-2); font-weight: 650; font-size: 14.5px; color: var(--ink); }
+.take-votes button.on { box-shadow: inset 0 0 0 2px var(--fuchsia); }
+.take-votes i { position: absolute; inset: 0 auto 0 0; background: var(--grad-soft); }
+.take-votes span, .take-votes b { position: relative; }
+.take-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13.5px; color: var(--ink-2); }
+.take-foot > span { flex: 1; }
+.take-foot .btn { flex-shrink: 0; }
+.take h2 { margin: 10px 0 14px; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.take-in { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; line-height: 1.4; color: var(--ink-3); }
+.take-in b { color: var(--ink-2); }
+.faces { display: flex; flex-shrink: 0; }
+.faces i { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; background: var(--surface-2); border: 2px solid var(--surface); font-style: normal; font-size: 15px; }
+.faces i:first-child { margin-left: 0; }
+.take-says { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.take-says li { display: flex; gap: 10px; font-size: 14px; line-height: 1.4; }
+.take-says li > span { font-size: 20px; line-height: 1.2; }
+.take-says em { font-style: normal; font-size: 12px; color: var(--ink-3); }
+.take-says p { color: var(--ink-2); }
 .hub-more { display: flex; align-items: center; gap: 12px; margin: 10px 0 24px; padding: 12px 16px; border-radius: 18px; background: var(--grad-soft); text-align: left; }
 .hub-more > span:first-child { font-size: 24px; }
 .hub-more b, .hub-more small { display: block; }
@@ -1262,5 +1272,5 @@ a.tcard:hover { border-color: var(--accent); transform: translateY(-1px); }
 .voice h3 { font-size: 23px; }
 .deck-toolbar .seg button { white-space: nowrap; }
 @media (max-width: 480px) { .deck-toolbar .seg { width: 100%; } .deck-toolbar .seg button { flex: 1; } .deck-toolbar .seg:has(button:nth-child(3)) + .btn { display: none; } } /* the + tab below does the same job */
-.today-votes button { white-space: nowrap; }
-@media (max-width: 480px) { .today-votes button { padding: 0 6px; gap: 6px; font-size: 14px; } }
+.take-votes button { white-space: nowrap; }
+@media (max-width: 480px) { .take-votes button { padding: 0 6px; gap: 6px; font-size: 14px; } }

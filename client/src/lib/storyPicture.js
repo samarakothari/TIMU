@@ -124,6 +124,11 @@ export const postPicture = (p) => draw({
   blocks: [{ text: p.title, size: 62, weight: 700, color: INK, display: true }, { text: p.body, size: p.body.length < 160 ? 56 : 46, weight: 500, color: '#3a3040', gap: 18 }],
   footer: 'What did you mess up today?',
 });
+export const takePicture = (d) => draw({
+  label: '🌶️ Hot take of the day',
+  blocks: [{ text: d.text, size: 76, weight: 700, color: INK, display: true, gap: 10 }],
+  footer: 'Agree, or nope?',
+});
 export const answerPicture = (a) => draw({
   label: `${a.emoji} ${a.persona} says`,
   blocks: [

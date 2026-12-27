@@ -1,39 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeUser, anon, query } from './helpers.js';
+import { HOT_TAKES, takeDay, takeFor } from '../src/lib/hotTakes.js';
+import { analyzeText } from '../src/lib/moderation.js';
 
 const adult = { birthDate: '2005-03-01' };
-const timu = async (u, body, extra = {}) => (await u.post('/api/posts', { body, categorySlug: 'today-i-messed-up', ...extra })).body.post;
-const popular = (id, n) => query(`UPDATE posts SET reactions_total=$2 WHERE id=$1`, [id, n]);
 
-test('TIMU of the day: one story for everybody, honest votes, never a private one', async () => {
-  const minor = await makeUser({ birthDate: `${new Date().getFullYear() - 15}-01-01` }); // under-18s start private
+test('hot take of the day: same for everybody, one real vote each, characters counted apart', async () => {
+  assert.ok(HOT_TAKES.length >= 31);
+  for (const t of HOT_TAKES) {
+    assert.equal(t.regulars.length, 4, t.text);
+    assert.equal(analyzeText([t.text, ...t.regulars.map((r) => r.says)].join('\n'), { kind: 'post' }).action, 'allow', t.text);
+  }
+  assert.equal(takeDay(Date.UTC(2027, 0, 1, 18, 29)), '2027-01-01');
+  assert.equal(takeDay(Date.UTC(2027, 0, 1, 18, 30)), '2027-01-02', 'changes at midnight in India');
+  assert.notEqual(takeFor('2027-01-01').text, takeFor('2027-01-02').text);
+
   const a = await makeUser(adult);
   const b = await makeUser(adult);
-  const secret = await timu(minor, 'TIMU by telling my private diary to a parrot who repeats everything.');
-  await popular(secret.id, 500);
-  assert.equal((await anon().get('/api/today')).body.post, null, 'a private account is never featured');
-  const quiet = await timu(a, 'TIMU by waving at a stranger for a full minute across the road.');
-  assert.equal((await anon().get('/api/today')).body.post, null, 'needs a few reactions first');
-  await popular(quiet.id, 5);
-
-  const seen = (await b.get('/api/today')).body;
-  assert.equal(seen.post.id, quiet.id);
-  assert.deepEqual(seen.votes, { mine: null, been: null, total: null });
-  const other = await timu(a, 'TIMU by replying all to the whole school with a single thumbs up.');
-  await popular(other.id, 900);
-  assert.equal((await anon().get('/api/today')).body.post.id, quiet.id, 'the pick stays put all day');
-
-  assert.equal((await anon().post('/api/today/vote').set('x-timu-client', '1').send({ postId: quiet.id, vote: 'been' })).status, 401);
-  await b.post('/api/today/vote', { postId: quiet.id, vote: 'been' });
-  await b.post('/api/today/vote', { postId: quiet.id, vote: 'never' }); // changing your mind is still one vote
-  assert.deepEqual((await a.post('/api/today/vote', { postId: quiet.id, vote: 'been' })).body.votes, { mine: 'been', been: 1, total: 2 });
-  assert.equal((await a.post('/api/today/vote', { postId: other.id, vote: 'been' })).status, 409);
-
-  await b.post(`/api/users/${a.user.username}/block`, {});
-  assert.equal((await b.get('/api/today')).body.post, null, 'blocked people stay hidden');
-  await a.del(`/api/posts/${quiet.id}`);
-  assert.equal((await anon().get('/api/today')).body.post.id, other.id, 'a deleted pick is replaced');
+  const seen = (await a.get('/api/hot-take')).body;
+  assert.equal(seen.people, 0, 'no invented people');
+  assert.equal(seen.regulars.length, 4);
+  assert.ok(!JSON.stringify(seen.regulars).includes('agree') && seen.peopleAgree === null, 'results wait for your vote');
+  assert.equal((await anon().post('/api/hot-take/vote').set('x-timu-client', '1').send({ day: seen.day, vote: 'agree' })).status, 401);
+  await a.post('/api/hot-take/vote', { day: seen.day, vote: 'agree' });
+  await a.post('/api/hot-take/vote', { day: seen.day, vote: 'disagree' }); // changing your mind is still one vote
+  const after = (await b.post('/api/hot-take/vote', { day: seen.day, vote: 'agree' })).body;
+  assert.deepEqual([after.mine, after.people, after.peopleAgree], ['agree', 2, 1]);
+  assert.ok(after.regulars.every((r) => r.says && r.vote));
+  assert.equal((await a.post('/api/hot-take/vote', { day: '2020-01-01', vote: 'agree' })).status, 409);
 });
 
 test('invites are counted for the inviter only, and a bad code never blocks sign-up', async () => {
