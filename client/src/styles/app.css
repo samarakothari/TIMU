@@ -697,7 +697,11 @@ img { max-width: 100%; display: block; }
   --r-lg: 18px;
   --r-xl: 22px;
 }
-[data-theme='dark'] { --accent: #e879f9; --accent-soft: rgba(232,121,249,.12); }
+[data-theme='dark'] {
+  --bg: #0e0b12; --surface-2: #1e1925; --surface-3: #282130; --ink: #f4eff6; --ink-2: #c9bfd0; --ink-3: #93879c; --line: #262030; --line-2: #342b3f;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.3); --shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px -8px rgba(0,0,0,.5);
+  --accent: #e879f9; --accent-soft: rgba(232,121,249,.12);
+}
 body { font-size: 15px; }
 h1, h2, h3, h4 { letter-spacing: -0.015em; }
 .h-page { font-size: clamp(24px, 3vw, 28px); font-weight: 700; }
