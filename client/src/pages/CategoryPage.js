@@ -103,7 +103,7 @@ export function TagPage() {
   return (
     <main className="main-col deck-page">
       <div className="pad-x">
-        <header className="cat-head">
+        <header className="cat-head tag-head">
           <span className="cat-em">#</span>
           <div className="grow" style={{ minWidth: 0 }}><h1 className="truncate">#{tag}</h1><p className="small muted">{info ? `${compact(info.posts)} posts` : ' '}</p></div>
           {info && <button className={`btn btn-sm ${info.following ? 'btn-soft' : 'btn-outline'}`} onClick={follow}>{info.following ? 'Following' : 'Follow'}</button>}

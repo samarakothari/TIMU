@@ -134,7 +134,7 @@ for (const [i, p] of posts.entries()) {
 }
 
 for (const [a, b] of [['aanya', 'zoe'], ['zoe', 'aanya'], ['kabir', 'rohan'], ['rohan', 'arjun'], ['arjun', 'aanya'], ['mira', 'zoe'], ['kabir', 'mira']]) {
-  await U(a).post(`/users/demo_${b}/follow`);
+  await U(a).post(`/users/${HANDLE[`demo_${b}`]}/follow`);
 }
 
 

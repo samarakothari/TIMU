@@ -1062,6 +1062,9 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
   .deck-nav { position: sticky; bottom: calc(var(--bottombar-h) + 8px); z-index: 5; padding: 6px; border-radius: 99px;
     background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow); border: 1px solid var(--line); }
   .deck-btn { height: 42px; }
+  /* Advice cards are long, so there the buttons sit above the card instead of floating over the answers */
+  .advice-page .deck-wrap { display: flex; flex-direction: column; }
+  .advice-page .deck-nav { position: static; order: -1; margin: 0 0 12px; }
   .cat-head p { display: none; }
   .cat-head { min-height: 52px; }
   .post-card.deck-card { min-height: 0; }
@@ -1069,7 +1072,7 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
 }
 .post-card.deck-card .post-labels { display: none; }
 @media (max-width: 720px) {
-  .deck-page .cat-head { display: none; }  /* the highlighted chip above already names the category */
+  .deck-page .cat-head:not(.tag-head) { display: none; }  /* the highlighted chip above already names the category */
   .deck-page .deck-toolbar { margin-top: 4px; }
 }
 

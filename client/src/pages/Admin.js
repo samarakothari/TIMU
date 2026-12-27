@@ -291,7 +291,7 @@ function Daily() {
   useEffect(() => { api.get('/categories').then((d) => setCats(d.categories)).catch(() => {}); }, []);
   if (!data) return <Loading err={err} />;
   const s = data.setup;
-  const val = (d) => ({ title: d.title, body: d.body, categorySlug: d.category_slug, ...edits[d.id] });
+  const val = (d) => ({ title: d.title, body: d.body, categorySlug: d.categorySlug, ...edits[d.id] });
   const set = (d, patch) => setEdits((x) => ({ ...x, [d.id]: { ...x[d.id], ...patch } }));
   const decide = async (d, publish) => {
     setBusy(d.id);

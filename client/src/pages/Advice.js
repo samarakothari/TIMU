@@ -190,7 +190,7 @@ export function AskAdvice() {
     try {
       const r = await api.post('/posts', { categorySlug: 'advice-corner', purpose: 'advice', type: 'advice', title: title.trim(), body: body.trim(), tags: [topic], anon: true });
       if (r.support) { setSupport(r.support); return; }
-      toast(r.moderation?.held ? (r.moderation.message || 'Your question is being reviewed before it appears.') : 'Posted. The panel is gathering.');
+      toast(r.moderation?.held ? (r.moderation.message || 'Your question is being reviewed before it appears.') : 'Question posted anonymously');
       navigate(`/p/${r.post.id}`, { replace: true });
     } catch (err) { error(err); } finally { setBusy(false); }
   };
