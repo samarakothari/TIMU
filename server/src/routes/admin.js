@@ -8,6 +8,10 @@ import { publicUser } from '../lib/serialize.js';
 import { removeContent, restoreContent, logAction, resolveTarget } from '../lib/safety.js';
 import { systemMessage, notify } from '../lib/notify.js';
 import { kickUser } from '../lib/realtime.js';
+import { config } from '../config.js';
+import { ai } from '../lib/ai.js';
+import { ADVICE_CATEGORY } from '../lib/content.js';
+import { publishDraft } from '../lib/daily.js';
 import { award } from '../lib/badges.js';
 import { REPORT_REASONS } from '../lib/moderation.js';
 import { serializeCategory } from './feed.js';
@@ -27,7 +31,7 @@ r.get('/stats', ah(async (_req, res) => {
     (SELECT count(*)::int FROM posts WHERE status='published' AND is_anon) AS anon_posts,
     (SELECT count(*)::int FROM comments WHERE status='published') AS comments,
     (SELECT count(*)::int FROM post_reactions) + (SELECT count(*)::int FROM comment_reactions) AS reactions,
-    (SELECT count(*)::int FROM communities WHERE status='active') AS communities,
+    (SELECT count(*)::int FROM daily_drafts WHERE status='pending') AS daily_pending,
     (SELECT count(*)::int FROM reports WHERE status='open') AS open_reports,
     (SELECT count(*)::int FROM reports WHERE status='open' AND priority >= 3) AS urgent_reports,
     (SELECT count(*)::int FROM posts WHERE status='pending') + (SELECT count(*)::int FROM comments WHERE status='pending') AS pending,
@@ -45,19 +49,14 @@ r.get('/stats', ah(async (_req, res) => {
       (SELECT count(*)::int FROM comments cm JOIN posts p ON p.id=cm.post_id WHERE p.category_slug=c.slug AND cm.status='published' AND cm.created_at > now() - interval '30 days') AS comments,
       (SELECT count(*)::int FROM category_follows f WHERE f.category_slug=c.slug) AS followers
     FROM categories c ORDER BY c.sort`);
-  const communities = await many(`SELECT c.slug, c.name, c.emoji, c.member_count, c.post_count, c.status,
-      (SELECT count(*)::int FROM posts p WHERE p.community_id=c.id AND p.created_at > now() - interval '7 days') AS posts_week,
-      (SELECT count(*)::int FROM chat_messages m WHERE m.community_id=c.id AND m.created_at > now() - interval '7 days') AS chat_week,
-      (SELECT count(*)::int FROM reports rp WHERE rp.community_id=c.id AND rp.status='open') AS open_reports
-    FROM communities c ORDER BY c.member_count DESC LIMIT 20`);
   const ages = await many(`SELECT (date_part('year', age(birth_date)))::int AS age, count(*)::int n FROM users WHERE status <> 'deleted' GROUP BY 1 ORDER BY 1`);
   const reasons = await many(`SELECT reason, count(*)::int n FROM reports WHERE created_at > now() - interval '30 days' GROUP BY reason ORDER BY n DESC LIMIT 10`);
-  res.json({ totals, growth, categories, communities, ages, reasons });
+  res.json({ totals, growth, categories, ages, reasons });
 }));
 
 // ---------- Moderation queue ----------
 r.get('/reports', ah(async (req, res) => {
-  const q = z.object({ status: z.enum(['open', 'actioned', 'dismissed']).default('open'), type: z.enum(['all', 'post', 'comment', 'user', 'community', 'chat_message']).default('all'), source: z.enum(['all', 'user', 'system']).default('all') }).parse(req.query);
+  const q = z.object({ status: z.enum(['open', 'actioned', 'dismissed']).default('open'), type: z.enum(['all', 'post', 'comment', 'user', 'dm_message', 'advice_answer']).default('all'), source: z.enum(['all', 'user', 'system']).default('all') }).parse(req.query);
   const params = [q.status];
   let where = 'r.status = $1';
   if (q.type !== 'all') { params.push(q.type); where += ` AND r.target_type = $${params.length}`; }
@@ -88,7 +87,7 @@ r.get('/reports', ah(async (req, res) => {
 }));
 
 const resolveSchema = z.object({
-  targetType: z.enum(['post', 'comment', 'user', 'community', 'chat_message']),
+  targetType: z.enum(['post', 'comment', 'user', 'dm_message', 'advice_answer']),
   targetId: uuid,
   decision: z.enum(['dismiss', 'remove', 'restore', 'warn', 'suspend', 'ban']),
   reason: text(3, 300, 'Reason'),
@@ -128,7 +127,7 @@ r.post('/reports/resolve', ah(async (req, res) => {
   if (d.decision === 'ban' && req.user.role !== 'admin') throw forbidden('Only admins can ban accounts.');
   const first = await one(`SELECT id FROM reports WHERE target_type=$1 AND target_id=$2 AND status='open' ORDER BY created_at LIMIT 1`, [d.targetType, d.targetId]);
   const reportId = first?.id || null;
-  const contentType = ['post', 'comment', 'chat_message'].includes(d.targetType);
+  const contentType = ['post', 'comment', 'dm_message', 'advice_answer'].includes(d.targetType);
 
   if (d.decision === 'dismiss') {
     // Dismissing also republishes content that was auto-hidden by reports or filters.
@@ -140,10 +139,6 @@ r.post('/reports/resolve', ah(async (req, res) => {
   } else {
     if (contentType && (d.decision === 'remove' || d.alsoRemove) && t.status !== 'removed') {
       await removeContent({ type: d.targetType, id: d.targetId, actorId: req.user.id, reason: d.reason, reportId, notifyOwner: d.decision === 'remove' });
-    }
-    if (d.targetType === 'community' && (d.decision === 'remove' || d.alsoRemove)) {
-      await query(`UPDATE communities SET status='removed' WHERE id=$1`, [d.targetId]);
-      await logAction({ actorId: req.user.id, targetUserId: ownerId, targetType: 'community', targetId: d.targetId, action: 'community_remove', reason: d.reason, reportId });
     }
     if (ownerId && d.decision === 'warn') await warnUser(ownerId, req.user.id, d.reason, reportId);
     if (ownerId && d.decision === 'suspend') await suspendUser(ownerId, req.user.id, d.reason, d.days || 3, reportId);
@@ -258,10 +253,10 @@ r.post('/appeals/:id', ah(async (req, res) => {
 r.get('/actions', ah(async (req, res) => {
   const { cursor } = z.object({ cursor: z.coerce.number().int().min(0).default(0) }).parse(req.query);
   const rows = await many(
-    `SELECT a.*, x.username AS actor, t.username AS target, c.name AS community FROM moderation_actions a
-     LEFT JOIN users x ON x.id=a.actor_id LEFT JOIN users t ON t.id=a.target_user_id LEFT JOIN communities c ON c.id=a.community_id
+    `SELECT a.*, x.username AS actor, t.username AS target FROM moderation_actions a
+     LEFT JOIN users x ON x.id=a.actor_id LEFT JOIN users t ON t.id=a.target_user_id
      ORDER BY a.created_at DESC LIMIT 51 OFFSET $1`, [cursor]);
-  res.json({ items: rows.slice(0, 50).map((a) => ({ id: a.id, action: a.action, reason: a.reason, actor: a.actor || 'Auto-moderation', target: a.target, targetType: a.target_type, targetId: a.target_id, community: a.community, createdAt: a.created_at, excerpt: a.metadata?.excerpt })), nextCursor: rows.length > 50 ? cursor + 50 : null });
+  res.json({ items: rows.slice(0, 50).map((a) => ({ id: a.id, action: a.action, reason: a.reason, actor: a.actor || 'Auto-moderation', target: a.target, targetType: a.target_type, targetId: a.target_id, createdAt: a.created_at, excerpt: a.metadata?.excerpt })), nextCursor: rows.length > 50 ? cursor + 50 : null });
 }));
 
 // ---------- Categories ----------
@@ -295,19 +290,35 @@ r.patch('/categories/:slug', requireAdmin, ah(async (req, res) => {
   res.json({ category: serializeCategory(row) });
 }));
 
-// ---------- Communities ----------
-r.get('/communities', ah(async (_req, res) => {
-  const rows = await many(`SELECT c.*, u.username AS owner, (SELECT count(*)::int FROM reports r WHERE r.community_id=c.id AND r.status='open') AS open_reports
-    FROM communities c LEFT JOIN users u ON u.id=c.created_by ORDER BY c.created_at DESC LIMIT 200`);
-  res.json({ items: rows.map((c) => ({ id: c.id, slug: c.slug, name: c.name, emoji: c.emoji, status: c.status, isOfficial: c.is_official, memberCount: c.member_count, postCount: c.post_count, owner: c.owner, openReports: c.open_reports, createdAt: c.created_at, chatEnabled: c.chat_enabled })) });
+// ---------- Daily TIMUs ----------
+// AI drafts waiting for a person to read them. Nothing here is public until it is published.
+r.get('/daily', ah(async (_req, res) => {
+  const items = await many(`SELECT d.id, d.day, d.title, d.body, d.tags, d.category_slug, c.name AS category, c.emoji FROM daily_drafts d LEFT JOIN categories c ON c.slug=d.category_slug WHERE d.status='pending' ORDER BY d.created_at DESC, d.id LIMIT 100`);
+  const runs = await many(`SELECT day, status, drafts, attempts, error, updated_at FROM daily_runs ORDER BY day DESC LIMIT 7`);
+  res.json({
+    items: items.map((d) => ({ id: d.id, day: d.day, title: d.title, body: d.body, tags: d.tags, categorySlug: d.category_slug, category: d.category, emoji: d.emoji })), runs,
+    setup: { aiReady: ai.enabled(), enabled: config.daily.enabled, publish: config.daily.publish, count: config.daily.count, hourUtc: config.daily.hourUtc },
+  });
 }));
 
-r.post('/communities/:id', ah(async (req, res) => {
-  const d = z.object({ status: z.enum(['active', 'removed']).optional(), isOfficial: z.boolean().optional(), chatEnabled: z.boolean().optional(), reason: text(3, 300, 'Reason') }).parse(req.body);
-  const c = await one(`UPDATE communities SET status=COALESCE($2,status), is_official=COALESCE($3,is_official), chat_enabled=COALESCE($4,chat_enabled) WHERE id=$1 RETURNING *`,
-    [uuid.parse(req.params.id), d.status ?? null, d.isOfficial ?? null, d.chatEnabled ?? null]);
-  if (!c) throw notFound();
-  await logAction({ actorId: req.user.id, targetUserId: c.created_by, targetType: 'community', targetId: c.id, communityId: c.id, action: d.status === 'removed' ? 'community_remove' : 'community_update', reason: d.reason, metadata: d });
+r.patch('/daily/:id', ah(async (req, res) => {
+  const d = z.object({ title: text(0, 140, 'Title'), body: text(1, 2000, 'Story'), categorySlug: z.string().max(40) }).parse(req.body);
+  if (d.categorySlug === ADVICE_CATEGORY || !(await one(`SELECT 1 FROM categories WHERE slug=$1 AND is_active`, [d.categorySlug]))) throw bad('Pick a valid category.');
+  const row = await one(`UPDATE daily_drafts SET title=$2, body=$3, category_slug=$4 WHERE id=$1 AND status='pending' RETURNING id`, [uuid.parse(req.params.id), d.title, d.body, d.categorySlug]);
+  if (!row) throw notFound();
+  res.json({ ok: true });
+}));
+
+r.post('/daily/:id', ah(async (req, res) => {
+  const { publish } = z.object({ publish: z.boolean() }).parse(req.body);
+  const id = uuid.parse(req.params.id);
+  if (publish) {
+    const postId = await publishDraft(id, req.user.id);
+    if (!postId) throw notFound('Someone already dealt with this one.');
+    return res.json({ postId });
+  }
+  const row = await one(`UPDATE daily_drafts SET status='rejected', reviewed_by=$2 WHERE id=$1 AND status='pending' RETURNING id`, [id, req.user.id]);
+  if (!row) throw notFound('Someone already dealt with this one.');
   res.json({ ok: true });
 }));
 
@@ -323,9 +334,9 @@ r.post('/prompts', requireAdmin, ah(async (req, res) => {
 
 // Full post content, including who wrote an anonymous post (staff only, logged).
 r.get('/content/:type/:id', ah(async (req, res) => {
-  const type = z.enum(['post', 'comment', 'chat_message']).parse(req.params.type);
+  const type = z.enum(['post', 'comment']).parse(req.params.type);
   const id = uuid.parse(req.params.id);
-  const table = { post: 'posts', comment: 'comments', chat_message: 'chat_messages' }[type];
+  const table = { post: 'posts', comment: 'comments' }[type];
   const row = await one(`SELECT * FROM ${table} WHERE id=$1`, [id]);
   if (!row) throw notFound();
   const author = await one(`SELECT * FROM users WHERE id=$1`, [row.author_id]);

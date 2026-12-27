@@ -3,10 +3,11 @@ import { z } from 'zod';
 import { one, many, query } from '../db/index.js';
 import { ah, notFound } from '../lib/errors.js';
 import { requireAuth } from '../lib/auth.js';
+import { checkBadges } from '../lib/badges.js';
 import { hit } from '../lib/ratelimit.js';
-import { hydratePosts, hydrateComments, publicUser } from '../lib/serialize.js';
+import { hydratePosts, publicUser } from '../lib/serialize.js';
 import { hiddenAuthorFilter, livePostFilter } from '../lib/visibility.js';
-import { PURPOSE_KEYS, POST_TYPE_KEYS, DAILY_PROMPTS, CATEGORIES, TIMU_CATEGORY, ADVICE_CATEGORY, ADVICE_TOPICS } from '../lib/content.js';
+import { PURPOSE_KEYS, POST_TYPE_KEYS, DAILY_PROMPTS, CATEGORIES, TIMU_CATEGORY, ADVICE_CATEGORY } from '../lib/content.js';
 import { tag as tagSchema } from '../lib/validate.js';
 
 const r = Router();
@@ -18,7 +19,6 @@ const HOT = `((p.reactions_total + p.comments_count * 2 + p.bookmarks_count * 1.
 const feedQuery = z.object({
   tab: z.enum(['foryou', 'following', 'trending', 'latest']).default('foryou'),
   category: z.string().max(40).optional(),
-  community: z.string().max(40).optional(),
   tag: z.string().max(40).optional(),
   purpose: z.enum(PURPOSE_KEYS).optional(),
   type: z.enum(POST_TYPE_KEYS).optional(),
@@ -43,13 +43,6 @@ export async function runFeed(viewer, opts) {
   if (opts.category) where.push(`p.category_slug = ${P(opts.category)}`);
   // Advice Corner lives in its own section, so it stays out of every other feed.
   else where.push(`p.category_slug IS DISTINCT FROM '${ADVICE_CATEGORY}'`);
-  if (opts.communityId) where.push(`p.community_id = ${P(opts.communityId)}`);
-  // Category decks show category posts only; community posts stay in their community.
-  else if (opts.category) where.push('p.community_id IS NULL');
-  else if (!opts.category && !opts.tag) {
-    // Community posts surface in main feeds only for members, or when trending.
-    where.push(`(p.community_id IS NULL OR ${vid ? `EXISTS (SELECT 1 FROM community_members cm WHERE cm.community_id=p.community_id AND cm.user_id=$1 AND cm.status='active')` : 'false'}${['trending', 'top'].includes(opts.tab) ? ' OR true' : ''})`);
-  }
   if (opts.tag) where.push(`${P(opts.tag)} = ANY(p.tags)`);
   if (opts.purpose) where.push(`p.purpose = ${P(opts.purpose)}`);
   if (opts.type) where.push(opts.type === 'image' ? `(p.type = 'image' OR jsonb_array_length(p.images) > 0)` : `p.type = ${P(opts.type)}`);
@@ -57,7 +50,10 @@ export async function runFeed(viewer, opts) {
   if (opts.excludeIds?.length) where.push(`NOT (p.id = ANY(${P(opts.excludeIds)}::uuid[]))`);
 
   const windows = { day: '1 day', week: '7 days', month: '30 days' };
-  if (opts.tab === 'top') {
+  if (opts.tab === 'advice') {
+    // Questions the panel has answered first, then the liveliest, newest questions.
+    order = `EXISTS (SELECT 1 FROM advice_runs ar WHERE ar.post_id=p.id AND ar.status='ready') DESC, ${HOT} DESC, p.created_at DESC`;
+  } else if (opts.tab === 'top') {
     // Hall of Chaos: the most-reacted stories of all time.
     where.push('p.reactions_total > 0');
     order = 'p.reactions_total DESC, p.comments_count DESC, p.created_at DESC';
@@ -68,22 +64,20 @@ export async function runFeed(viewer, opts) {
   } else if (opts.tab === 'following') {
     if (!vid) return { items: [], nextCursor: null };
     // People you follow (public posts only — anonymous posts are never linked to a person),
-    // plus categories, tags and communities you follow.
+    // plus categories and tags you follow.
     where.push(`(
       (NOT p.is_anon AND p.author_id IN (SELECT followee_id FROM follows WHERE follower_id=$1 AND status='active'))
       OR p.category_slug IN (SELECT category_slug FROM category_follows WHERE user_id=$1)
       OR p.tags && COALESCE((SELECT array_agg(tag) FROM tag_follows WHERE user_id=$1), '{}')
-      OR p.community_id IN (SELECT community_id FROM community_members WHERE user_id=$1 AND status='active')
       OR p.author_id = $1
     )`);
   } else if (opts.tab === 'foryou') {
     where.push(`p.created_at > now() - interval '60 days'`);
-    // Personal affinity: followed people/categories/tags/communities, plus categories you
+    // Personal affinity: followed people/categories/tags, plus categories you
     // engage with (reactions, comments, bookmarks), blended with freshness and quality.
     const affinity = vid ? `(
       CASE WHEN NOT p.is_anon AND p.author_id IN (SELECT followee_id FROM follows WHERE follower_id=$1 AND status='active') THEN 3 ELSE 0 END
       + CASE WHEN p.category_slug IN (SELECT category_slug FROM category_follows WHERE user_id=$1) THEN 2.5 ELSE 0 END
-      + CASE WHEN p.community_id IN (SELECT community_id FROM community_members WHERE user_id=$1 AND status='active') THEN 2.5 ELSE 0 END
       + CASE WHEN p.tags && COALESCE((SELECT array_agg(tag) FROM tag_follows WHERE user_id=$1), '{}') THEN 2 ELSE 0 END
       + LEAST(COALESCE((SELECT ia.w FROM interest_affinity ia WHERE ia.category_slug = p.category_slug), 0), 3)
       + CASE WHEN EXISTS (SELECT 1 FROM post_reactions pr WHERE pr.post_id=p.id AND pr.user_id=$1) THEN -2 ELSE 0 END
@@ -93,7 +87,6 @@ export async function runFeed(viewer, opts) {
       / power(GREATEST(extract(epoch FROM now() - p.created_at) / 3600.0, 0) + 3, 0.8)) AS rank_score`;
     order = 'rank_score DESC, p.created_at DESC';
   }
-  if (opts.communityId) order = `p.is_pinned DESC, ${order}`;
 
   const cte = opts.tab === 'foryou' && vid ? `WITH interest_affinity AS (
       SELECT p2.category_slug, sum(w) / 3.0 AS w FROM (
@@ -115,14 +108,8 @@ export async function runFeed(viewer, opts) {
 
 r.get('/feed', ah(async (req, res) => {
   const q = feedQuery.parse(req.query);
-  let communityId = null;
-  if (q.community) {
-    const c = await one(`SELECT id FROM communities WHERE lower(slug)=lower($1) AND status='active'`, [q.community]);
-    if (!c) throw notFound('Community not found.');
-    communityId = c.id;
-  }
   const tagVal = q.tag ? tagSchema.parse(q.tag) : undefined;
-  res.json(await runFeed(req.user, { ...q, tag: tagVal, communityId }));
+  res.json(await runFeed(req.user, { ...q, tag: tagVal }));
 }));
 
 // ---------- Leaderboard (Hall of Chaos) ----------
@@ -130,29 +117,6 @@ r.get('/feed', ah(async (req, res) => {
 r.get('/leaderboard', ah(async (req, res) => {
   const { items } = await runFeed(req.user, { tab: 'top', category: TIMU_CATEGORY, limit: 10, cursor: 0, full: true });
   res.json({ items });
-}));
-
-// ---------- Advice Corner ----------
-// Anonymous questions, one at a time in the app, each with its most helpful answers.
-r.get('/advice', ah(async (req, res) => {
-  const q = z.object({
-    topic: z.enum(Object.keys(ADVICE_TOPICS)).optional(),
-    sort: z.enum(['helpful', 'new']).default('helpful'),
-    cursor: z.coerce.number().int().min(0).max(5000).default(0),
-    limit: z.coerce.number().int().min(1).max(20).default(10),
-  }).parse(req.query);
-  const feed = await runFeed(req.user, { tab: q.sort === 'new' ? 'latest' : 'trending', window: 'all', category: ADVICE_CATEGORY, tag: q.topic, cursor: q.cursor, limit: q.limit, full: true });
-  const vid = req.user?.id || null;
-  for (const post of feed.items) {
-    const raw = await one(`SELECT id, author_id, is_anon FROM posts WHERE id=$1`, [post.id]);
-    const rows = await many(
-      `SELECT c.* FROM comments c WHERE c.post_id=$1 AND c.parent_id IS NULL AND c.status='published' AND ${hiddenAuthorFilter('c', '$2')}
-       ORDER BY (COALESCE((c.reaction_counts->>'helpful')::int, 0) * 2 + c.reactions_total) DESC, c.created_at ASC LIMIT 3`,
-      [post.id, vid],
-    );
-    post.answers = await hydrateComments(rows, req.user, raw);
-  }
-  res.json({ ...feed, topics: Object.entries(ADVICE_TOPICS).map(([key, t]) => ({ key, ...t })) });
 }));
 
 // ---------- Categories ----------
@@ -193,7 +157,10 @@ r.post('/categories/:slug/follow', requireAuth, ah(async (req, res) => {
   const { follow } = z.object({ follow: z.boolean() }).parse(req.body);
   const c = await one(`SELECT slug FROM categories WHERE slug=$1 AND is_active`, [req.params.slug]);
   if (!c) throw notFound();
-  if (follow) await query(`INSERT INTO category_follows(user_id, category_slug) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [req.user.id, c.slug]);
+  if (follow) {
+    await query(`INSERT INTO category_follows(user_id, category_slug) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [req.user.id, c.slug]);
+    checkBadges(req.user.id, ['explorer']);
+  }
   else await query(`DELETE FROM category_follows WHERE user_id=$1 AND category_slug=$2`, [req.user.id, c.slug]);
   res.json({ following: follow });
 }));
@@ -254,15 +221,11 @@ export async function weeklyHighlights(viewer) {
      WHERE c.status='published' AND ${livePostFilter('p')} AND ${hiddenAuthorFilter('c', '$1')} AND c.created_at > now() - interval '7 days'
        AND COALESCE((c.reaction_counts->>'helpful')::int,0) > 0
      ORDER BY helpful DESC LIMIT 4`, [vid]);
-  const communities = await many(
-    `SELECT c.slug, c.name, c.emoji, c.color, count(p.id)::int AS posts FROM communities c JOIN posts p ON p.community_id=c.id
-     WHERE c.status='active' AND p.status='published' AND p.created_at > now() - interval '7 days' GROUP BY c.id ORDER BY posts DESC LIMIT 4`);
   return {
     helpful: await hydratePosts(helpful, viewer, { preview: true }),
     laughs: await hydratePosts(laughs, viewer, { preview: true }),
     discussions: await hydratePosts(discussions, viewer, { preview: true }),
     helpfulComments: helpfulComments.map((c) => ({ id: c.id, body: c.body.slice(0, 220), postId: c.post_id, postTitle: c.title })),
-    activeCommunities: communities,
   };
 }
 
@@ -272,7 +235,7 @@ r.get('/highlights/weekly', ah(async (req, res) => res.json(await weeklyHighligh
 r.get('/explore', ah(async (req, res) => {
   const v = req.user;
   const vid = v?.id || null;
-  const [trending, memes, advice, prompt, categories, communities, topics] = await Promise.all([
+  const [trending, memes, advice, prompt, categories, topics] = await Promise.all([
     runFeed(v, { tab: 'trending', limit: 6, window: 'week' }),
     runFeed(v, { tab: 'trending', category: 'memes', limit: 6, window: 'month' }),
     runFeed(v, { tab: 'latest', purpose: 'advice', limit: 6 }),
@@ -280,9 +243,6 @@ r.get('/explore', ah(async (req, res) => {
     many(`SELECT c.*, (SELECT count(*)::int FROM posts p WHERE p.category_slug=c.slug AND p.status='published' AND p.created_at > now() - interval '7 days') AS posts_week,
             ${vid ? `EXISTS (SELECT 1 FROM category_follows f WHERE f.category_slug=c.slug AND f.user_id=$1)` : 'false'} AS following
           FROM categories c WHERE c.is_active AND c.slug <> '${ADVICE_CATEGORY}' ORDER BY (c.slug = '${TIMU_CATEGORY}') DESC, c.sort, c.name`, vid ? [vid] : []),
-    many(`SELECT c.* FROM communities c WHERE c.status='active'
-          ${vid ? `AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id=c.id AND m.user_id=$1)` : ''}
-          ORDER BY c.member_count DESC, c.post_count DESC LIMIT 8`, vid ? [vid] : []),
     many(`SELECT t AS tag, count(*)::int AS n FROM posts p, unnest(p.tags) t WHERE p.status='published' AND p.created_at > now() - interval '14 days' GROUP BY t ORDER BY n DESC LIMIT 12`),
   ]);
   // New creators: recently joined people who posted publicly and opted into discovery.
@@ -298,21 +258,15 @@ r.get('/explore', ah(async (req, res) => {
     advice: advice.items,
     prompt,
     categories: categories.map(serializeCategory),
-    communities: communities.map(serializeCommunityLite),
     topics,
     creators: creators.map((u) => publicUser(u, { bio: u.bio })),
   });
 }));
 
-export const serializeCommunityLite = (c) => ({
-  id: c.id, slug: c.slug, name: c.name, description: c.description, emoji: c.emoji, color: c.color, topic: c.topic,
-  memberCount: c.member_count, postCount: c.post_count, isOfficial: c.is_official,
-});
-
 // ---------- Search ----------
 const searchQuery = z.object({
   q: z.string().trim().min(1).max(100),
-  type: z.enum(['all', 'posts', 'people', 'communities', 'categories', 'tags', 'discussions']).default('all'),
+  type: z.enum(['all', 'posts', 'people', 'categories', 'tags', 'discussions']).default('all'),
   category: z.string().max(40).optional(),
   sort: z.enum(['relevant', 'latest', 'top']).default('relevant'),
   cursor: z.coerce.number().int().min(0).default(0),
@@ -358,10 +312,6 @@ r.get('/search', ah(async (req, res) => {
     );
     out.people = rows.map((u) => publicUser(u, { bio: u.is_private ? '' : u.bio }));
   }
-  if (want('communities')) {
-    const rows = await many(`SELECT * FROM communities WHERE status='active' AND (name ILIKE $1 OR description ILIKE $1 OR slug ILIKE $1 OR topic ILIKE $1) ORDER BY member_count DESC LIMIT 12`, [like]);
-    out.communities = rows.map(serializeCommunityLite);
-  }
   if (want('categories')) {
     const rows = await many(`SELECT * FROM categories WHERE is_active AND slug <> '${ADVICE_CATEGORY}' AND (name ILIKE $1 OR description ILIKE $1 OR $2 = ANY(filters)) ORDER BY sort`, [like, term.toLowerCase()]);
     out.categories = rows.map(serializeCategory);
@@ -385,16 +335,15 @@ r.get('/search/suggest', ah(async (req, res) => {
     return res.json({ recent: recent.map((x) => x.query), trending: trendingTags.map((t) => t.tag), suggestions: [] });
   }
   const like = `${q.replace(/^[#@]/, '').replace(/[%_\\]/g, '')}%`;
-  const [people, comms, tags, cats] = await Promise.all([
-    many(`SELECT username, display_name, avatar_emoji, avatar_color, avatar_url FROM users WHERE status='active' AND discoverable AND (username ILIKE $1 OR display_name ILIKE $1) LIMIT 4`, [like]),
-    many(`SELECT slug, name, emoji FROM communities WHERE status='active' AND (name ILIKE $1 OR slug ILIKE $1) ORDER BY member_count DESC LIMIT 4`, [like]),
+  const [people, tags, cats] = await Promise.all([
+    many(`SELECT username, display_name, avatar_emoji, avatar_color, avatar_url FROM users WHERE status='active' AND discoverable AND (username ILIKE $1 OR display_name ILIKE $1)
+      AND ($2::uuid IS NULL OR NOT EXISTS (SELECT 1 FROM blocks b WHERE b.scope='full' AND ((b.blocker_id=$2 AND b.blocked_id=users.id) OR (b.blocker_id=users.id AND b.blocked_id=$2)))) LIMIT 4`, [like, vid]),
     many(`SELECT DISTINCT t AS tag FROM posts p, unnest(p.tags) t WHERE p.status='published' AND t ILIKE $1 LIMIT 4`, [like]),
     many(`SELECT slug, name, emoji FROM categories WHERE is_active AND slug <> '${ADVICE_CATEGORY}' AND name ILIKE $1 LIMIT 3`, [like]),
   ]);
   res.json({
     suggestions: [
       ...cats.map((c) => ({ kind: 'category', label: c.name, emoji: c.emoji, to: `/c/${c.slug}` })),
-      ...comms.map((c) => ({ kind: 'community', label: c.name, emoji: c.emoji, to: `/communities/${c.slug}` })),
       ...tags.map((t) => ({ kind: 'tag', label: `#${t.tag}`, to: `/tags/${t.tag}` })),
       ...people.map((u) => ({ kind: 'person', label: u.display_name, sub: `@${u.username}`, emoji: u.avatar_emoji, color: u.avatar_color, avatarUrl: u.avatar_url, to: `/u/${u.username}` })),
     ],

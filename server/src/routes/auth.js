@@ -136,12 +136,12 @@ r.delete('/account', requireAuth, ah(async (req, res) => {
   await query(`UPDATE posts SET status='deleted' WHERE author_id=$1`, [uid]);
   await query(`UPDATE comments SET status='deleted' WHERE author_id=$1`, [uid]);
   await query(`UPDATE chat_messages SET status='deleted' WHERE author_id=$1`, [uid]);
-  for (const t of ['follows WHERE follower_id=$1 OR followee_id=$1', 'post_reactions WHERE user_id=$1', 'comment_reactions WHERE user_id=$1', 'bookmarks WHERE user_id=$1', 'community_members WHERE user_id=$1', 'category_follows WHERE user_id=$1', 'tag_follows WHERE user_id=$1', 'search_history WHERE user_id=$1', 'notifications WHERE user_id=$1 OR actor_id=$1', 'sessions WHERE user_id=$1']) {
+  await query(`UPDATE dm_messages SET status='deleted' WHERE sender_id=$1`, [uid]);
+  for (const t of ['follows WHERE follower_id=$1 OR followee_id=$1', 'post_reactions WHERE user_id=$1', 'comment_reactions WHERE user_id=$1', 'bookmarks WHERE user_id=$1', 'advice_answer_reactions WHERE user_id=$1', 'community_members WHERE user_id=$1', 'category_follows WHERE user_id=$1', 'tag_follows WHERE user_id=$1', 'search_history WHERE user_id=$1', 'notifications WHERE user_id=$1 OR actor_id=$1', 'sessions WHERE user_id=$1']) {
     await query(`DELETE FROM ${t}`, [uid]);
   }
   await query(`UPDATE users SET status='deleted', email=$2, username=$3, display_name='Deleted account', bio='', avatar_url=NULL, password_hash='deleted', interests='{}', muted_words='{}' WHERE id=$1`,
     [uid, `deleted+${uid}@deleted.timu`, `deleted_${uid.slice(0, 8)}`]);
-  await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active')`);
   await kickUser(uid);
   await destroySession(req, res);
   res.json({ ok: true });

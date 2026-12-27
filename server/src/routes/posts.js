@@ -12,29 +12,22 @@ import { hydratePosts } from '../lib/serialize.js';
 import { ADVICE_CATEGORY } from '../lib/content.js';
 import { afterAutoCheck } from '../lib/safety.js';
 import { notify } from '../lib/notify.js';
+import { requestAdvice } from '../lib/advice.js';
 import { checkBadges } from '../lib/badges.js';
-import { getVisiblePost, assertCanInteract, notifyMentions, recountReactions, isCommunityMod } from '../lib/postsvc.js';
+import { getVisiblePost, assertCanInteract, notifyMentions, recountReactions } from '../lib/postsvc.js';
 import { emitTo } from '../lib/realtime.js';
 
 const r = Router();
 
-async function resolvePlacement(data, user) {
+async function resolvePlacement(data) {
   let category = null;
-  let community = null;
   if (data.categorySlug) {
     category = await one(`SELECT * FROM categories WHERE slug=$1 AND is_active`, [data.categorySlug]);
     if (!category) throw bad('Pick a valid category.', { field: 'categorySlug' });
   }
-  if (data.communitySlug) {
-    community = await one(`SELECT * FROM communities WHERE lower(slug)=lower($1) AND status='active'`, [data.communitySlug]);
-    if (!community) throw bad('That community doesn’t exist.', { field: 'communitySlug' });
-    const m = await one(`SELECT status FROM community_members WHERE community_id=$1 AND user_id=$2`, [community.id, user.id]);
-    if (!m) throw forbidden('Join the community to post in it.');
-    if (m.status === 'banned') throw forbidden('You’ve been removed from this community.');
-  }
-  // Every published post needs one primary category, even when it's shared to a community.
+  // Every published post needs one primary category.
   if (!category && !data.draft) throw bad('Choose a category for your post before publishing.', { field: 'categorySlug' });
-  return { category, community };
+  return { category };
 }
 
 async function validateImages(images, userId) {
@@ -69,7 +62,7 @@ r.post('/', requireActive, ah(async (req, res) => {
   const data = postInput.parse(req.body);
   checkShape(data);
   if (!data.draft) hit('post', user.id);
-  const { category, community } = await resolvePlacement(data, user);
+  const { category } = await resolvePlacement(data);
   await validateImages(data.images, user.id);
   const mod = data.draft ? { action: 'allow', reasons: [], crisis: false, contentWarning: false } : await screen(user, data);
   if (data.promptId) {
@@ -82,9 +75,9 @@ r.post('/', requireActive, ah(async (req, res) => {
   const anonName = data.anon ? anonIdentity(user.id, id).name : null;
   const status = data.draft ? 'draft' : mod.action === 'hold' ? 'pending' : 'published';
   const row = await one(
-    `INSERT INTO posts(id, author_id, is_anon, anon_name, category_slug, community_id, type, purpose, title, body, tags, images, status, content_warning, prompt_id, poll_ends_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
-    [id, user.id, data.anon, anonName, category?.slug || null, community?.id || null, data.type, data.purpose, data.title, data.body,
+    `INSERT INTO posts(id, author_id, is_anon, anon_name, category_slug, type, purpose, title, body, tags, images, status, content_warning, prompt_id, poll_ends_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
+    [id, user.id, data.anon, anonName, category?.slug || null, data.type, data.purpose, data.title, data.body,
       [...new Set(data.tags)], JSON.stringify(data.images), status, mod.contentWarning, data.promptId || null,
       data.poll ? new Date(Date.now() + data.poll.durationHours * 36e5) : null],
   );
@@ -103,14 +96,10 @@ r.post('/', requireActive, ah(async (req, res) => {
 }));
 
 async function onPublished(row, user, mod) {
-  if (row.community_id) await query(`UPDATE communities SET post_count = post_count + 1 WHERE id=$1`, [row.community_id]);
-  await afterAutoCheck(mod, { targetType: 'post', targetId: row.id, ownerId: user.id, communityId: row.community_id, excerpt: `${row.title}\n${row.body}` });
+  await afterAutoCheck(mod, { targetType: 'post', targetId: row.id, ownerId: user.id, excerpt: `${row.title}\n${row.body}` });
   if (row.status === 'published') {
-    await notifyMentions({ textValue: `${row.title} ${row.body}`, actor: user, actorAnonName: row.anon_name, postId: row.id, communityId: row.community_id });
-    if (row.community_id) {
-      const mods = await many(`SELECT user_id FROM community_members WHERE community_id=$1 AND role IN ('moderator','owner') AND status='active' LIMIT 20`, [row.community_id]);
-      for (const m of mods) await notify({ userId: m.user_id, type: 'community_post', actorId: user.id, actorAnonName: row.anon_name, postId: row.id, communityId: row.community_id });
-    }
+    await notifyMentions({ textValue: `${row.title} ${row.body}`, actor: user, actorAnonName: row.anon_name, postId: row.id });
+    if (row.category_slug === ADVICE_CATEGORY) await requestAdvice(row, { crisis: mod.crisis });
   }
   checkBadges(user.id, ['first_post', 'pollster', 'prompt_pal']);
 }
@@ -162,7 +151,7 @@ r.patch('/:id', requireActive, ah(async (req, res) => {
        edited_at = CASE WHEN status='draft' THEN NULL ELSE now() END, updated_at=now() WHERE id=$1 RETURNING *`,
     [p.id, merged.title, merged.body, [...new Set(merged.tags)], JSON.stringify(merged.images), merged.purpose, merged.categorySlug, mod.contentWarning, newStatus],
   );
-  if (p.status !== 'draft') await afterAutoCheck(mod, { targetType: 'post', targetId: p.id, ownerId: req.user.id, communityId: p.community_id, excerpt: `${row.title}\n${row.body}` });
+  if (p.status !== 'draft') await afterAutoCheck(mod, { targetType: 'post', targetId: p.id, ownerId: req.user.id, excerpt: `${row.title}\n${row.body}` });
   const [post] = await hydratePosts([row], req.user);
   res.json({ post, moderation: mod.action === 'hold' ? { held: true, message: mod.message } : null, support: mod.crisis ? CRISIS_RESOURCES : null });
 }));
@@ -172,7 +161,7 @@ r.post('/:id/publish', requireActive, ah(async (req, res) => {
   const p = await one(`SELECT * FROM posts WHERE id=$1 AND author_id=$2 AND status='draft'`, [uuid.parse(req.params.id), req.user.id]);
   if (!p) throw notFound('Draft not found.');
   hit('post', req.user.id);
-  const data = { title: p.title, body: p.body, tags: p.tags, images: p.images, poll: null, draft: false, type: p.type, categorySlug: p.category_slug, communitySlug: null };
+  const data = { title: p.title, body: p.body, tags: p.tags, images: p.images, poll: null, draft: false, type: p.type, categorySlug: p.category_slug };
   if (!p.category_slug) throw bad('Choose a category before publishing.', { field: 'categorySlug' });
   if (!p.title && !p.body && !p.images.length) throw bad('Write something before posting.');
   const mod = await screen(req.user, data, p.id);
@@ -190,7 +179,6 @@ r.delete('/:id', requireAuth, ah(async (req, res) => {
   if (!p || p.status === 'deleted') throw notFound();
   if (p.author_id !== req.user.id) throw forbidden('You can only delete your own posts.');
   await query(`UPDATE posts SET status='deleted', is_pinned=false WHERE id=$1`, [p.id]);
-  if (p.community_id && p.status === 'published') await query(`UPDATE communities SET post_count = GREATEST(post_count-1,0) WHERE id=$1`, [p.community_id]);
   res.json({ ok: true });
 }));
 
@@ -257,16 +245,6 @@ r.post('/:id/author-action', requireAuth, ah(async (req, res) => {
     if (scope === 'full') await query(`DELETE FROM follows WHERE (follower_id=$1 AND followee_id=$2) OR (follower_id=$2 AND followee_id=$1)`, [req.user.id, p.author_id]);
   }
   res.json({ ok: true });
-}));
-
-// Community moderators & staff: pin / unpin.
-r.post('/:id/pin', requireAuth, ah(async (req, res) => {
-  const { pinned } = z.object({ pinned: z.boolean() }).parse(req.body);
-  const p = await one(`SELECT * FROM posts WHERE id=$1 AND status='published'`, [uuid.parse(req.params.id)]);
-  if (!p?.community_id) throw notFound();
-  if (!(await isCommunityMod(req.user, p.community_id))) throw forbidden();
-  await query(`UPDATE posts SET is_pinned=$2 WHERE id=$1`, [p.id, pinned]);
-  res.json({ pinned });
 }));
 
 export default r;

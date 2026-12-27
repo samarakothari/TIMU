@@ -1,6 +1,5 @@
 // Fills TIMU with clearly-labelled DEMO content: anonymous posts for every
-// category and the official communities, fictional reaction counts and
-// community member counts.
+// category, fictional reaction counts and answers for the example questions.
 //
 //   npm run seed:content              add demo content (safe to run again: no duplicates)
 //   npm run seed:content -- --dry-run check every post against moderation, write nothing
@@ -8,8 +7,7 @@
 //
 // Genuine data is never changed: posts are owned by is_demo accounts and flagged
 // is_demo (kept in the database only, so it can be removed with --reset), fictional reactions live in
-// posts.demo_reaction_counts and fictional members in communities.demo_members.
-// Real reactions and memberships are still counted from their own tables.
+// posts.demo_reaction_counts. Real reactions are still counted from their own table.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -48,10 +46,9 @@ const MIX = {
 /**
  * Parse a content file. Each post starts with a header line
  *   ## Title || purpose || tag1, tag2            (category files)
- *   ## community || category || Title || purpose || tags   (communities file)
  * followed by the body on the next line(s).
  */
-function parse(text, withPlacement) {
+function parse(text) {
   const posts = [];
   let cur = null;
   for (const raw of text.split('\n')) {
@@ -59,13 +56,8 @@ function parse(text, withPlacement) {
     if (line.startsWith('## ')) {
       if (cur) posts.push(cur);
       const parts = line.slice(3).split('||').map((s) => s.trim());
-      if (withPlacement) {
-        const [community, category, title, purpose, tags] = parts;
-        cur = { community, category, title, purpose, tags, body: [] };
-      } else {
-        const [title, purpose, tags] = parts;
-        cur = { title, purpose, tags, body: [] };
-      }
+      const [title, purpose, tags] = parts;
+      cur = { title, purpose, tags, body: [] };
       cur.answers = [];
     } else if (cur && line.startsWith('> ')) cur.answers.push(line.slice(2).trim());
     else if (cur && (line || cur.body.length)) cur.body.push(line);
@@ -98,11 +90,6 @@ function demoReactions(purpose, i) {
   return counts;
 }
 
-const DEMO_MEMBERS = {
-  'study-groups': 2140, books: 1385, music: 2960, gaming: 3310, 'fashion-creativity': 1720,
-  entrepreneurship: 905, 'movies-series': 2475, sports: 1490,
-};
-
 await initDb();
 await seedBase();
 
@@ -112,10 +99,7 @@ if (reset) {
   const u = await query(`DELETE FROM users WHERE is_demo AND username LIKE 'demo\\_x\\_%'`);
   await query(`UPDATE posts SET demo_reaction_counts='{}'::jsonb WHERE demo_reaction_counts <> '{}'::jsonb`);
   for (const p of await many(`SELECT id FROM posts WHERE is_demo`)) await recountReactions('posts', 'post_id', 'post_reactions', p.id);
-  await query(`UPDATE communities SET demo_members=0`);
-  await query(`UPDATE communities SET member_count=(SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active'),
-    post_count=(SELECT count(*) FROM posts p WHERE p.community_id=communities.id AND p.status='published')`);
-  console.log(`Removed ${r.rowCount} demo posts and ${u.rowCount} demo authors; cleared demo reactions and member counts.`);
+  console.log(`Removed ${r.rowCount} demo posts and ${u.rowCount} demo authors; cleared demo reactions.`);
   await closeDb();
   process.exit(0);
 }
@@ -125,19 +109,16 @@ const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.txt')).sort();
 const all = [];
 for (const f of files) {
   const text = await fs.readFile(path.join(dir, f), 'utf8');
-  const isComm = f === 'communities.txt';
   const base = f.replace(/\.txt$/, '');
   const slug = base.replace(/\.\d+$/, ''); // today-i-messed-up.2.txt -> today-i-messed-up
-  parse(text, isComm).forEach((p, i) => all.push({ ...p, category: isComm ? p.category : slug, key: `demo:${base}:${i + 1}`, n: i }));
+  parse(text).forEach((p, i) => all.push({ ...p, category: slug, key: `demo:${base}:${i + 1}`, n: i }));
 }
 
 const cats = new Set((await many(`SELECT slug FROM categories`)).map((c) => c.slug));
-const comms = new Map((await many(`SELECT id, slug FROM communities`)).map((c) => [c.slug, c.id]));
 const problems = [];
 const seenBodies = new Set();
 for (const p of all) {
   if (!cats.has(p.category)) problems.push(`${p.key}: unknown category "${p.category}"`);
-  if (p.community && !comms.has(p.community)) problems.push(`${p.key}: unknown community "${p.community}"`);
   if (!PURPOSES.includes(p.purpose)) problems.push(`${p.key}: bad purpose "${p.purpose}"`);
   if (!p.title && !p.body) problems.push(`${p.key}: empty`);
   const norm = p.body.toLowerCase().replace(/\W+/g, ' ');
@@ -150,6 +131,13 @@ for (const p of all) {
     const am = analyzeText(a, { kind: 'comment' });
     if (am.action === 'block' || am.action === 'hold' || am.crisis) problems.push(`${p.key}: answer ${j + 1} moderation ${am.action} (${am.reasons.join(', ')})`);
   });
+}
+const panels = JSON.parse(await fs.readFile(path.join(dir, 'advice-panels.json'), 'utf8'));
+for (const [key, list] of Object.entries(panels)) {
+  for (const a of list) {
+    const m = analyzeText(Object.values(a).join('\n'), { kind: 'comment' });
+    if (m.crisis || ['hold', 'block'].includes(m.action)) problems.push(`panel:${key}:${a.title}: moderation ${m.reasons.join(', ')}`);
+  }
 }
 const byCat = {};
 for (const p of all) byCat[p.category] = (byCat[p.category] || 0) + 1;
@@ -190,10 +178,10 @@ for (const p of all) {
   const ageHours = Math.pow(rand(), 1.8) * 24 * 42 + rand() * 3;
   const created = new Date(now - ageHours * 3600e3);
   await query(
-    `INSERT INTO posts(id, author_id, is_anon, anon_name, category_slug, community_id, type, purpose, title, body, tags, status,
+    `INSERT INTO posts(id, author_id, is_anon, anon_name, category_slug, type, purpose, title, body, tags, status,
        content_warning, is_demo, legacy_id, demo_reaction_counts, created_at, updated_at)
-     VALUES ($1,$2,true,$3,$4,$5,$6,$7,$8,$9,$10,'published',$11,true,$12,$13,$14,$14)`,
-    [id, author, anonIdentity(author, id).name, p.category, p.community ? comms.get(p.community) : null, TYPE_FOR[p.purpose] || 'text',
+     VALUES ($1,$2,true,$3,$4,$5,$6,$7,$8,$9,'published',$10,true,$11,$12,$13,$13)`,
+    [id, author, anonIdentity(author, id).name, p.category, TYPE_FOR[p.purpose] || 'text',
       p.purpose, p.title, p.body, p.tags, p.contentWarning, p.key, JSON.stringify(demoReactions(p.category === 'today-i-messed-up' ? 'timu' : p.purpose, p.n)), created],
   );
   await recountReactions('posts', 'post_id', 'post_reactions', id);
@@ -246,16 +234,24 @@ const REFRESHED = [...new Set(files.filter((f) => /\.\d+\.txt$/.test(f)).map((f)
 const keep = all.filter((p) => !bad.has(p.key)).map((p) => p.key);
 const gone = await query(`DELETE FROM posts WHERE legacy_id LIKE 'demo:%' AND NOT (legacy_id = ANY($1))`, [keep]);
 const goneNamed = await query(
-  `DELETE FROM posts WHERE is_demo AND legacy_id IS NULL AND community_id IS NULL AND category_slug = ANY($1)`, [REFRESHED],
+  `DELETE FROM posts WHERE is_demo AND legacy_id IS NULL AND category_slug = ANY($1)`, [REFRESHED],
 );
 
-// ---- Communities ----
-for (const [slug, id] of comms) {
-  const n = DEMO_MEMBERS[slug] ?? 0;
-  await query(`UPDATE communities SET demo_members=$2 WHERE id=$1`, [id, n]);
+// ---- Ready-made advice panels for some example questions ----
+// Written in advance and labelled that way in the app. Questions from real
+// people always get answers generated for them, never these.
+let panelCount = 0;
+for (const [key, list] of Object.entries(panels)) {
+  const post = await one(`SELECT id FROM posts WHERE legacy_id=$1 AND is_demo`, [`demo:${key}`]);
+  if (!post) continue;
+  const run = await one(`INSERT INTO advice_runs(post_id, status, source) VALUES ($1,'ready','editorial') ON CONFLICT DO NOTHING RETURNING post_id`, [post.id]);
+  if (!run) continue;
+  for (const [i, a] of list.entries()) {
+    await query(`INSERT INTO advice_answers(post_id, position, persona, emoji, title, opener, advice, closer) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [post.id, i, a.persona, a.emoji, a.title, a.opener, a.advice, a.closer]);
+  }
+  panelCount += 1;
 }
-await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active'),
-  post_count=(SELECT count(*) FROM posts p WHERE p.community_id=communities.id AND p.status='published')`);
 
-console.log(`Added ${added} demo posts (${skipped} already there), retired ${gone.rowCount + goneNamed.rowCount} older example posts, demo reactions on ${older.length} older demo posts, demo member counts on official communities, ${answers} new Advice Corner answers.`);
+console.log(`Added ${added} demo posts (${skipped} already there), retired ${gone.rowCount + goneNamed.rowCount} older example posts, demo reactions on ${older.length} older demo posts, ${panelCount} ready-made advice panels, ${answers} new Advice Corner answers.`);
 await closeDb();

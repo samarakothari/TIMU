@@ -19,13 +19,15 @@ reports.get('/reasons', (_req, res) => res.json({ reasons: REPORT_REASONS }));
 reports.post('/', ah(async (req, res) => {
   hit('report', req.user.id);
   const d = z.object({
-    targetType: z.enum(['post', 'comment', 'user', 'community', 'chat_message']),
+    targetType: z.enum(['post', 'comment', 'user', 'dm_message', 'advice_answer']),
     targetId: uuid,
     reason: z.enum(Object.keys(REPORT_REASONS)),
     details: text(0, 1000, 'Details').default(''),
   }).parse(req.body);
   const t = await resolveTarget(d.targetType, d.targetId);
-  if (!t || t.status === 'deleted') throw notFound('That content no longer exists.');
+  // A chat message can still be reported after its sender deletes it, but only by the person who received it.
+  if (d.targetType === 'dm_message' && t && !(await one(`SELECT 1 FROM conversations WHERE id=$1 AND $2 IN (user_a, user_b)`, [t.conversation_id, req.user.id]))) throw notFound('That content no longer exists.');
+  if (!t || (t.status === 'deleted' && d.targetType !== 'dm_message')) throw notFound('That content no longer exists.');
   if (t.owner_id === req.user.id) throw bad('You can’t report your own content.');
   const priority = REASON_PRIORITY[d.reason] || 1;
   try {

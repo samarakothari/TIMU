@@ -26,17 +26,17 @@ export function initRealtime(httpServer) {
     // Live comment updates on an open post (public data only).
     socket.on('post:watch', (postId) => { if (typeof postId === 'string' && postId.length < 64) socket.join(`post:${postId}`); });
     socket.on('post:unwatch', (postId) => { if (typeof postId === 'string') socket.leave(`post:${postId}`); });
-    // Community chat rooms: members only, verified server-side.
-    socket.on('chat:join', async (communityId, ack) => {
+    // "Typing…" is relayed only between the two members of an accepted chat.
+    let lastTyping = 0;
+    socket.on('dm:typing', async (conversationId) => {
+      if (!user || typeof conversationId !== 'string' || conversationId.length !== 36 || Date.now() - lastTyping < 1500) return;
+      lastTyping = Date.now();
       try {
-        if (!user || typeof communityId !== 'string') return ack?.({ ok: false });
-        const m = await one(`SELECT 1 FROM community_members WHERE community_id=$1 AND user_id=$2 AND status='active'`, [communityId, user.id]);
-        if (!m) return ack?.({ ok: false });
-        socket.join(`chat:${communityId}`);
-        ack?.({ ok: true });
-      } catch { ack?.({ ok: false }); }
+        const c = await one(`SELECT user_a, user_b FROM conversations c WHERE id=$1 AND status='active' AND $2 IN (user_a, user_b)
+          AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.scope='full' AND ((b.blocker_id=c.user_a AND b.blocked_id=c.user_b) OR (b.blocker_id=c.user_b AND b.blocked_id=c.user_a)))`, [conversationId, user.id]);
+        if (c) emitUser(c.user_a === user.id ? c.user_b : c.user_a, 'dm:typing', { conversationId });
+      } catch { /* best effort */ }
     });
-    socket.on('chat:leave', (communityId) => { if (typeof communityId === 'string') socket.leave(`chat:${communityId}`); });
   });
   return io;
 }

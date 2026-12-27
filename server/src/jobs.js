@@ -1,5 +1,7 @@
 import { many, query } from './db/index.js';
 import { notify } from './lib/notify.js';
+import { sweepAdvice } from './lib/advice.js';
+import { runDaily } from './lib/daily.js';
 
 /** Background jobs: poll results, session cleanup. Safe to run on every instance. */
 export async function runJobs() {
@@ -15,6 +17,15 @@ export async function runJobs() {
 
 export function startJobs() {
   const tick = () => runJobs().catch((e) => console.error('[jobs]', e.message));
+  // AI work can take minutes, so it runs on its own and never overlaps itself.
+  let busy = false;
+  const slow = async () => {
+    if (busy) return;
+    busy = true;
+    try { await sweepAdvice(); await runDaily(); } catch (e) { console.error('[jobs]', e.message); } finally { busy = false; }
+  };
+  setTimeout(slow, 15000).unref();
+  setInterval(slow, 60 * 1000).unref();
   setTimeout(tick, 5000).unref();
   return setInterval(tick, 60 * 1000).unref();
 }

@@ -35,5 +35,19 @@ export const config = {
   smtpUrl: env.SMTP_URL || '',
   mailFrom: env.MAIL_FROM || 'TIMU Safety <no-reply@timu.co.in>',
   trustProxy: env.TRUST_PROXY ? Number(env.TRUST_PROXY) : (isProd ? 1 : 0),
+  // AI features (funny Advice Corner answers, daily TIMU drafts). Off until a key is set.
+  ai: {
+    apiKey: env.NODE_ENV === 'test' ? '' : env.ANTHROPIC_API_KEY || '',
+    model: env.AI_MODEL || 'claude-opus-5-6',
+  },
+  daily: {
+    enabled: env.DAILY_TIMUS !== 'false',
+    count: Math.min(Math.max(Number(env.DAILY_TIMU_COUNT || 10), 1), 20),
+    hourUtc: Number(env.DAILY_TIMU_HOUR_UTC || 1),
+    // 'review' waits for a staff member; 'auto' publishes whatever passes the safety filters cleanly.
+    publish: env.DAILY_TIMU_PUBLISH === 'auto' ? 'auto' : 'review',
+  },
+  // 'promo' = the labelled promotional counter; 'real' = actual sign-ups.
+  counterMode: env.COUNTER_MODE === 'real' ? 'real' : 'promo',
   disableRateLimits: env.DISABLE_RATE_LIMITS === 'true',
 };

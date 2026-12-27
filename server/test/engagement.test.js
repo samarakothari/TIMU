@@ -47,13 +47,3 @@ test('leaderboard is TIMUs only, ranked by total reactions, and hides private da
   assert.ok(!s.includes(a.user.username) || res.body.items[0].author.anon, 'anonymous author not revealed');
   assert.equal(res.body.items[0].author.username, undefined);
 });
-
-test('community member counts include demo members on recount', async () => {
-  const u = await makeUser({ birthDate: '2005-01-01' });
-  const before = await anon().get('/api/communities/books');
-  await query(`UPDATE communities SET demo_members=500 WHERE slug='books'`);
-  await u.post('/api/communities/books/join', {});
-  const after = await anon().get('/api/communities/books');
-  assert.equal(after.body.community.memberCount, before.body.community.memberCount + 501);
-  await query(`UPDATE communities SET demo_members=0 WHERE slug='books'`);
-});
