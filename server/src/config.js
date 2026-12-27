@@ -47,7 +47,5 @@ export const config = {
     // 'review' waits for a staff member; 'auto' publishes whatever passes the safety filters cleanly.
     publish: env.DAILY_TIMU_PUBLISH === 'auto' ? 'auto' : 'review',
   },
-  // 'promo' = the labelled promotional counter; 'real' = actual sign-ups.
-  counterMode: env.COUNTER_MODE === 'real' ? 'real' : 'promo',
   disableRateLimits: env.DISABLE_RATE_LIMITS === 'true',
 };

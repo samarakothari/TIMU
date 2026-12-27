@@ -43,9 +43,9 @@ const schema = z.object({
     persona: z.string().describe('Who is talking: a fresh name for this voice, 2-6 words'),
     emoji: z.string().describe('One emoji'),
     title: z.string().describe('A memorable headline for this answer, under 60 characters'),
-    opener: z.string().describe('The funny opening line, one sentence'),
-    advice: z.string().describe('The actual advice in character: 2-4 short sentences with something concrete to do or say'),
-    closer: z.string().describe('A short closing line worth quoting, or an empty string'),
+    opener: z.string().describe('The funny opening line, one sentence, under 15 words'),
+    advice: z.string().describe('The actual advice in character: 1-2 short sentences, under 30 words, with something concrete to do or say'),
+    closer: z.string().describe('Usually an empty string. A closing line only if it is the funniest part'),
   })),
 });
 
@@ -57,6 +57,7 @@ What good looks like
 - The jokes come from THIS question's details. A line that would work under any other question is not good enough.
 - Each character has a different idea about what to do, not the same tip in a different hat. Someone reading all of them should come away with several real options.
 - Every answer contains a step the person could take today, or words they could actually say or text.
+- Short. One joke, one useful step, done. Under 45 words for the whole answer. If a line isn't funny or useful, cut it.
 - Natural internet English, the way a funny friend types. Short sentences. Surprising comparisons, mock seriousness, commitment to the bit.
 - Different shapes: not every answer opens with an exclamation, a list, or "First,".
 

@@ -81,7 +81,7 @@ export function Badges() {
     <main className="main-col">
       <div className="pad-x mb-16">
         <h1 className="h-page">Badges & milestones</h1>
-        <p className="muted small">You’ve earned {earned} of {d.badges.length}. Badges celebrate being kind and taking part — there are no rankings, streaks or leaderboards on TIMU.</p>
+        <p className="muted small">You’ve earned {earned} of {d.badges.length}. Badges celebrate being kind and taking part, and only you can see your milestones.</p>
       </div>
       <div className="pad-x grid-2">
         {d.badges.map((b) => (

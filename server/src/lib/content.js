@@ -97,6 +97,8 @@ export const BADGES = {
   community_builder: { name: 'Community Builder', emoji: '🏗️', description: 'Built something in TIMU’s early days.', retired: true },
   prompt_pal: { name: 'Prompt Pal', emoji: '🌤️', description: 'Answered 5 daily prompts.' },
   pollster: { name: 'Pollster', emoji: '📊', description: 'Created a poll.' },
+  first_invite: { name: 'Plus One', emoji: '🎟️', description: 'Brought a friend to TIMU.' },
+  invite_5: { name: 'Party Starter', emoji: '🪩', description: 'Brought five friends to TIMU.' },
   guardian: { name: 'Guardian', emoji: '🛡️', description: 'Reports that helped keep TIMU safe.' },
   streak_7: { name: 'On a Roll', emoji: '🔥', description: 'Kept a 7-day streak.' },
   streak_30: { name: 'Main Character', emoji: '🌟', description: 'Kept a 30-day streak.' },

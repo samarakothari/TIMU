@@ -20,6 +20,7 @@ import { Guidelines, Privacy, Terms, Support, NotFound } from './pages/Static';
 import Admin from './pages/Admin';
 import Leaderboard from './pages/Leaderboard';
 import Timus from './pages/Timus';
+import Invite, { Join } from './pages/Invite';
 import Advice, { AskAdvice } from './pages/Advice';
 
 /** Requires a signed-in, onboarded account. */
@@ -58,6 +59,7 @@ export default function App() {
       <Route path="/signup" element={<GuestOnly><Signup /></GuestOnly>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/join/:username" element={<Join />} />
       <Route path="/welcome" element={<Protected allowNew><Onboarding /></Protected>} />
 
       {/* Home: TIMU and six doors into the app (full screen for visitors) */}
@@ -84,6 +86,7 @@ export default function App() {
         <Route path="/inbox" element={P(<Inbox />)} />
         <Route path="/saved" element={P(<Saved />)} />
         <Route path="/drafts" element={P(<Drafts />)} />
+        <Route path="/invite" element={P(<Invite />)} />
         <Route path="/badges" element={P(<Badges />)} />
         <Route path="/guidelines" element={<Guidelines />} />
         <Route path="/privacy" element={<Privacy />} />

@@ -17,12 +17,13 @@ const HOT = `((p.reactions_total + p.comments_count * 2 + p.bookmarks_count * 1.
   / power(GREATEST(extract(epoch FROM now() - p.created_at) / 3600.0, 0) + 2, 1.4))`;
 
 const feedQuery = z.object({
-  tab: z.enum(['foryou', 'following', 'trending', 'latest']).default('foryou'),
+  tab: z.enum(['foryou', 'following', 'trending', 'latest', 'shuffle']).default('foryou'),
   category: z.string().max(40).optional(),
   tag: z.string().max(40).optional(),
   purpose: z.enum(PURPOSE_KEYS).optional(),
   type: z.enum(POST_TYPE_KEYS).optional(),
   q: z.string().max(100).optional(),
+  seed: z.string().regex(/^[a-z0-9]{1,16}$/i).optional(), // keeps one shuffle in the same order from page to page
   window: z.enum(['day', 'week', 'month', 'all']).optional(),
   cursor: z.coerce.number().int().min(0).max(5000).default(0),
   limit: z.coerce.number().int().min(1).max(30).default(12),
@@ -57,6 +58,8 @@ export async function runFeed(viewer, opts) {
     // Hall of Chaos: the most-reacted stories of all time.
     where.push('p.reactions_total > 0');
     order = 'p.reactions_total DESC, p.comments_count DESC, p.created_at DESC';
+  } else if (opts.tab === 'shuffle') {
+    order = `md5(p.id::text || ${P(opts.seed || 'timu')}), p.id`;
   } else if (opts.tab === 'trending') {
     const w = opts.window && opts.window !== 'all' ? windows[opts.window] : '7 days';
     if (opts.window !== 'all') where.push(`p.created_at > now() - interval '${w}'`);

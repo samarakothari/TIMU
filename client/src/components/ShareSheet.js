@@ -7,6 +7,8 @@ import { AnswerCard, TimuCard } from './SharedCard';
 import { api, qs } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { linkTo, whatsapp } from '../lib/site';
+import { answerPicture, postPicture } from '../lib/storyPicture';
 
 const ShareCtx = createContext(null);
 export const useShare = () => useContext(ShareCtx);
@@ -59,6 +61,29 @@ export function PersonLine({ person, right, onClick, ...rest }) {
   );
 }
 
+/** The finished picture, ready for a story or a group chat. */
+function Picture({ blob, url, onBack, onShared }) {
+  const { toast, error } = useToast();
+  const [src, setSrc] = useState(null);
+  useEffect(() => { const u = URL.createObjectURL(blob); setSrc(u); return () => URL.revokeObjectURL(u); }, [blob]);
+  const file = useMemo(() => new File([blob], 'timu.png', { type: 'image/png' }), [blob]);
+  const canShare = !!navigator.canShare?.({ files: [file] });
+  const send = async () => {
+    try { await navigator.share({ files: [file], text: url }); onShared(); } catch (e) { if (e.name !== 'AbortError') error('Couldn’t open sharing. Save the picture instead.'); }
+  };
+  return (
+    <div className="story-pic">
+      {src && <img src={src} alt="Ready to share, with the TIMU written on a pink and purple card" />}
+      <p className="tiny muted">No usernames on it. Safe for your story.</p>
+      <div className="row gap-8 center wrap">
+        <button type="button" className="btn btn-ghost" onClick={onBack}>Back</button>
+        {src && <a className={`btn ${canShare ? 'btn-soft' : 'btn-primary'}`} href={src} download="timu.png" onClick={() => { toast('Picture saved'); onShared(); }}><Icon name="download" size={17} /> Save</a>}
+        {canShare && <button type="button" className="btn btn-primary" onClick={send}><Icon name="share" size={17} /> Share</button>}
+      </div>
+    </div>
+  );
+}
+
 function ShareBody({ item, onClose }) {
   const { user } = useAuth();
   const { toast, error } = useToast();
@@ -73,13 +98,18 @@ function ShareBody({ item, onClose }) {
   useEffect(() => { if (user) api.get('/chats').then((d) => setChats(d.chats.filter((c) => c.canSend && !c.other.deleted))).catch(() => setChats([])); }, [user]);
 
   const postId = item.post?.id || item.answer?.postId;
-  const url = `${window.location.origin}/p/${postId}`;
+  const url = linkTo(`/p/${postId}`);
+  const [picture, setPicture] = useState(null);
   const count = () => api.post(`/posts/${postId}/share`).catch(() => {});
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); toast('Link copied'); count(); } catch { error('Couldn’t copy the link.'); }
   };
   const native = async () => {
     try { await navigator.share({ title: item.post?.title || item.answer?.title || 'TIMU', url }); count(); } catch { /* cancelled */ }
+  };
+  const makePicture = async () => {
+    setBusy(true);
+    try { setPicture({ blob: await (item.answer ? answerPicture(item.answer) : postPicture(item.post)), url }); } catch (e) { error(e); } finally { setBusy(false); }
   };
   const list = useMemo(() => {
     const recent = q.trim() ? [] : (chats || []).map((c) => c.other);
@@ -110,6 +140,7 @@ function ShareBody({ item, onClose }) {
     } catch (e) { error(e); } finally { setBusy(false); }
   };
 
+  if (picture) return <Picture {...picture} onBack={() => setPicture(null)} onShared={count} />;
   if (support) return <><CrisisCard resources={support} /><button className="btn btn-primary btn-block mt-16" onClick={onClose}>Done</button></>;
   return (
     <div className="share">
@@ -148,6 +179,8 @@ function ShareBody({ item, onClose }) {
         <div className="notice info"><span>👋</span><span><button className="bold" onClick={() => { onClose(); navigate('/login'); }}>Log in</button> to send this straight to a friend’s chat.</span></div>
       )}
       <div className="share-alt">
+        {!item.post?.contentWarning && <button className="btn btn-soft btn-sm" onClick={makePicture} disabled={busy}><Icon name="image" size={16} /> Story picture</button>}
+        <a className="btn btn-ghost btn-sm" href={whatsapp(`${item.answer ? 'This advice 😭' : 'This is so you 😭'} ${url}`)} target="_blank" rel="noopener noreferrer" onClick={count}>WhatsApp</a>
         <button className="btn btn-ghost btn-sm" onClick={copy}><Icon name="link" size={16} /> Copy link</button>
         {!!navigator.share && <button className="btn btn-ghost btn-sm" onClick={native}><Icon name="share" size={16} /> Other apps</button>}
       </div>

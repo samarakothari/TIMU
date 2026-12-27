@@ -10,7 +10,7 @@ import { hiddenAuthorFilter, livePostFilter } from '../lib/visibility.js';
 import { analyzeText } from '../lib/moderation.js';
 import { notify } from '../lib/notify.js';
 import { BADGES, NOTIF_DEFAULTS } from '../lib/content.js';
-import { award } from '../lib/badges.js';
+import { award, inviteCount } from '../lib/badges.js';
 import { seal, unseal } from '../lib/anon.js';
 import { computeStreak } from '../lib/streak.js';
 
@@ -283,6 +283,9 @@ me.delete('/blocks/anon/:handle', ah(async (req, res) => {
 }));
 
 // Your streak — private to you, never shown on your profile or ranked against anyone.
+// How many friends joined from your link. A number only: it never says who.
+me.get('/invites', ah(async (req, res) => res.json({ joined: await inviteCount(req.user.id) })));
+
 me.get('/streak', ah(async (req, res) => {
   const s = await computeStreak(req.user.id);
   const best = Math.max(req.user.best_streak || 0, s.current);

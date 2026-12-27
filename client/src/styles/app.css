@@ -1062,6 +1062,9 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
   .deck-nav { position: sticky; bottom: calc(var(--bottombar-h) + 8px); z-index: 5; padding: 6px; border-radius: 99px;
     background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow); border: 1px solid var(--line); }
   .deck-btn { height: 42px; }
+  /* Advice cards are long, so there the buttons sit above the card instead of floating over the answers */
+  .advice-page .deck-wrap { display: flex; flex-direction: column; }
+  .advice-page .deck-nav { position: static; order: -1; margin: 0 0 12px; }
   .cat-head p { display: none; }
   .cat-head { min-height: 52px; }
   .post-card.deck-card { min-height: 0; }
@@ -1069,29 +1072,14 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
 }
 .post-card.deck-card .post-labels { display: none; }
 @media (max-width: 720px) {
-  .deck-page .cat-head { display: none; }  /* the highlighted chip above already names the category */
+  .deck-page .cat-head:not(.tag-head) { display: none; }  /* the highlighted chip above already names the category */
   .deck-page .deck-toolbar { margin-top: 4px; }
 }
 
 /* ==========================================================================
-   5.0 — chats, sending TIMUs, the advice panel, the counter
+   5.0 — chats, sending TIMUs, the advice panel
    ========================================================================== */
-/* Counter */
-.counter { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 99px; background: var(--surface-2); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
-.counter b { font-family: var(--display); font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.counter-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--rose); animation: beat 2.4s ease-in-out infinite; }
-.counter-promo { font-size: 10.5px; font-weight: 700; color: var(--ink-3); border-left: 1px solid var(--line-2); padding-left: 6px; }
-@keyframes beat { 0%, 60%, 100% { transform: scale(1); } 30% { transform: scale(1.5); } }
-.sidebar .counter { align-self: flex-start; margin: 0 8px 10px; }
-.hub .counter { margin-top: 16px; }
-@media (max-width: 1020px) and (min-width: 721px) {
-  .sidebar .counter { align-self: center; margin: 0 0 8px; flex-direction: column; height: auto; padding: 7px 9px; gap: 2px; border-radius: 14px; }
-  .sidebar .counter-label, .sidebar .counter-dot { display: none; }
-  .sidebar .counter-promo { border: 0; padding: 0; }
-}
 @media (max-width: 720px) {
-  .topbar .counter { height: 28px; padding: 0 9px; }
-  .topbar .counter-promo { padding-left: 5px; }
   /* Pop-ups drop from the top on phones so they never cover the message box or Next button */
   .toasts { bottom: auto; top: calc(var(--topbar-h) + 10px); }
   .share { gap: 10px; }
@@ -1232,5 +1220,48 @@ a.tcard:hover { border-color: var(--accent); transform: translateY(-1px); }
 .empty .em { animation: wobble .7s var(--ease) .15s both; }
 @keyframes wobble { 0% { transform: scale(.6) rotate(-14deg); } 60% { transform: scale(1.12) rotate(7deg); } 100% { transform: none; } }
 .pick-row:disabled { opacity: .6; }
-@media (max-width: 385px) { .topbar .counter-label { display: none; } }
 .sidebar-create .btn .label { color: inherit; }
+
+/* ==========================================================================
+   6.0 — TIMU of the day, invites, story pictures
+   ========================================================================== */
+.today { margin-top: 14px; padding: 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); text-align: left; }
+.today-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.today-top span { font-size: 12px; color: var(--ink-3); }
+.today-story { display: block; margin: 10px 0 14px; font-size: 16px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.today-story b { display: block; font-family: var(--display); font-size: 18px; color: var(--ink); margin-bottom: 3px; }
+.today-votes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.today-votes button { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 12px; border-radius: 14px; background: var(--surface-2); font-weight: 650; font-size: 14.5px; color: var(--ink); }
+.today-votes button.on { box-shadow: inset 0 0 0 2px var(--fuchsia); }
+.today-votes i { position: absolute; inset: 0 auto 0 0; background: var(--grad-soft); }
+.today-votes span, .today-votes b { position: relative; }
+.today-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13.5px; color: var(--ink-2); }
+.today-foot .btn { flex-shrink: 0; }
+.hub-more { display: flex; align-items: center; gap: 12px; margin: 10px 0 24px; padding: 12px 16px; border-radius: 18px; background: var(--grad-soft); text-align: left; }
+.hub-more > span:first-child { font-size: 24px; }
+.hub-more b, .hub-more small { display: block; }
+.hub-more small { color: var(--ink-3); font-size: 13px; }
+.hub-invite { margin-top: 12px; font-size: 14.5px; color: var(--ink-2); }
+.join-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--grad-soft); }
+.join-card > span { font-size: 26px; }
+.invite-hero { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 28px 18px; border-radius: 24px; background: var(--grad); color: #fff; }
+.invite-hero .em { font-size: 44px; line-height: 1; }
+.invite-hero h2 { font-size: 24px; line-height: 1.2; }
+.invite-hero .btn { background: #fff; color: #1b1320; }
+.invite-hero .btn.wa-btn { background: #128c4b; color: #fff; }
+.invite-link { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; padding: 6px 6px 6px 16px; border-radius: 99px; background: rgba(27, 19, 32, .28); font-weight: 600; font-size: 14px; }
+.invite-link span { flex: 1; min-width: 0; text-align: left; }
+.invite-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.invite-goals div { display: grid; justify-items: center; gap: 2px; padding: 14px 8px; border-radius: 16px; background: var(--surface-2); opacity: .6; }
+.invite-goals div.got { opacity: 1; background: var(--grad-soft); }
+.invite-goals span { font-size: 28px; }
+.invite-goals small { color: var(--ink-3); }
+.story-pic { display: grid; justify-items: center; gap: 12px; }
+.story-pic img { width: auto; max-width: 100%; max-height: 52vh; border-radius: 18px; box-shadow: var(--shadow); }
+.share-alt { flex-wrap: wrap; }
+.voice { min-height: 0; }
+.voice h3 { font-size: 23px; }
+.deck-toolbar .seg button { white-space: nowrap; }
+@media (max-width: 480px) { .deck-toolbar .seg { width: 100%; } .deck-toolbar .seg button { flex: 1; } .deck-toolbar .seg:has(button:nth-child(3)) + .btn { display: none; } } /* the + tab below does the same job */
+.today-votes button { white-space: nowrap; }
+@media (max-width: 480px) { .today-votes button { padding: 0 6px; gap: 6px; font-size: 14px; } }
