@@ -202,7 +202,7 @@ export function AskAdvice() {
           <b>Ask Advice Corner</b>
         </div>
         <form className="card advice-card ask-card" onSubmit={submit}>
-          <p className="notice info"><Icon name="ghost" size={18} /><span>Your question is always posted <b>anonymously</b>. AI writes the panel’s answers, and other people can answer too. It’s checked against the <Link to="/guidelines" className="bold">guidelines</Link>, so don’t include names, schools or contact details.</span></p>
+          <p className="notice info"><Icon name="ghost" size={18} /><span>Your question is always posted <b>anonymously</b>. The panel answers, and other people can too (<Link to="/privacy" className="bold">how it works</Link>). It’s checked against the <Link to="/guidelines" className="bold">guidelines</Link>, so don’t include names, schools or contact details.</span></p>
           <div className="field mt-16">
             <label>Topic</label>
             <div className="topic-strip wrap">

@@ -81,7 +81,7 @@ export default function AdvicePanel({ question, panel, onPanel }) {
         <span className="em" aria-hidden="true">{status === 'unavailable' ? '🪑' : '🫠'}</span>
         <div className="grow">
           <b>{status === 'unavailable' ? 'The panel’s chairs are empty' : 'The panel fell apart backstage'}</b>
-          <p className="small muted">{status === 'unavailable' ? 'AI answers aren’t switched on right now. Real people can still answer below.' : 'We couldn’t write answers for this one, so there’s nothing to show. Real people can still answer below.'}</p>
+          <p className="small muted">{status === 'unavailable' ? 'The panel is taking a break. People can still answer below.' : 'We couldn’t write answers for this one, so there’s nothing to show. Real people can still answer below.'}</p>
         </div>
         {question.isMine && status !== 'unavailable' && <button className="btn btn-sm advice-btn" disabled={busy} onClick={retry}>{busy ? 'Trying…' : 'Try again'}</button>}
       </section>
@@ -138,7 +138,7 @@ export default function AdvicePanel({ question, panel, onPanel }) {
         {user && <button className="act" onClick={() => setReporting(a.id)} aria-label="Report this answer"><Icon name="flag" size={16} /></button>}
       </div>
       <div className="vpanel-foot">
-        <span className="tiny muted">{panel.source === 'editorial' ? 'An example panel, written with AI by TIMU' : 'Written by AI for this question. Funny, not a professional.'}</span>
+        <span className="tiny muted">For laughs and ideas, not professional advice.</span>
         <button className="btn btn-sm advice-btn" onClick={() => go(i + 1)}>{i === list.length - 1 ? 'Hear them again' : 'Next voice'} <Icon name="right" size={15} /></button>
       </div>
       <ReportDialog open={!!reporting} onClose={() => setReporting(null)} targetType="advice_answer" targetId={reporting} label="answer" />
