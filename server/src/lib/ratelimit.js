@@ -9,7 +9,8 @@ import { tooMany } from './errors.js';
 const buckets = new Map();
 
 export const LIMITS = {
-  signup: { max: 5, windowMs: 60 * 60 * 1000 },
+  // Per IP address, and a whole school or mobile network can share one.
+  signup: { max: 30, windowMs: 60 * 60 * 1000 },
   login: { max: 10, windowMs: 15 * 60 * 1000 },
   post: { max: 8, windowMs: 60 * 60 * 1000 },
   comment: { max: 40, windowMs: 15 * 60 * 1000 },

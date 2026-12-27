@@ -250,7 +250,15 @@ for (const [key, list] of Object.entries(panels)) {
   const post = await one(`SELECT id FROM posts WHERE legacy_id=$1 AND is_demo`, [`demo:${key}`]);
   if (!post) continue;
   const run = await one(`INSERT INTO advice_runs(post_id, status, source) VALUES ($1,'ready','editorial') ON CONFLICT DO NOTHING RETURNING post_id`, [post.id]);
-  if (!run) continue;
+  if (!run) {
+    // Already there: bring the wording up to date and keep people's reactions.
+    if (!await one(`SELECT 1 FROM advice_runs WHERE post_id=$1 AND source='editorial'`, [post.id])) continue;
+    for (const [i, a] of list.entries()) {
+      await query(`UPDATE advice_answers SET persona=$3, emoji=$4, title=$5, opener=$6, advice=$7, closer=$8 WHERE post_id=$1 AND position=$2`,
+        [post.id, i, a.persona, a.emoji, a.title, a.opener, a.advice, a.closer]);
+    }
+    continue;
+  }
   for (const [i, a] of list.entries()) {
     await query(`INSERT INTO advice_answers(post_id, position, persona, emoji, title, opener, advice, closer) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
       [post.id, i, a.persona, a.emoji, a.title, a.opener, a.advice, a.closer]);

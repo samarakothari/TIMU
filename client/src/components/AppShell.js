@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import Icon from './Icon';
 import { Avatar, Menu, MenuItem, MenuSep } from './ui';
-import Counter from './Counter';
 import { StreakButton, StreakCelebration } from './Streak';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
@@ -39,7 +38,6 @@ function Sidebar() {
       <div className="sidebar-create"><Link to="/create" className="btn btn-primary btn-lg btn-block"><Icon name="plus" size={20} /><span className="label">Post</span></Link></div>
       <StreakButton variant="nav" />
       <div className="sidebar-foot">
-        <Counter />
         {user ? (
           <Menu align="left" width={240} trigger={
             <button className="nav-item" style={{ width: '100%' }} aria-label="Account menu">
@@ -49,6 +47,7 @@ function Sidebar() {
             <MenuItem icon="inbox" to="/inbox">Messages from TIMU</MenuItem>
             <MenuItem icon="bookmark" to="/saved">Saved posts</MenuItem>
             <MenuItem icon="file" to="/drafts">Drafts</MenuItem>
+            <MenuItem icon="userPlus" to="/invite">Invite friends</MenuItem>
             <MenuItem icon="award" to="/badges">Badges</MenuItem>
             <MenuItem icon="settings" to="/settings">Settings & privacy</MenuItem>
             <MenuItem icon={theme === 'dark' ? 'sun' : 'moon'} onClick={toggle}>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</MenuItem>
@@ -72,7 +71,7 @@ function TopBar() {
   const { user } = useAuth();
   return (
     <header className="topbar">
-      <div className="row gap-10"><Link to="/" aria-label="TIMU home"><Wordmark short /></Link><Counter /></div>
+      <div className="row gap-10"><Link to="/" aria-label="TIMU home"><Wordmark short /></Link></div>
       <div className="row gap-4">
         <Link to="/search" className="icon-btn" aria-label="Search"><Icon name="search" /></Link>
         {user ? (

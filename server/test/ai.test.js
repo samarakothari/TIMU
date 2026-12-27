@@ -4,7 +4,6 @@ import { makeUser, anon, query } from './helpers.js';
 import { ai, AiError } from '../src/lib/ai.js';
 import { runAdvice, sweepAdvice } from '../src/lib/advice.js';
 import { runDaily, tooSimilar } from '../src/lib/daily.js';
-import { promoCount, COUNTER_START } from '../src/lib/counter.js';
 
 const real = { ...ai };
 after(() => Object.assign(ai, real));
@@ -117,16 +116,6 @@ test('daily TIMUs: once a day, ten drafts, nothing public until a person approve
   await mod.post(`/api/admin/daily/${items[1].id}`, { publish: false });
   assert.equal((await mod.get('/api/admin/daily')).body.items.length, 8);
   assert.equal(tooSimilar('a b c d e f', 'a b c d e g'), true);
-});
-
-test('counter starts at 2,800, never goes down and says what it is', async () => {
-  const t0 = new Date('2027-01-01T00:00:00Z').getTime();
-  assert.equal(promoCount(t0, t0), COUNTER_START); assert.equal(COUNTER_START, 2800);
-  let last = 0;
-  for (let m = 0; m < 60 * 24 * 7; m += 3) { const n = promoCount(t0, t0 + m * 60e3); assert.ok(n >= last && n - Math.max(last, 2800) <= 1); last = n; }
-  assert.ok(last > 3200);
-  const { body } = await anon().get('/api/counter');
-  assert.equal(body.kind, 'promo'); assert.ok(body.count >= 2800);
 });
 
 test('Communities is gone from the API, and its posts are still readable', async () => {

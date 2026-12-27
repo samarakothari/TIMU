@@ -5,6 +5,7 @@ import { Wordmark } from '../components/AppShell';
 import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
+import { forgetInvite, invitedBy } from '../lib/site';
 
 function AuthLayout({ children }) {
   return (
@@ -71,15 +72,17 @@ export function Signup() {
     setErr(''); setField('');
     setBusy(true);
     try {
-      await signup({ ...f, username: f.username.trim().toLowerCase() });
+      await signup({ ...f, username: f.username.trim().toLowerCase(), ...(inviter ? { invitedBy: inviter } : {}) });
+      forgetInvite();
       navigate('/welcome', { replace: true });
     } catch (e2) { setErr(e2.message); setField(e2.body?.field || ''); } finally { setBusy(false); }
   };
+  const inviter = invitedBy();
   const maxDate = new Date(Date.now() - 13 * 365.25 * 864e5).toISOString().slice(0, 10);
   return (
     <AuthLayout>
       <h1>Join TIMU</h1>
-      <p className="muted mt-4">Your life. Your stories. Your people.</p>
+      <p className="muted mt-4">{inviter ? <>👋 <b>@{inviter}</b> invited you.</> : 'Your life. Your stories. Your people.'}</p>
       <form className="stack gap-12 mt-24" onSubmit={submit} noValidate>
         {err && <div className="form-error" role="alert"><Icon name="alert" size={18} />{err}</div>}
         <div className="grid-2">
