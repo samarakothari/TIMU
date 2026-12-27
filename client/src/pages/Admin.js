@@ -9,7 +9,7 @@ import { fullDate, timeAgo, compact } from '../lib/format';
 
 const SECTIONS = [
   ['', 'Overview', 'chart'], ['reports', 'Reports', 'flag'], ['appeals', 'Appeals', 'shield'], ['support', 'Support', 'help'],
-  ['users', 'Users', 'users'], ['communities', 'Communities', 'globe'], ['categories', 'Categories', 'layers'], ['prompts', 'Prompts', 'sparkle'], ['history', 'Mod log', 'clock'],
+  ['users', 'Users', 'users'], ['daily', 'Daily TIMUs', 'sparkle'], ['categories', 'Categories', 'layers'], ['prompts', 'Prompts', 'sparkle'], ['history', 'Mod log', 'clock'],
 ];
 
 function useLoad(path, deps = []) {
@@ -30,11 +30,11 @@ function Overview() {
   const t = data.totals;
   const kpis = [
     ['Users', t.users, `+${t.new_users_week} this week`], ['Active today', t.dau, `${t.wau} this week · ${t.mau} this month`],
-    ['Posts', t.posts, `${t.anon_posts} anonymous`], ['Comments', t.comments], ['Reactions', t.reactions], ['Communities', t.communities],
+    ['Posts', t.posts, `${t.anon_posts} anonymous`], ['Comments', t.comments], ['Reactions', t.reactions],
   ];
   const alerts = [
     ['Open reports', t.open_reports, 'reports', t.urgent_reports ? `${t.urgent_reports} urgent` : null], ['Held for review', t.pending, 'reports'],
-    ['Pending appeals', t.pending_appeals, 'appeals'], ['Support tickets', t.open_tickets, 'support'], ['Suspended', t.suspended, 'users'], ['Banned', t.banned, 'users'],
+    ['Daily TIMUs to review', t.daily_pending, 'daily'], ['Pending appeals', t.pending_appeals, 'appeals'], ['Support tickets', t.open_tickets, 'support'], ['Suspended', t.suspended, 'users'], ['Banned', t.banned, 'users'],
   ];
   const maxG = Math.max(1, ...data.growth.map((g) => g.active));
   const maxS = Math.max(1, ...data.growth.map((g) => g.signups));
@@ -68,11 +68,6 @@ function Overview() {
           <div className="row gap-6 wrap mt-8">{data.ages.map((a) => <span key={a.age} className="chip sm">{a.age}: {a.n}</span>)}</div>
         </section>
       </div>
-      <section className="card pad">
-        <h2 className="h-section">Communities</h2>
-        <div className="table-wrap"><table className="table"><thead><tr><th>Community</th><th>Members</th><th>Posts</th><th>Posts/wk</th><th>Chat/wk</th><th>Open reports</th></tr></thead>
-          <tbody>{data.communities.map((c) => <tr key={c.slug}><td><Link to={`/communities/${c.slug}`}>{c.emoji} {c.name}</Link>{c.status !== 'active' && <span className="status-pill removed"> {c.status}</span>}</td><td>{c.member_count}</td><td>{c.post_count}</td><td>{c.posts_week}</td><td>{c.chat_week}</td><td>{c.open_reports || '—'}</td></tr>)}</tbody></table></div>
-      </section>
     </div>
   );
 }
@@ -120,7 +115,7 @@ function Reports() {
     <div className="stack gap-12">
       <div className="row gap-8 wrap">
         {['open', 'actioned', 'dismissed'].map((s) => <button key={s} className={`chip ${f.status === s ? 'active' : ''}`} onClick={() => setF({ ...f, status: s })}>{s}</button>)}
-        <select className="select" style={{ width: 'auto' }} value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} aria-label="Type">{['all', 'post', 'comment', 'user', 'community', 'chat_message'].map((t) => <option key={t}>{t}</option>)}</select>
+        <select className="select" style={{ width: 'auto' }} value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} aria-label="Type">{['all', 'post', 'comment', 'user', 'dm_message', 'advice_answer'].map((t) => <option key={t}>{t}</option>)}</select>
         <select className="select" style={{ width: 'auto' }} value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} aria-label="Source"><option value="all">all sources</option><option value="user">user reports</option><option value="system">auto-moderation</option></select>
         <button className="icon-btn sm" onClick={reload} aria-label="Refresh"><Icon name="refresh" size={17} /></button>
       </div>
@@ -286,30 +281,46 @@ function Users() {
   );
 }
 
-// ---------- Communities ----------
-function CommunitiesAdmin() {
-  const { data, err, reload } = useLoad('/admin/communities');
+// ---------- Daily TIMUs ----------
+function Daily() {
+  const { data, err, reload } = useLoad('/admin/daily');
   const { toast, error } = useToast();
-  const update = async (c, patch, what) => {
-    const reason = window.prompt(`Reason for: ${what}`);
-    if (!reason || reason.trim().length < 3) return;
-    try { await api.post(`/admin/communities/${c.id}`, { ...patch, reason }); toast('Updated'); reload(); } catch (e) { error(e); }
-  };
+  const [edits, setEdits] = useState({});
+  const [busy, setBusy] = useState(null);
+  const [cats, setCats] = useState([]);
+  useEffect(() => { api.get('/categories').then((d) => setCats(d.categories)).catch(() => {}); }, []);
   if (!data) return <Loading err={err} />;
+  const s = data.setup;
+  const val = (d) => ({ title: d.title, body: d.body, categorySlug: d.categorySlug, ...edits[d.id] });
+  const set = (d, patch) => setEdits((x) => ({ ...x, [d.id]: { ...x[d.id], ...patch } }));
+  const decide = async (d, publish) => {
+    setBusy(d.id);
+    try {
+      if (publish && edits[d.id]) await api.patch(`/admin/daily/${d.id}`, val(d));
+      await api.post(`/admin/daily/${d.id}`, { publish });
+      toast(publish ? 'Published' : 'Binned');
+      reload();
+    } catch (e) { error(e); } finally { setBusy(null); }
+  };
   return (
-    <div className="card table-wrap"><table className="table"><thead><tr><th>Community</th><th>Owner</th><th>Members</th><th>Reports</th><th>Chat</th><th>Status</th><th /></tr></thead>
-      <tbody>{data.items.map((c) => (
-        <tr key={c.id}>
-          <td><Link to={`/communities/${c.slug}`}>{c.emoji} {c.name}</Link>{c.isOfficial && <span className="badge-team" style={{ marginLeft: 6 }}>Official</span>}<div className="tiny muted">created {fullDate(c.createdAt)}</div></td>
-          <td className="small">{c.owner ? `@${c.owner}` : 'TIMU'}</td><td>{c.memberCount}</td><td>{c.openReports || '—'}</td>
-          <td><Switch label="Chat enabled" checked={c.chatEnabled} onChange={(v) => update(c, { chatEnabled: v }, v ? 'enable chat' : 'disable chat')} /></td>
-          <td><span className={`status-pill ${c.status === 'active' ? 'ok' : 'removed'}`}>{c.status}</span></td>
-          <td className="row gap-6">
-            <button className="btn btn-ghost btn-sm" onClick={() => update(c, { isOfficial: !c.isOfficial }, c.isOfficial ? 'remove official' : 'mark official')}>{c.isOfficial ? 'Unofficial' : 'Make official'}</button>
-            <button className={`btn btn-sm ${c.status === 'active' ? 'btn-danger-soft' : 'btn-soft'}`} onClick={() => update(c, { status: c.status === 'active' ? 'removed' : 'active' }, c.status === 'active' ? 'remove community' : 'restore community')}>{c.status === 'active' ? 'Remove' : 'Restore'}</button>
-          </td>
-        </tr>
-      ))}</tbody></table></div>
+    <div className="stack gap-12">
+      <div className={`notice ${s.aiReady && s.enabled ? 'info' : 'warn'}`}><Icon name="info" size={18} /><span>
+        {!s.enabled ? 'Daily TIMUs are switched off (DAILY_TIMUS=false on the server).' : !s.aiReady ? 'Daily TIMUs need an Anthropic API key. Add ANTHROPIC_API_KEY to the server’s environment and redeploy.'
+          : `${s.count} new drafts are written every day after ${String(s.hourUtc).padStart(2, '0')}:00 UTC. ${s.publish === 'auto' ? 'Drafts that pass the safety checks are published automatically.' : 'Nothing goes live until you publish it here.'} They post from the TIMU Originals account and are marked as AI-written.`}
+      </span></div>
+      {!data.items.length ? <Empty emoji="☕" title="No drafts waiting">New ones land here after each daily run.</Empty> : data.items.map((d) => {
+        const v = val(d);
+        return (
+          <article key={d.id} className="card queue-item">
+            <select className="select" value={v.categorySlug} onChange={(e) => set(d, { categorySlug: e.target.value })} aria-label="Category">{cats.map((c) => <option key={c.slug} value={c.slug}>{c.emoji} {c.name}</option>)}</select>
+            <input className="input" value={v.title} maxLength={140} onChange={(e) => set(d, { title: e.target.value })} aria-label="Title" />
+            <textarea className="textarea" rows={5} value={v.body} maxLength={2000} onChange={(e) => set(d, { body: e.target.value })} aria-label="Text" />
+            <div className="row gap-8"><button className="btn btn-primary btn-sm" disabled={busy === d.id} onClick={() => decide(d, true)}>Publish</button><button className="btn btn-danger-soft btn-sm" disabled={busy === d.id} onClick={() => decide(d, false)}>Bin it</button></div>
+          </article>
+        );
+      })}
+      {data.runs.length > 0 && <div className="card pad"><h2 className="h-section">Last runs</h2>{data.runs.map((r) => <div key={r.day} className="row between small" style={{ padding: '6px 0' }}><span>{String(r.day).slice(0, 10)}</span><span className="muted">{r.status} · {r.drafts} drafts{r.error ? ` · ${r.error}` : ''}</span></div>)}</div>}
+    </div>
   );
 }
 
@@ -387,7 +398,7 @@ function History() {
   );
 }
 
-const BODIES = { '': Overview, reports: Reports, appeals: Appeals, support: SupportTickets, users: Users, communities: CommunitiesAdmin, categories: Categories, prompts: Prompts, history: History };
+const BODIES = { '': Overview, reports: Reports, appeals: Appeals, support: SupportTickets, users: Users, daily: Daily, categories: Categories, prompts: Prompts, history: History };
 
 export default function Admin() {
   const { user } = useAuth();

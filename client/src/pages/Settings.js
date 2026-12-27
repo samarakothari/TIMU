@@ -94,7 +94,7 @@ function Account() {
 
       <section className="card pad">
         <h2 className="h-section">Your data</h2>
-        <Row title="Download your data" hint="A copy of your posts, comments, reactions, follows and communities.">
+        <Row title="Download your data" hint="A copy of your posts, comments, reactions, follows and the messages you sent.">
           <a className="btn btn-soft btn-sm" href={`${API_BASE}/api/me/export`} download><Icon name="download" size={16} /> Download</a>
         </Row>
         <Row title="Delete account" hint="Permanently deletes your profile and everything you’ve posted. This can’t be undone.">
@@ -155,7 +155,7 @@ function Privacy() {
     <div className="stack gap-20">
       <section className="card pad">
         <h2 className="h-section">Who can see you</h2>
-        <Row title="Private account" hint="Only approved followers see your posts, bio and communities. Anonymous posts are always anonymous either way."><Switch label="Private account" checked={user.isPrivate} onChange={(v) => save({ isPrivate: v }, v ? 'Your account is now private' : 'Your account is now public')} /></Row>
+        <Row title="Private account" hint="Only approved followers see your posts and bio. Anonymous posts are always anonymous either way."><Switch label="Private account" checked={user.isPrivate} onChange={(v) => save({ isPrivate: v }, v ? 'Your account is now private' : 'Your account is now public')} /></Row>
         <Row title="Show me in search & suggestions" hint="When off, people can only find you through a direct link or your public posts."><Switch label="Discoverable" checked={user.discoverable} onChange={(v) => save({ discoverable: v })} /></Row>
         <Row title="Hide follower counts" hint="Other people won’t see how many followers you have or who they are."><Switch label="Hide counts" checked={user.hideCounts} onChange={(v) => save({ hideCounts: v })} /></Row>
         <Row title="Who can mention you" hint="Mentions from others create a notification.">
@@ -163,7 +163,12 @@ function Privacy() {
             <option value="everyone">Everyone</option><option value="following">People I follow</option><option value="none">No one</option>
           </select>
         </Row>
-        <div className="notice info mt-12"><Icon name="info" size={18} /><span>TIMU has no private direct messages. People can only reach you in public threads and community group chats, which are moderated.</span></div>
+        <Row title="Who can message you" hint="People you don’t follow arrive as a request first.">
+          <select className="select" value={user.allowDms} onChange={(e) => save({ allowDms: e.target.value })} aria-label="Who can message you">
+            <option value="everyone">Everyone</option><option value="following">People I follow</option><option value="none">No one</option>
+          </select>
+        </Row>
+        <div className="notice info mt-12"><Icon name="info" size={18} /><span>Adults can only chat with someone under 18 if the under-18 follows them. You can block or report anyone from inside a chat.</span></div>
       </section>
 
       {requests.length > 0 && (

@@ -35,7 +35,6 @@ export const postInput = z.object({
   type: postType.default('text'),
   purpose: purpose.default('sharing'),
   categorySlug: z.string().max(40).nullish(),
-  communitySlug: z.string().max(40).nullish(),
   tags: z.array(tag).max(6, 'Up to 6 tags.').default([]),
   images: z.array(image).max(4, 'Up to 4 images per post.').default([]),
   anon: z.boolean().default(false),

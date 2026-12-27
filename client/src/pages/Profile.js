@@ -98,6 +98,7 @@ export default function Profile() {
   const relAction = async (path, method = 'post', msg) => {
     try { const r = await api[method](`/users/${username}/${path}`); if (r.relation) setP((x) => ({ ...x, relation: r.relation })); if (msg) toast(msg); load(); } catch (e) { error(e); }
   };
+  const message = async () => { try { const r = await api.post(`/chats/with/${username}`); navigate(`/chats/${r.chat.id}`); } catch (e) { error(e); } };
   const follow = () => (!user ? navigate('/login') : p.relation.following || p.relation.requested ? relAction('follow', 'del') : relAction('follow', 'post', p.isPrivate ? 'Follow request sent' : undefined));
   const block = async () => {
     if (p.relation.blocked) return relAction('block', 'del', 'Unblocked');
@@ -123,6 +124,7 @@ export default function Profile() {
                 {!p.relation.blocked && <button className={`btn btn-sm ${p.relation.following || p.relation.requested ? 'btn-soft' : 'btn-dark'}`} onClick={follow}>
                   {p.relation.following ? <><Icon name="userCheck" size={16} /> Following</> : p.relation.requested ? 'Requested' : p.relation.followsYou ? 'Follow back' : <><Icon name="userPlus" size={16} /> Follow</>}
                 </button>}
+                {user && !p.relation.blocked && p.canMessage && <button className="btn btn-outline btn-sm" onClick={message}><Icon name="chat" size={16} /> Message</button>}
                 {user && (
                   <Menu trigger={<button className="icon-btn sm" aria-label="More"><Icon name="more" size={18} /></button>}>
                     <MenuItem icon="link" onClick={() => { navigator.clipboard?.writeText(window.location.href); toast('Link copied'); }}>Copy profile link</MenuItem>
@@ -155,9 +157,6 @@ export default function Profile() {
             {p.badges.slice(0, 8).map((b) => <span key={b.key} className="chip sm" title={b.description}>{b.emoji} {b.name}</span>)}
             {isSelf && <Link to="/badges" className="chip sm">See all →</Link>}
           </div>
-        )}
-        {p.communities?.length > 0 && (
-          <div className="row gap-6 wrap mt-12">{p.communities.slice(0, 6).map((c) => <Link key={c.slug} to={`/communities/${c.slug}`} className="chip sm">{c.emoji} {c.name}{c.role !== 'member' ? ' · mod' : ''}</Link>)}</div>
         )}
       </section>
 

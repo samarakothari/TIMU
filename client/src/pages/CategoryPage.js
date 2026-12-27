@@ -103,7 +103,7 @@ export function TagPage() {
   return (
     <main className="main-col deck-page">
       <div className="pad-x">
-        <header className="cat-head">
+        <header className="cat-head tag-head">
           <span className="cat-em">#</span>
           <div className="grow" style={{ minWidth: 0 }}><h1 className="truncate">#{tag}</h1><p className="small muted">{info ? `${compact(info.posts)} posts` : ' '}</p></div>
           {info && <button className={`btn btn-sm ${info.following ? 'btn-soft' : 'btn-outline'}`} onClick={follow}>{info.following ? 'Following' : 'Follow'}</button>}
@@ -158,7 +158,7 @@ export function Highlights() {
     <main className="main-col deck-page">
       <div className="pad-x">
         <h1 className="h-page mt-8">Weekly highlights</h1>
-        <p className="muted mt-4 mb-16">Posts the community found helpful, funny and worth talking about this week, one at a time.</p>
+        <p className="muted mt-4 mb-16">Posts people found helpful, funny and worth talking about this week, one at a time.</p>
         {items.length ? <Feed feed={staticFeed(items, setItems)} /> : <Empty emoji="🌤️" title="Highlights appear as the week goes on" />}
       </div>
     </main>

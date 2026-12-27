@@ -7,8 +7,8 @@ const PREF_FOR = {
   follow: 'follows', follow_request: 'follows', follow_accept: 'follows',
   reaction: 'reactions', comment_reaction: 'reactions',
   comment: 'comments', reply: 'replies', mention: 'mentions',
-  poll_ended: 'polls', community_post: 'community', community_role: 'community', community_join: 'community',
-  chat_mention: 'messages', badge: 'badges', streak: 'badges', moderation: null, appeal: null, system: null,
+  poll_ended: 'polls',
+  badge: 'badges', streak: 'badges', moderation: null, appeal: null, system: null,
 };
 
 /**
@@ -16,7 +16,7 @@ const PREF_FOR = {
  * preferences and blocks, never notifies people about their own actions, and
  * folds repeat reactions on the same item into one notification.
  */
-export async function notify({ userId, type, actorId = null, actorAnonName = null, postId = null, commentId = null, communityId = null, data = {} }) {
+export async function notify({ userId, type, actorId = null, actorAnonName = null, postId = null, commentId = null, data = {} }) {
   if (!userId || (actorId && actorId === userId)) return null;
   const recipient = await one(`SELECT id, status, notif_prefs FROM users WHERE id = $1`, [userId]);
   if (!recipient || recipient.status === 'deleted' || recipient.status === 'banned') return null;
@@ -43,9 +43,9 @@ export async function notify({ userId, type, actorId = null, actorAnonName = nul
   }
   if (!row) {
     row = await one(
-      `INSERT INTO notifications(user_id, type, actor_id, actor_anon_name, post_id, comment_id, community_id, data)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [userId, type, actorId, actorAnonName, postId, commentId, communityId, JSON.stringify({ count: 1, ...data })],
+      `INSERT INTO notifications(user_id, type, actor_id, actor_anon_name, post_id, comment_id, data)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [userId, type, actorId, actorAnonName, postId, commentId, JSON.stringify({ count: 1, ...data })],
     );
   }
   const [n] = await hydrateNotifications([row]);
@@ -55,7 +55,7 @@ export async function notify({ userId, type, actorId = null, actorAnonName = nul
 }
 
 export async function unreadCount(userId) {
-  const r = await one(`SELECT count(*)::int AS c FROM notifications WHERE user_id=$1 AND read_at IS NULL`, [userId]);
+  const r = await one(`SELECT count(*)::int AS c FROM notifications WHERE user_id=$1 AND read_at IS NULL AND type NOT IN ('community_post','community_role','community_join','chat_mention')`, [userId]);
   return r.c;
 }
 
@@ -63,19 +63,15 @@ export async function hydrateNotifications(rows) {
   if (!rows.length) return [];
   const actorIds = [...new Set(rows.filter((r) => r.actor_id && !r.actor_anon_name).map((r) => r.actor_id))];
   const postIds = [...new Set(rows.map((r) => r.post_id).filter(Boolean))];
-  const commIds = [...new Set(rows.map((r) => r.community_id).filter(Boolean))];
-  const [actors, posts, comms] = await Promise.all([
+  const [actors, posts] = await Promise.all([
     actorIds.length ? many('SELECT id, username, display_name, avatar_url, avatar_emoji, avatar_color, status FROM users WHERE id = ANY($1::uuid[])', [actorIds]) : [],
     postIds.length ? many('SELECT id, title, body FROM posts WHERE id = ANY($1::uuid[])', [postIds]) : [],
-    commIds.length ? many('SELECT id, slug, name, emoji FROM communities WHERE id = ANY($1::uuid[])', [commIds]) : [],
   ]);
   const am = new Map(actors.map((a) => [a.id, a]));
   const pm = new Map(posts.map((p) => [p.id, p]));
-  const cm = new Map(comms.map((c) => [c.id, c]));
   return rows.map((r) => {
     const a = r.actor_anon_name ? null : am.get(r.actor_id);
     const p = pm.get(r.post_id);
-    const c = cm.get(r.community_id);
     return {
       id: r.id,
       type: r.type,
@@ -84,7 +80,6 @@ export async function hydrateNotifications(rows) {
         : a && a.status !== 'deleted' ? { username: a.username, displayName: a.display_name, avatarUrl: a.avatar_url, avatarEmoji: a.avatar_emoji, avatarColor: a.avatar_color } : null,
       post: p ? { id: p.id, title: p.title || p.body.slice(0, 80) } : null,
       commentId: r.comment_id,
-      community: c ? { slug: c.slug, name: c.name, emoji: c.emoji } : null,
       data: r.data,
       read: !!r.read_at,
       createdAt: r.created_at,

@@ -9,7 +9,8 @@ import { tooMany } from './errors.js';
 const buckets = new Map();
 
 export const LIMITS = {
-  signup: { max: 5, windowMs: 60 * 60 * 1000 },
+  // Per IP address, and a whole school or mobile network can share one.
+  signup: { max: 30, windowMs: 60 * 60 * 1000 },
   login: { max: 10, windowMs: 15 * 60 * 1000 },
   post: { max: 8, windowMs: 60 * 60 * 1000 },
   comment: { max: 40, windowMs: 15 * 60 * 1000 },
@@ -17,8 +18,10 @@ export const LIMITS = {
   follow: { max: 60, windowMs: 60 * 60 * 1000 },
   report: { max: 30, windowMs: 60 * 60 * 1000 },
   upload: { max: 30, windowMs: 60 * 60 * 1000 },
-  chat: { max: 20, windowMs: 60 * 1000 },
-  community: { max: 3, windowMs: 24 * 60 * 60 * 1000 },
+  chat: { max: 30, windowMs: 60 * 1000 },
+  // New people you contact per day (existing chats don’t count).
+  chatStart: { max: 15, windowMs: 24 * 60 * 60 * 1000 },
+  adviceRetry: { max: 6, windowMs: 60 * 60 * 1000 },
   search: { max: 120, windowMs: 60 * 1000 },
   appeal: { max: 5, windowMs: 24 * 60 * 60 * 1000 },
   support: { max: 5, windowMs: 60 * 60 * 1000 },

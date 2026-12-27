@@ -101,7 +101,7 @@ postComments.post('/', requireActive, ah(async (req, res) => {
     if (!notified.has(post.author_id)) {
       await notify({ userId: post.author_id, type: 'comment', actorId: req.user.id, actorAnonName: anonName, postId: post.id, commentId: row.id, data: { excerpt: data.body.slice(0, 120) } });
     }
-    await notifyMentions({ textValue: data.body, actor: req.user, actorAnonName: anonName, postId: post.id, commentId: row.id, communityId: post.community_id });
+    await notifyMentions({ textValue: data.body, actor: req.user, actorAnonName: anonName, postId: post.id, commentId: row.id });
     const [publicView] = await hydrateComments([row], null, post);
     emitTo(`post:${post.id}`, 'comment:new', publicView);
     checkBadges(req.user.id, ['first_comment']);

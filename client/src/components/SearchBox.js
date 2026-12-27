@@ -5,7 +5,7 @@ import { Avatar } from './ui';
 import { api, qs } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
-export default function SearchBox({ initial = '', autoFocus, onSubmit, placeholder = 'Search posts, people, communities, #tags' }) {
+export default function SearchBox({ initial = '', autoFocus, onSubmit, placeholder = 'Search posts, people, #tags' }) {
   const [q, setQ] = useState(initial);
   const [open, setOpen] = useState(false);
   const [data, setData] = useState({ recent: [], trending: [], suggestions: [] });
@@ -63,7 +63,7 @@ export default function SearchBox({ initial = '', autoFocus, onSubmit, placehold
               {it.kind === 'person' ? <Avatar user={{ avatarEmoji: it.emoji, avatarColor: it.color, avatarUrl: it.avatarUrl }} size={32} />
                 : <span className="ic">{it.kind === 'recent' ? <Icon name="clock" size={16} /> : it.kind === 'tag' ? <Icon name="hash" size={16} /> : it.emoji || '🔎'}</span>}
               <span className="grow truncate"><b style={{ fontWeight: 600 }}>{it.label}</b>{it.sub && <span className="muted small"> {it.sub}</span>}</span>
-              <span className="tiny muted">{{ category: 'Category', community: 'Community', person: 'Person', tag: 'Tag', recent: '' }[it.kind]}</span>
+              <span className="tiny muted">{{ category: 'Category', person: 'Person', tag: 'Tag', recent: '' }[it.kind]}</span>
             </button>
           ))}
           {q.trim() && <button className="suggest-item" onClick={() => go(q)}><span className="ic"><Icon name="search" size={16} /></span><span>Search for “<b>{q.trim()}</b>”</span></button>}

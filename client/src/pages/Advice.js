@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon';
 import SwipeDeck from '../components/SwipeDeck';
 import { QuickReactions } from '../components/PostCard';
+import AdvicePanel from '../components/AdvicePanel';
+import { useShare } from '../components/ShareSheet';
 import ReportDialog from '../components/ReportDialog';
 import { Avatar, Empty, Menu, MenuItem, MenuSep, RichText, CrisisCard, Modal, useConfirm, useInfinite } from '../components/ui';
 import { api, qs } from '../api/client';
@@ -20,7 +22,7 @@ export const ADVICE_TOPICS = [
 ];
 const TOPIC_MAP = Object.fromEntries(ADVICE_TOPICS.map((t) => [t.key, t]));
 
-/** Advice Corner: anonymous questions and the community's answers, one question at a time. */
+/** Advice Corner: anonymous questions, a panel of AI voices and real people's answers, one question at a time. */
 export default function Advice() {
   const [params, setParams] = useSearchParams();
   const topic = TOPIC_MAP[params.get('topic')] ? params.get('topic') : '';
@@ -35,7 +37,7 @@ export default function Advice() {
           <span className="advice-mark" aria-hidden="true">🧭</span>
           <div className="grow" style={{ minWidth: 0 }}>
             <h1>Advice Corner</h1>
-            <p>Anonymous questions. Kind, honest answers.</p>
+            <p>Small problems, treated as emergencies. Useful by accident.</p>
           </div>
           <Link to="/advice/ask" className="btn advice-btn"><Icon name="plus" size={16} /> Ask</Link>
         </header>
@@ -52,7 +54,7 @@ export default function Advice() {
           </div>
         </div>
         <SwipeDeck key={`${topic}:${sort}`} noun="question" feed={feed}
-          empty={<Empty emoji="🧭" title="No questions here yet" action={<Link to="/advice/ask" className="btn advice-btn">Ask the first one</Link>}>Questions are always anonymous.</Empty>}
+          empty={<Empty emoji="🧭" title="No questions here yet" action={<Link to="/advice/ask" className="btn advice-btn">Ask the first one</Link>}>The panel is bored and one of them has started juggling.</Empty>}
           renderItem={(q, { onChange, onRemove }) => <AdviceCard q={q} onChange={onChange} onRemove={onRemove} />} />
       </div>
     </main>
@@ -68,6 +70,7 @@ function AdviceCard({ q, onChange, onRemove }) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [support, setSupport] = useState(null);
+  const share = useShare();
   const topic = q.tags?.map((t) => TOPIC_MAP[t]).find(Boolean);
   const answers = q.answers || [];
   const login = () => { toast('Log in to join in'); navigate('/login'); };
@@ -128,11 +131,13 @@ function AdviceCard({ q, onChange, onRemove }) {
       <h2 className="advice-q">{q.title || q.body}</h2>
       {q.title && q.body && <RichText text={q.body} className="advice-q-body" />}
       <div className="advice-asker"><Avatar user={q.author} size={22} /><span>{q.author?.displayName}</span></div>
-      <QuickReactions reactions={q.reactions} onReact={react} disabled={q.status !== 'published'} />
+      <div className="row gap-4 wrap"><QuickReactions reactions={q.reactions} onReact={react} disabled={q.status !== 'published'} /><span className="grow" />{q.status === 'published' && <button className="act send" onClick={() => share({ post: q })} aria-label="Send this question to a friend"><Icon name="send" size={18} /> Send</button>}</div>
+
+      <AdvicePanel key={q.id} question={q} panel={q.panel} onPanel={(panel) => onChange({ ...q, panel })} />
 
       <section className="advice-answers" aria-label="Answers">
         <div className="advice-answers-head">
-          <b>{answers.length ? 'Top answers' : 'No answers yet'}</b>
+          <b>{answers.length ? 'More answers' : 'No other answers yet. Be the first.'}</b>
           {q.commentsCount > answers.length && <Link to={`/p/${q.id}#comments`} className="small bold">All {q.commentsCount} answers →</Link>}
         </div>
         {answers.map((a) => (
@@ -152,7 +157,7 @@ function AdviceCard({ q, onChange, onRemove }) {
       </section>
 
       <form className="advice-reply" onSubmit={answer} onPointerDown={(e) => e.stopPropagation()}>
-        <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={user ? 'Write a kind, helpful answer…' : 'Log in to answer'} maxLength={2000} rows={2} aria-label="Your answer" onFocus={() => { if (!user) login(); }} />
+        <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={user ? 'What would you tell them?' : 'Log in to answer'} maxLength={2000} rows={2} aria-label="Your answer" onFocus={() => { if (!user) login(); }} />
         <div className="row between gap-8">
           <span className="tiny muted"><Icon name="ghost" size={13} /> Answers are anonymous</span>
           <button className="btn advice-btn btn-sm" disabled={sending || !draft.trim()}>{sending ? 'Posting…' : 'Answer'}</button>
@@ -186,7 +191,7 @@ export function AskAdvice() {
       const r = await api.post('/posts', { categorySlug: 'advice-corner', purpose: 'advice', type: 'advice', title: title.trim(), body: body.trim(), tags: [topic], anon: true });
       if (r.support) { setSupport(r.support); return; }
       toast(r.moderation?.held ? (r.moderation.message || 'Your question is being reviewed before it appears.') : 'Question posted anonymously');
-      navigate('/advice?sort=new', { replace: true });
+      navigate(`/p/${r.post.id}`, { replace: true });
     } catch (err) { error(err); } finally { setBusy(false); }
   };
   return (
@@ -197,7 +202,7 @@ export function AskAdvice() {
           <b>Ask Advice Corner</b>
         </div>
         <form className="card advice-card ask-card" onSubmit={submit}>
-          <p className="notice info"><Icon name="ghost" size={18} /><span>Your question is always posted <b>anonymously</b>. It’s still checked against the <Link to="/guidelines" className="bold">guidelines</Link>, so don’t include names, schools or contact details.</span></p>
+          <p className="notice info"><Icon name="ghost" size={18} /><span>Your question is always posted <b>anonymously</b>. AI writes the panel’s answers, and other people can answer too. It’s checked against the <Link to="/guidelines" className="bold">guidelines</Link>, so don’t include names, schools or contact details.</span></p>
           <div className="field mt-16">
             <label>Topic</label>
             <div className="topic-strip wrap">
@@ -212,7 +217,7 @@ export function AskAdvice() {
             <label htmlFor="ab">More details <span className="muted">(optional)</span></label>
             <textarea id="ab" className="input" rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder="What’s going on? What have you tried?" maxLength={2000} />
           </div>
-          <button className="btn advice-btn btn-lg btn-block" disabled={busy}>{busy ? 'Posting…' : 'Ask anonymously'}</button>
+          <button className="btn advice-btn btn-lg btn-block" disabled={busy}>{busy ? 'Posting…' : 'Summon the panel'}</button>
         </form>
       </div>
       <Modal open={!!support} onClose={() => navigate('/advice?sort=new', { replace: true })} title="We’re here for you">

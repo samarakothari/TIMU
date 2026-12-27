@@ -14,7 +14,7 @@ export function publicUser(u, extra = {}) {
     avatarUrl: u.avatar_url,
     avatarEmoji: u.avatar_emoji,
     avatarColor: u.avatar_color,
-    isTeam: u.role === 'admin',
+    isTeam: u.role === 'admin' || !!u.is_editorial,
     ...extra,
   };
 }
@@ -35,6 +35,7 @@ export function selfUser(u) {
     discoverable: u.discoverable,
     hideCounts: u.hide_counts,
     allowMentions: u.allow_mentions,
+    allowDms: u.allow_dms,
     sensitiveBlur: u.sensitive_blur,
     notifPrefs: u.notif_prefs,
     mutedWords: u.muted_words,
@@ -55,7 +56,7 @@ const pick = (counts, kinds = REACTION_KINDS) => {
 
 /**
  * Turn raw post rows into API objects for a specific viewer, batch-loading
- * authors, categories, communities, the viewer's reactions/bookmarks/votes and polls.
+ * authors, categories, the viewer's reactions/bookmarks/votes and polls.
  * Anonymous posts never include author ids.
  */
 export async function hydratePosts(rows, viewer, opts = {}) {
@@ -64,26 +65,21 @@ export async function hydratePosts(rows, viewer, opts = {}) {
   const vid = viewer?.id || null;
   const authorIds = [...new Set(rows.filter((r) => !r.is_anon).map((r) => r.author_id))];
   const catSlugs = [...new Set(rows.map((r) => r.category_slug).filter(Boolean))];
-  const commIds = [...new Set(rows.map((r) => r.community_id).filter(Boolean))];
   const pollIds = rows.filter((r) => r.type === 'poll').map((r) => r.id);
 
-  const [authors, cats, comms, myReacts, myMarks, options, myVotes, myMods] = await Promise.all([
+  const [authors, cats, myReacts, myMarks, options, myVotes] = await Promise.all([
     authorIds.length ? many('SELECT * FROM users WHERE id = ANY($1::uuid[])', [authorIds]) : [],
     catSlugs.length ? many('SELECT slug, name, emoji, color, sensitive FROM categories WHERE slug = ANY($1::text[])', [catSlugs]) : [],
-    commIds.length ? many('SELECT id, slug, name, emoji, color FROM communities WHERE id = ANY($1::uuid[])', [commIds]) : [],
     vid ? many('SELECT post_id, kind FROM post_reactions WHERE user_id = $1 AND post_id = ANY($2::uuid[])', [vid, ids]) : [],
     vid ? many('SELECT post_id FROM bookmarks WHERE user_id = $1 AND post_id = ANY($2::uuid[])', [vid, ids]) : [],
     pollIds.length ? many('SELECT id, post_id, label, position, votes FROM poll_options WHERE post_id = ANY($1::uuid[]) ORDER BY position', [pollIds]) : [],
     vid && pollIds.length ? many('SELECT post_id, option_id FROM poll_votes WHERE user_id = $1 AND post_id = ANY($2::uuid[])', [vid, pollIds]) : [],
-    vid && commIds.length ? many(`SELECT community_id FROM community_members WHERE user_id = $1 AND role IN ('moderator','owner') AND status='active' AND community_id = ANY($2::uuid[])`, [vid, commIds]) : [],
   ]);
   const authorMap = new Map(authors.map((a) => [a.id, a]));
   const catMap = new Map(cats.map((c) => [c.slug, c]));
-  const commMap = new Map(comms.map((c) => [c.id, c]));
   const reactMap = new Map(myReacts.map((r) => [r.post_id, r.kind]));
   const markSet = new Set(myMarks.map((m) => m.post_id));
   const voteMap = new Map(myVotes.map((v) => [v.post_id, v.option_id]));
-  const modSet = new Set(myMods.map((m) => m.community_id));
   const optMap = new Map();
   for (const o of options) {
     if (!optMap.has(o.post_id)) optMap.set(o.post_id, []);
@@ -109,7 +105,6 @@ export async function hydratePosts(rows, viewer, opts = {}) {
       };
     }
     const cat = p.category_slug ? catMap.get(p.category_slug) : null;
-    const comm = p.community_id ? commMap.get(p.community_id) : null;
     const mutedHit = viewer?.muted_words?.length && !isMine && matchesMutedWords(`${p.title} ${p.body} ${(p.tags || []).join(' ')}`, viewer.muted_words);
     return {
       id: p.id,
@@ -117,7 +112,6 @@ export async function hydratePosts(rows, viewer, opts = {}) {
       isAnon: p.is_anon,
       isMine: !!isMine,
       category: cat ? { slug: cat.slug, name: cat.name, emoji: cat.emoji, color: cat.color } : null,
-      community: comm ? { id: comm.id, slug: comm.slug, name: comm.name, emoji: comm.emoji, color: comm.color } : null,
       type: p.type,
       purpose: p.purpose,
       title: p.title,
@@ -130,13 +124,12 @@ export async function hydratePosts(rows, viewer, opts = {}) {
       removedReason: isMine || staff ? p.removed_reason : undefined,
       contentWarning: p.content_warning || (cat?.sensitive && p.purpose === 'venting'),
       mutedWordHit: !!mutedHit,
-      pinned: p.is_pinned,
+      editorial: !!p.is_editorial, // written by TIMU with AI, not by a member
       promptId: p.prompt_id,
       reactions: { counts: pick(p.reaction_counts, POST_REACTION_KINDS), total: p.reactions_total, mine: reactMap.get(p.id) || null },
       commentsCount: p.comments_count,
       sharesCount: p.shares_count,
       bookmarked: markSet.has(p.id),
-      canModerate: staff || (p.community_id && modSet.has(p.community_id)) || false,
       createdAt: p.created_at,
       editedAt: p.edited_at,
     };

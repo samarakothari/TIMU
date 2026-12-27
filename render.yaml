@@ -33,6 +33,9 @@ services:
         sync: false
       - key: SMTP_URL
         sync: false
+      # Turns on Advice Corner's AI panel and the daily TIMU drafts. Without it both stay off.
+      - key: ANTHROPIC_API_KEY
+        sync: false
 databases:
   - name: timu-db
     plan: basic-256mb

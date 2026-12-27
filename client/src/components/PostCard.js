@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Icon from './Icon';
-import { Avatar, UserName, Menu, MenuItem, MenuSep, RichText, Lightbox, useConfirm, Modal } from './ui';
+import { Avatar, UserName, Menu, MenuItem, MenuSep, RichText, Lightbox, useConfirm } from './ui';
 import { ReactionButton } from './Reactions';
+import { useShare } from './ShareSheet';
 import ReportDialog from './ReportDialog';
 import { api, mediaUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -17,10 +18,8 @@ export function PostMeta({ post }) {
       {post.category && (
         <Link to={`/c/${post.category.slug}`} onClick={(e) => e.stopPropagation()} className="space-tag" style={{ '--c': post.category.color || '#d946ef' }} title={`Category: ${post.category.name}`}>{post.category.emoji} {post.category.name}</Link>
       )}
-      {post.community && (
-        <Link to={`/communities/${post.community.slug}`} onClick={(e) => e.stopPropagation()} className="space-tag" style={{ '--c': post.community.color || '#8b5cf6' }} title={`Community: ${post.community.name}`}>{post.community.emoji} {post.community.name}</Link>
-      )}
-      {post.editedAt && <span>{post.community || post.category ? '· ' : ''}edited</span>}
+      {post.editorial && <span className="editorial-tag" title="Written with AI by the TIMU team and checked before posting">· AI-written</span>}
+      {post.editedAt && <span>{post.category ? '· ' : ''}edited</span>}
     </span>
   );
 }
@@ -69,28 +68,15 @@ export function ImageGrid({ images }) {
   );
 }
 
-export async function sharePost(post, toast) {
-  const url = `${window.location.origin}/p/${post.id}`;
-  const title = post.title || 'A post on TIMU';
-  api.post(`/posts/${post.id}/share`).catch(() => {});
-  try {
-    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-      await navigator.share({ title, url });
-      return;
-    }
-    await navigator.clipboard.writeText(url);
-    toast('Link copied');
-  } catch { /* cancelled */ }
-}
-
 /** Five one-tap reaction buttons with their counts (used on one-at-a-time cards). */
 export function QuickReactions({ reactions, onReact, disabled }) {
+  const [pop, setPop] = useState({});
   return (
     <div className="quick-reacts" role="group" aria-label="React">
       {REACTIONS.map((r) => (
-        <button key={r.key} type="button" disabled={disabled} className={`qr ${reactions.mine === r.key ? 'on' : ''}`} onClick={() => onReact(reactions.mine === r.key ? null : r.key)}
+        <button key={r.key} type="button" disabled={disabled} className={`qr ${reactions.mine === r.key ? 'on' : ''}`} onClick={() => { const next = reactions.mine === r.key ? null : r.key; if (next) setPop({ kind: next, id: Date.now() }); onReact(next); }}
           aria-pressed={reactions.mine === r.key} aria-label={`${r.label} (${reactions.counts[r.key] || 0})`} title={r.label}>
-          <span className="em">{r.emoji}</span><span className="n">{compact(reactions.counts[r.key] || 0)}</span>
+          <span className={`em ${pop.kind === r.key ? 'pop' : ''}`} key={pop.kind === r.key ? pop.id : 0}>{r.emoji}</span><span className="n">{compact(reactions.counts[r.key] || 0)}</span>
         </button>
       ))}
     </div>
@@ -101,7 +87,7 @@ export function QuickReactions({ reactions, onReact, disabled }) {
  * A post. `deck` is the one-at-a-time version: it never opens on tap (so it can
  * be swiped) and shows the five reactions as one-tap buttons.
  */
-export default function PostCard({ post: initial, onChange, onRemove, full = false, hideCommunity = false, deck = false }) {
+export default function PostCard({ post: initial, onChange, onRemove, full = false, deck = false }) {
   const [local, setLocal] = useState(initial);
   const post = onChange ? initial : local;
   const update = (p) => (onChange ? onChange(p) : setLocal(p));
@@ -111,8 +97,7 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
   const navigate = useNavigate();
   const [reporting, setReporting] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [modRemove, setModRemove] = useState(false);
-  const [modReason, setModReason] = useState('');
+  const share = useShare();
 
   const needsLogin = () => { if (!user) { toast('Log in or sign up to join the conversation'); navigate('/login'); return true; } return false; };
 
@@ -157,15 +142,6 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
       onRemove?.(post);
     } catch (e) { error(e); }
   };
-  const pin = async () => {
-    try { const r = await api.post(`/posts/${post.id}/pin`, { pinned: !post.pinned }); update({ ...post, pinned: r.pinned }); toast(r.pinned ? 'Pinned to community' : 'Unpinned'); } catch (e) { error(e); }
-  };
-  const doModRemove = async () => {
-    try {
-      await api.post(`/communities/${post.community.slug}/remove`, { type: 'post', id: post.id, reason: modReason || 'Breaks community rules' });
-      toast('Post removed'); setModRemove(false); onRemove?.(post);
-    } catch (e) { error(e); }
-  };
   const muteWordsOff = () => setRevealed(true);
 
   const open = () => { if (!full && !deck) navigate(`/p/${post.id}`); };
@@ -174,19 +150,17 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
   const type = TYPE_MAP[post.type];
 
   return (
-    <article className={`card post-card ${deck ? 'deck-card' : full ? '' : 'flush-mobile'}`} onClick={open} style={{ cursor: full || deck ? 'default' : 'pointer', '--cat': post.category?.color || post.community?.color || '#d946ef' }} aria-label={post.title || 'Post'}>
-      {post.pinned && <div className="pinned-label"><Icon name="pin" size={14} /> Pinned by moderators</div>}
+    <article className={`card post-card ${deck ? 'deck-card' : full ? '' : 'flush-mobile'}`} onClick={open} style={{ cursor: full || deck ? 'default' : 'pointer', '--cat': post.category?.color || '#d946ef' }} aria-label={post.title || 'Post'}>
       <header className="post-head">
         {post.author?.anon ? <Avatar user={post.author} size={40} /> : <Link to={`/u/${post.author?.username}`} onClick={(e) => e.stopPropagation()}><Avatar user={post.author} size={40} /></Link>}
         <div className="post-author grow">
           <span className="name"><UserName user={post.author} /></span>
-          {!hideCommunity ? <PostMeta post={post} /> : <span className="meta">{post.editedAt && <span>edited</span>}</span>}
+          <PostMeta post={post} />
         </div>
         <Menu trigger={<button className="icon-btn sm" aria-label="More options"><Icon name="more" size={20} /></button>}>
           <MenuItem icon="link" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/p/${post.id}`); toast('Link copied'); }}>Copy link</MenuItem>
           {post.isMine && <MenuItem icon="edit" to={`/create?edit=${post.id}`}>Edit post</MenuItem>}
           {post.isMine && <MenuItem icon="trash" danger onClick={del}>Delete post</MenuItem>}
-          {post.canModerate && post.community && <><MenuSep /><MenuItem icon="pin" onClick={pin}>{post.pinned ? 'Unpin' : 'Pin to community'}</MenuItem><MenuItem icon="shield" danger onClick={() => setModRemove(true)}>Remove (moderator)</MenuItem></>}
           {!post.isMine && user && (
             <>
               <MenuSep />
@@ -234,7 +208,7 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
         {deck ? <QuickReactions reactions={post.reactions} onReact={react} disabled={post.status !== 'published'} /> : <ReactionButton reactions={post.reactions} onReact={react} disabled={post.status !== 'published'} />}
         {deck && <span className="deck-break" />}
         <Link to={`/p/${post.id}#comments`} className="act" aria-label={`${post.commentsCount} comments`}><Icon name="comment" size={19} />{post.commentsCount ? compact(post.commentsCount) : full ? '' : 'Reply'}</Link>
-        <button className="act" onClick={() => sharePost(post, toast)} aria-label="Share"><Icon name="share" size={19} /></button>
+        {post.status === 'published' && <button className="act send" onClick={() => share({ post })} aria-label="Send to a friend"><Icon name="send" size={18} /> Send</button>}
         <span className="act-spacer" />
         <button className={`act ${post.bookmarked ? 'on' : ''}`} onClick={bookmark} aria-label={post.bookmarked ? 'Remove bookmark' : 'Bookmark'} aria-pressed={post.bookmarked}>
           <motion.span key={String(post.bookmarked)} initial={{ scale: 0.6 }} animate={{ scale: 1 }} style={{ display: 'inline-flex' }}><Icon name={post.bookmarked ? 'bookmarkFill' : 'bookmark'} size={19} /></motion.span>
@@ -243,10 +217,6 @@ export default function PostCard({ post: initial, onChange, onRemove, full = fal
 
       <span onClick={(e) => e.stopPropagation()}>
         <ReportDialog open={reporting} onClose={() => setReporting(false)} targetType="post" targetId={post.id} label="post" onReported={(r) => { if (r?.hidden) onRemove?.(post); }} />
-        <Modal open={modRemove} onClose={() => setModRemove(false)} title="Remove post"
-          footer={<><button className="btn btn-soft" onClick={() => setModRemove(false)}>Cancel</button><button className="btn btn-danger" onClick={doModRemove}>Remove</button></>}>
-          <div className="field"><label htmlFor="mr">Reason (shared with the author)</label><input id="mr" className="input" value={modReason} onChange={(e) => setModReason(e.target.value)} placeholder="e.g. Off-topic for this community" maxLength={200} /></div>
-        </Modal>
       </span>
     </article>
   );

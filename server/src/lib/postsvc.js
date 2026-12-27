@@ -12,7 +12,7 @@ export async function getVisiblePost(id, viewer) {
   if (!p || p.status === 'deleted') throw notFound('This post isn’t available.');
   const mine = vid && p.author_id === vid;
   if (p.status === 'draft' && !mine) throw notFound('This post isn’t available.');
-  if ((p.status === 'removed' || p.status === 'pending') && !mine && !isStaff(viewer) && !(await isCommunityMod(viewer, p.community_id))) {
+  if ((p.status === 'removed' || p.status === 'pending') && !mine && !isStaff(viewer)) {
     throw notFound('This post isn’t available.');
   }
   if (p.community_id) {
@@ -22,14 +22,7 @@ export async function getVisiblePost(id, viewer) {
   return p;
 }
 
-export async function isCommunityMod(viewer, communityId) {
-  if (!viewer || !communityId) return false;
-  if (isStaff(viewer)) return true;
-  const m = await one(`SELECT 1 FROM community_members WHERE community_id=$1 AND user_id=$2 AND role IN ('moderator','owner') AND status='active'`, [communityId, viewer.id]);
-  return !!m;
-}
-
-/** Can the viewer react/comment/vote on this post? (blocks + community bans + post state) */
+/** Can the viewer react/comment/vote on this post? (blocks + post state) */
 export async function assertCanInteract(viewer, post) {
   if (post.status !== 'published') throw forbidden('This post isn’t open for interaction.');
   const blocked = await one(
@@ -37,10 +30,6 @@ export async function assertCanInteract(viewer, post) {
     [post.author_id, viewer.id],
   );
   if (blocked) throw forbidden('You can’t interact with this post.');
-  if (post.community_id) {
-    const banned = await one(`SELECT 1 FROM community_members WHERE community_id=$1 AND user_id=$2 AND status='banned'`, [post.community_id, viewer.id]);
-    if (banned) throw forbidden('You’ve been removed from this community.');
-  }
 }
 
 const MENTION_RE = /(?:^|[^a-z0-9_.@])@([a-z0-9_.]{3,20})/gi;
@@ -51,7 +40,7 @@ export function extractMentions(textValue) {
 }
 
 /** Notify mentioned users, respecting their mention settings and blocks. */
-export async function notifyMentions({ textValue, actor, actorAnonName, postId, commentId, communityId }) {
+export async function notifyMentions({ textValue, actor, actorAnonName, postId, commentId }) {
   const names = extractMentions(textValue);
   if (!names.length) return;
   const users = await many(`SELECT id, allow_mentions FROM users WHERE lower(username) = ANY($1::text[]) AND status IN ('active','suspended')`, [names]);
@@ -61,7 +50,7 @@ export async function notifyMentions({ textValue, actor, actorAnonName, postId, 
       const f = await one(`SELECT 1 FROM follows WHERE follower_id=$1 AND followee_id=$2 AND status='active'`, [u.id, actor.id]);
       if (!f) continue;
     }
-    await notify({ userId: u.id, type: 'mention', actorId: actor.id, actorAnonName, postId, commentId, communityId });
+    await notify({ userId: u.id, type: 'mention', actorId: actor.id, actorAnonName, postId, commentId });
   }
 }
 

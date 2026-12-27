@@ -67,7 +67,7 @@ const MILESTONES = [
   ['posts', 'Posts shared', [1, 10, 25, 50, 100]],
   ['comments', 'Comments left', [1, 10, 50, 100, 250]],
   ['helpful', 'Times your comments were marked helpful', [1, 10, 50, 100]],
-  ['communities', 'Communities joined', [1, 3, 5, 10]],
+  ['categories', 'Categories you’ve posted in', [1, 3, 5, 10]],
   ['prompts', 'Daily prompts answered', [1, 5, 15, 30]],
 ];
 
@@ -81,7 +81,7 @@ export function Badges() {
     <main className="main-col">
       <div className="pad-x mb-16">
         <h1 className="h-page">Badges & milestones</h1>
-        <p className="muted small">You’ve earned {earned} of {d.badges.length}. Badges celebrate being kind and taking part — there are no rankings, streaks or leaderboards on TIMU.</p>
+        <p className="muted small">You’ve earned {earned} of {d.badges.length}. Badges celebrate being kind and taking part, and only you can see your milestones.</p>
       </div>
       <div className="pad-x grid-2">
         {d.badges.map((b) => (

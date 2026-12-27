@@ -265,55 +265,12 @@ test('follows, private accounts and blocks', async () => {
   assert.equal((await y.get(`/api/posts/${ap.id}`)).status, 200);
 });
 
-test('communities: create, join, post, chat, moderate', async () => {
-  const owner = await makeUser({ birthDate: '2005-01-01' });
-  const member = await makeUser({ birthDate: '2005-01-01' });
-  const c = await owner.post('/api/communities', { name: 'Lo-fi Beats', slug: 'lofi-beats', description: 'Chill study music and recommendations', topic: 'music', emoji: '🎵' });
-  assert.equal(c.status, 201, JSON.stringify(c.body));
-  const list = await member.get('/api/communities');
-  assert.ok(list.body.items.some((x) => x.slug === 'lofi-beats'));
-  assert.ok(list.body.items.some((x) => x.slug === 'books'), 'official communities seeded');
-
-  const noJoin = await member.post('/api/posts', { body: 'first!', communitySlug: 'lofi-beats' });
-  assert.equal(noJoin.status, 403);
-  await member.post('/api/communities/lofi-beats/join', {});
-  const noCat = await member.post('/api/posts', { body: 'Nujabes appreciation thread', communitySlug: 'lofi-beats', purpose: 'discussion' });
-  assert.equal(noCat.status, 400, 'community posts still need a category');
-  const p = await member.post('/api/posts', { body: 'Nujabes appreciation thread', communitySlug: 'lofi-beats', categorySlug: 'hot-takes', purpose: 'discussion' });
-  assert.equal(p.status, 201);
-  const catFeed = await owner.get('/api/feed?tab=latest&category=hot-takes');
-  assert.ok(!catFeed.body.items.some((x) => x.id === p.body.post.id), 'community posts stay in their community, out of category browsing');
-  const feed = await owner.get('/api/feed?tab=latest&community=lofi-beats');
-  assert.equal(feed.body.items[0].id, p.body.post.id);
-  assert.equal(feed.body.items[0].canModerate, true);
-
-  const msg = await member.post('/api/communities/lofi-beats/chat', { body: 'anyone studying tonight?' });
-  assert.equal(msg.status, 201);
-  const bad = await member.post('/api/communities/lofi-beats/chat', { body: 'dm me on insta' });
-  assert.equal(bad.status, 400);
-  const chat = await owner.get('/api/communities/lofi-beats/chat');
-  assert.equal(chat.body.items.length, 1);
-  const outsider = await makeUser();
-  assert.equal((await outsider.get('/api/communities/lofi-beats/chat')).status, 403);
-  const inbox = await owner.get('/api/inbox');
-  assert.ok(inbox.body.chats.some((x) => x.slug === 'lofi-beats' && x.unread === 0));
-
-  const rm = await owner.post('/api/communities/lofi-beats/remove', { type: 'post', id: p.body.post.id, reason: 'Off topic' });
-  assert.equal(rm.status, 200);
-  const memberInbox = await member.get('/api/inbox');
-  assert.ok(memberInbox.body.system.some((m) => /removed/.test(m.title)));
-  await owner.post(`/api/communities/lofi-beats/members/${member.user.id}/ban`, { banned: true, reason: 'spam' });
-  assert.equal((await member.post('/api/communities/lofi-beats/chat', { body: 'hello?' })).status, 403);
-  const log = await owner.get('/api/communities/lofi-beats/modlog');
-  assert.ok(log.body.items.length >= 2);
-});
-
 test('explore, prompts, highlights, categories, settings, badges', async () => {
   const u = await makeUser({ birthDate: '2005-01-01' });
   const ex = await u.get('/api/explore');
   assert.equal(ex.status, 200);
   assert.ok(ex.body.prompt.text);
-  assert.equal(ex.body.categories.length, 9, 'every category except Advice Corner');
+  assert.equal(ex.body.categories.length, 14, 'every category except Advice Corner');
   const prompt = await u.get('/api/prompts/today');
   const ans = await u.post('/api/posts', { body: 'My small win: I finally cleaned my desk.', categorySlug: 'confessions', promptId: prompt.body.prompt.id });
   assert.equal(ans.status, 201);
@@ -403,7 +360,8 @@ test('Drama and Confessions categories exist', async () => {
   const slugs = body.categories.map((c) => c.slug);
   assert.ok(slugs.includes('drama') && slugs.includes('confessions'));
   assert.equal(slugs[0], 'today-i-messed-up', 'TIMU comes first');
-  assert.equal(slugs.length, 9);
+  for (const x of ['family', 'awkward-moments', 'social-life', 'everyday-chaos', 'other']) assert.ok(slugs.includes(x), x);
+  assert.equal(slugs.length, 14);
   assert.ok(!slugs.includes('advice-corner'), 'Advice Corner is its own section, not a category');
 });
 
@@ -443,7 +401,7 @@ test('category is mandatory, editable, and hashtags filter category feeds', asyn
   const p = await a.post('/api/posts', { body: `Spilled tea on my homework ${tagText}`, categorySlug: 'memes', purpose: 'laugh', tags: [tagText] });
   assert.equal(p.status, 201);
   assert.equal(p.body.post.category.slug, 'memes');
-  assert.equal(p.body.post.category.name, 'Memes & Humour');
+  assert.equal(p.body.post.category.name, 'Funny Moments');
 
   const clear = await a.patch(`/api/posts/${p.body.post.id}`, { categorySlug: null });
   assert.equal(clear.status, 400, 'a published post cannot lose its category');

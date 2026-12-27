@@ -17,7 +17,7 @@ export default function Create() {
   const [existing, setExisting] = useState(null);
   const [cats, setCats] = useState([]);
   const [prompt, setPrompt] = useState(null);
-  const [f, setF] = useState({ title: '', body: '', tags: [], anon: false, categorySlug: params.get('category') || TIMU_CATEGORY, communitySlug: params.get('community') || '' });
+  const [f, setF] = useState({ title: '', body: '', tags: [], anon: false, categorySlug: params.get('category') || TIMU_CATEGORY });
   const [tagDraft, setTagDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -60,7 +60,7 @@ export default function Create() {
       const edit = { title: f.title, body: f.body, tags, purpose, categorySlug: f.categorySlug };
       if (editingPublished) r = await api.patch(`/posts/${existing.id}`, edit);
       else if (isDraft) { await api.patch(`/posts/${existing.id}`, edit); r = await api.post(`/posts/${existing.id}/publish`); }
-      else r = await api.post('/posts', { ...edit, type: 'text', anon: f.anon, communitySlug: f.communitySlug || null, promptId: prompt?.id || null });
+      else r = await api.post('/posts', { ...edit, type: 'text', anon: f.anon, promptId: prompt?.id || null });
       if (r.moderation?.held) toast(r.moderation.message || 'Your post is being reviewed before it appears.');
       else toast(editingPublished ? 'Post updated' : 'Posted! ✨');
       if (r.support) { setSupport({ resources: r.support, postId: r.post.id }); return; }

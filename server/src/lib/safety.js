@@ -1,7 +1,7 @@
 import { one, query } from '../db/index.js';
 import { safetyAlert } from './mail.js';
 import { systemMessage } from './notify.js';
-import { emitTo } from './realtime.js';
+import { emitTo, emitUser } from './realtime.js';
 
 export const AUTO_HIDE_THRESHOLD = 3;
 
@@ -36,12 +36,15 @@ export async function logAction({ actorId, targetUserId, targetType = null, targ
   );
 }
 
-const TARGET_TABLE = { post: 'posts', comment: 'comments', chat_message: 'chat_messages' };
+const TARGET_TABLE = { post: 'posts', comment: 'comments', dm_message: 'dm_messages', advice_answer: 'advice_answers' };
 
 /** Look up a reportable target, returning its owner and community. */
 export async function resolveTarget(type, id) {
   if (type === 'post') return one(`SELECT id, author_id AS owner_id, community_id, status, title || ' ' || body AS excerpt FROM posts WHERE id=$1`, [id]);
   if (type === 'comment') return one(`SELECT c.id, c.author_id AS owner_id, p.community_id, c.status, c.body AS excerpt, c.post_id FROM comments c JOIN posts p ON p.id=c.post_id WHERE c.id=$1`, [id]);
+  if (type === 'dm_message') return one(`SELECT id, sender_id AS owner_id, conversation_id, NULL::uuid AS community_id, status, body AS excerpt FROM dm_messages WHERE id=$1`, [id]);
+  if (type === 'advice_answer') return one(`SELECT id, NULL::uuid AS owner_id, NULL::uuid AS community_id, status, title || ' — ' || opener || ' ' || advice || ' ' || closer AS excerpt FROM advice_answers WHERE id=$1`, [id]);
+  // Older group-chat reports stay readable.
   if (type === 'chat_message') return one(`SELECT id, author_id AS owner_id, community_id, status, body AS excerpt FROM chat_messages WHERE id=$1`, [id]);
   if (type === 'user') return one(`SELECT id, id AS owner_id, NULL::uuid AS community_id, status, username || ' ' || bio AS excerpt FROM users WHERE id=$1`, [id]);
   if (type === 'community') return one(`SELECT id, created_by AS owner_id, id AS community_id, status, name || ' ' || description AS excerpt FROM communities WHERE id=$1`, [id]);
@@ -51,7 +54,7 @@ export async function resolveTarget(type, id) {
 /** After a user report: hide content automatically once enough different people report it. */
 export async function maybeAutoHide(type, id) {
   const table = TARGET_TABLE[type];
-  if (!table) return false;
+  if (!table || type === 'dm_message') return false; // only two people can see a chat
   const r = await one(`SELECT count(DISTINCT reporter_id)::int c FROM reports WHERE target_type=$1 AND target_id=$2 AND status='open' AND reporter_id IS NOT NULL`, [type, id]);
   if (r.c < AUTO_HIDE_THRESHOLD) return false;
   const res = await query(`UPDATE ${table} SET status='pending' WHERE id=$1 AND status='published'`, [id]);
@@ -74,12 +77,15 @@ export async function removeContent({ type, id, actorId, reason, reportId = null
     await recountComments(t.post_id);
     emitTo(`post:${t.post_id}`, 'comment:removed', { id });
   }
-  if (type === 'chat_message') emitTo(`chat:${t.community_id}`, 'chat:removed', { id });
+  if (type === 'dm_message') {
+    const c = await one(`SELECT user_a, user_b FROM conversations WHERE id=$1`, [t.conversation_id]);
+    for (const u of [c.user_a, c.user_b]) emitUser(u, 'dm:removed', { id, conversationId: t.conversation_id, status: 'removed' });
+  }
   const action = await logAction({ actorId, targetUserId: t.owner_id, targetType: type, targetId: id, communityId, action: 'remove', reason, reportId, metadata: { excerpt: (t.excerpt || '').slice(0, 200) } });
   if (notifyOwner && t.owner_id) {
-    const label = { post: 'post', comment: 'comment', chat_message: 'chat message' }[type];
+    const label = { post: 'post', comment: 'comment', dm_message: 'chat message' }[type];
     await systemMessage(t.owner_id, `Your ${label} was removed`,
-      `A ${communityId ? 'community moderator' : 'TIMU moderator'} removed your ${label} for: ${reason}.\n\n"${(t.excerpt || '').trim().slice(0, 160)}"\n\nIf you think this was a mistake, you can appeal from Settings → Account standing.`,
+      `A TIMU moderator removed your ${label} for: ${reason}.\n\n"${(t.excerpt || '').trim().slice(0, 160)}"\n\nIf you think this was a mistake, you can appeal from Settings → Account standing.`,
       action.id);
   }
   return action;

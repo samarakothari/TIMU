@@ -19,7 +19,7 @@ export const TIMU_CATEGORY = 'today-i-messed-up';
 
 export const PURPOSES = [
   { key: 'venting', label: 'Just venting', emoji: '🌧️', hint: 'No advice needed, just let it out.' },
-  { key: 'advice', label: 'Need advice', emoji: '🧭', hint: 'Ask the community what they’d do.' },
+  { key: 'advice', label: 'Need advice', emoji: '🧭', hint: 'Ask what other people would do.' },
   { key: 'am_i_wrong', label: 'Am I wrong?', emoji: '⚖️', hint: 'Get an honest outside take.' },
   { key: 'sharing', label: 'Just sharing', emoji: '✨', hint: 'A moment, a win, a thought.' },
   { key: 'laugh', label: 'Make me laugh', emoji: '😂', hint: 'Memes, fails and chaos welcome.' },
@@ -31,7 +31,7 @@ export const POST_TYPES = [
   { key: 'text', label: 'Text', emoji: '✍️', hint: 'Say what’s on your mind' },
   { key: 'image', label: 'Photo', emoji: '📸', hint: 'Share a moment' },
   { key: 'poll', label: 'Poll', emoji: '📊', hint: 'Let people vote' },
-  { key: 'advice', label: 'Ask for advice', emoji: '🧭', hint: 'Get help from the community' },
+  { key: 'advice', label: 'Ask for advice', emoji: '🧭', hint: 'Get help from other people' },
   { key: 'meme', label: 'Meme', emoji: '😂', hint: 'Make people laugh' },
   { key: 'experience', label: 'Experience', emoji: '🌱', hint: 'Tell a story' },
 ];
@@ -61,8 +61,7 @@ export const NOTIF_PREFS = [
   ['replies', 'Replies to your comments'],
   ['mentions', 'Mentions'],
   ['polls', 'Poll results'],
-  ['community', 'Community activity'],
-  ['messages', 'Mentions in community chats'],
+  ['messages', 'Pop-ups for new chat messages'],
   ['badges', 'Badges & milestones'],
 ];
 

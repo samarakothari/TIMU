@@ -10,7 +10,7 @@ import { hiddenAuthorFilter, livePostFilter } from '../lib/visibility.js';
 import { analyzeText } from '../lib/moderation.js';
 import { notify } from '../lib/notify.js';
 import { BADGES, NOTIF_DEFAULTS } from '../lib/content.js';
-import { award } from '../lib/badges.js';
+import { award, inviteCount } from '../lib/badges.js';
 import { seal, unseal } from '../lib/anon.js';
 import { computeStreak } from '../lib/streak.js';
 
@@ -43,12 +43,11 @@ users.get('/:username', ah(async (req, res) => {
   if (rel.blockedYou) throw notFound('This account doesn’t exist.');
   const visible = canSeeProfile(req.user, u, rel);
   const isSelf = req.user?.id === u.id;
-  const [counts, badges, communities] = await Promise.all([
+  const [counts, badges] = await Promise.all([
     one(`SELECT (SELECT count(*)::int FROM follows WHERE followee_id=$1 AND status='active') AS followers,
                 (SELECT count(*)::int FROM follows WHERE follower_id=$1 AND status='active') AS following,
                 (SELECT count(*)::int FROM posts WHERE author_id=$1 AND status='published' AND NOT is_anon) AS posts`, [u.id]),
     many(`SELECT badge, awarded_at FROM user_badges WHERE user_id=$1 ORDER BY awarded_at`, [u.id]),
-    visible ? many(`SELECT c.slug, c.name, c.emoji, c.color, m.role FROM community_members m JOIN communities c ON c.id=m.community_id WHERE m.user_id=$1 AND m.status='active' AND c.status='active' ORDER BY m.role DESC, c.name LIMIT 12`, [u.id]) : [],
   ]);
   const showCounts = !u.hide_counts || isSelf;
   res.json({
@@ -62,7 +61,7 @@ users.get('/:username', ah(async (req, res) => {
       joinedAt: u.created_at,
       counts: { posts: counts.posts, followers: showCounts ? counts.followers : null, following: showCounts ? counts.following : null },
       badges: badges.map((b) => ({ key: b.badge, ...BADGES[b.badge], awardedAt: b.awarded_at })),
-      communities,
+      canMessage: !!req.user && !isSelf && !rel.blocked && !u.is_demo && !u.is_editorial && u.status === 'active',
       isSelf,
       relation: rel,
       suspended: u.status === 'suspended' ? true : undefined,
@@ -194,6 +193,7 @@ const settingsSchema = z.object({
   discoverable: z.boolean().optional(),
   hideCounts: z.boolean().optional(),
   allowMentions: z.enum(['everyone', 'following', 'none']).optional(),
+  allowDms: z.enum(['everyone', 'following', 'none']).optional(),
   sensitiveBlur: z.boolean().optional(),
   mutedWords: z.array(text(1, 40, 'Muted word')).max(50).optional(),
   notifPrefs: z.object(Object.fromEntries(Object.keys(NOTIF_DEFAULTS).map((k) => [k, z.boolean().optional()]))).optional(),
@@ -207,9 +207,9 @@ me.patch('/settings', ah(async (req, res) => {
   const u = await one(
     `UPDATE users SET is_private=COALESCE($2,is_private), discoverable=COALESCE($3,discoverable), hide_counts=COALESCE($4,hide_counts),
        allow_mentions=COALESCE($5,allow_mentions), sensitive_blur=COALESCE($6,sensitive_blur), muted_words=COALESCE($7,muted_words),
-       notif_prefs=COALESCE($8,notif_prefs), onboarded=COALESCE($9,onboarded), streak_enabled=COALESCE($10,streak_enabled) WHERE id=$1 RETURNING *`,
+       notif_prefs=COALESCE($8,notif_prefs), onboarded=COALESCE($9,onboarded), streak_enabled=COALESCE($10,streak_enabled), allow_dms=COALESCE($11,allow_dms) WHERE id=$1 RETURNING *`,
     [req.user.id, d.isPrivate ?? null, d.discoverable ?? null, d.hideCounts ?? null, d.allowMentions ?? null, d.sensitiveBlur ?? null,
-      d.mutedWords ?? null, prefs ? JSON.stringify(prefs) : null, d.onboarded ?? null, d.streakEnabled ?? null],
+      d.mutedWords ?? null, prefs ? JSON.stringify(prefs) : null, d.onboarded ?? null, d.streakEnabled ?? null, d.allowDms ?? null],
   );
   // Going public approves pending follow requests.
   if (d.isPrivate === false) await query(`UPDATE follows SET status='active' WHERE followee_id=$1 AND status='pending'`, [req.user.id]);
@@ -217,14 +217,8 @@ me.patch('/settings', ah(async (req, res) => {
 }));
 
 me.post('/onboarding', ah(async (req, res) => {
-  const d = z.object({ categories: z.array(z.string().max(40)).max(12).default([]), communities: z.array(z.string().max(40)).max(8).default([]), interests: z.array(tag).max(10).default([]) }).parse(req.body);
+  const d = z.object({ categories: z.array(z.string().max(40)).max(20).default([]), interests: z.array(tag).max(10).default([]) }).parse(req.body);
   for (const slug of d.categories) await query(`INSERT INTO category_follows(user_id, category_slug) SELECT $1, slug FROM categories WHERE slug=$2 AND is_active ON CONFLICT DO NOTHING`, [req.user.id, slug]);
-  for (const slug of d.communities) {
-    const c = await one(`SELECT id FROM communities WHERE lower(slug)=lower($1) AND status='active'`, [slug]);
-    if (!c) continue;
-    const ins = await query(`INSERT INTO community_members(community_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [c.id, req.user.id]);
-    if (ins.rowCount) await query(`UPDATE communities SET member_count = member_count + 1 WHERE id=$1`, [c.id]);
-  }
   const u = await one(`UPDATE users SET onboarded=true, interests=$2 WHERE id=$1 RETURNING *`, [req.user.id, d.interests]);
   res.json({ user: selfUser(u) });
 }));
@@ -289,6 +283,9 @@ me.delete('/blocks/anon/:handle', ah(async (req, res) => {
 }));
 
 // Your streak — private to you, never shown on your profile or ranked against anyone.
+// How many friends joined from your link. A number only: it never says who.
+me.get('/invites', ah(async (req, res) => res.json({ joined: await inviteCount(req.user.id) })));
+
 me.get('/streak', ah(async (req, res) => {
   const s = await computeStreak(req.user.id);
   const best = Math.max(req.user.best_streak || 0, s.current);
@@ -302,25 +299,27 @@ me.get('/badges', ah(async (req, res) => {
     `SELECT (SELECT count(*)::int FROM posts WHERE author_id=$1 AND status='published') AS posts,
             (SELECT count(*)::int FROM comments WHERE author_id=$1 AND status='published') AS comments,
             (SELECT count(*)::int FROM comment_reactions cr JOIN comments c ON c.id=cr.comment_id WHERE c.author_id=$1 AND cr.kind='helpful' AND cr.user_id<>$1) AS helpful,
-            (SELECT count(*)::int FROM community_members WHERE user_id=$1 AND status='active') AS communities,
+            (SELECT count(*)::int FROM category_follows WHERE user_id=$1) AS categories,
             (SELECT count(DISTINCT prompt_id)::int FROM posts WHERE author_id=$1 AND prompt_id IS NOT NULL AND status='published') AS prompts`,
     [req.user.id],
   );
-  res.json({ badges: Object.entries(BADGES).map(([key, b]) => ({ key, ...b, earned: have.has(key), awardedAt: have.get(key) || null })), stats });
+  res.json({ badges: Object.entries(BADGES).map(([key, b]) => ({ key, ...b, earned: have.has(key), awardedAt: have.get(key) || null })).filter((b) => !b.retired || b.earned), stats });
 }));
 
 // Data export (privacy): everything we hold about you that is yours to see.
 me.get('/export', ah(async (req, res) => {
   const uid = req.user.id;
-  const [posts, commentsRows, reactions, follows, communities] = await Promise.all([
+  const [posts, commentsRows, reactions, follows, messages] = await Promise.all([
     many(`SELECT id, title, body, tags, is_anon, category_slug, status, created_at FROM posts WHERE author_id=$1 AND status <> 'deleted'`, [uid]),
     many(`SELECT id, post_id, body, is_anon, status, created_at FROM comments WHERE author_id=$1 AND status <> 'deleted'`, [uid]),
     many(`SELECT post_id, kind, created_at FROM post_reactions WHERE user_id=$1`, [uid]),
     many(`SELECT u.username, f.status, f.created_at FROM follows f JOIN users u ON u.id=f.followee_id WHERE f.follower_id=$1`, [uid]),
-    many(`SELECT c.name, m.role, m.joined_at FROM community_members m JOIN communities c ON c.id=m.community_id WHERE m.user_id=$1`, [uid]),
+    // Only what you sent: the other half belongs to the person who wrote it.
+    many(`SELECT m.conversation_id, u.username AS "to", m.kind, m.body, m.post_id, m.created_at FROM dm_messages m JOIN conversations c ON c.id=m.conversation_id
+          JOIN users u ON u.id = CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END WHERE m.sender_id=$1 AND m.status <> 'deleted' ORDER BY m.created_at`, [uid]),
   ]);
   res.set('Content-Disposition', 'attachment; filename="timu-data.json"');
-  res.json({ account: selfUser(req.user), posts, comments: commentsRows, reactions, following: follows, communities, exportedAt: new Date() });
+  res.json({ account: selfUser(req.user), posts, comments: commentsRows, reactions, following: follows, messagesSent: messages, exportedAt: new Date() });
 }));
 
 export { award };

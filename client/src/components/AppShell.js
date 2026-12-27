@@ -15,17 +15,16 @@ export function Wordmark({ short }) {
 
 function Sidebar() {
   const { user, logout } = useAuth();
-  const { unread, inboxUnread } = useRealtime();
+  const { unread, chatUnread } = useRealtime();
   const { theme, toggle } = useTheme();
   const items = [
     ['/', 'home', 'Home'],
     ['/timus', 'ghost', 'TIMUs'],
     ['/advice', 'help', 'Advice Corner'],
+    ['/chats', 'chat', 'Chats', chatUnread],
     ['/explore', 'compass', 'Explore'],
-    ['/communities', 'users', 'Communities'],
     ['/leaderboard', 'trophy', 'Leaderboard'],
     ['/notifications', 'bell', 'Notifications', unread],
-    ['/inbox', 'inbox', 'Inbox', inboxUnread],
     [user ? `/u/${user.username}` : '/login', 'user', 'Profile'],
   ];
   return (
@@ -45,8 +44,10 @@ function Sidebar() {
               <Avatar user={user} size={30} /><span className="label truncate" style={{ textAlign: 'left' }}>{user.displayName}<br /><span className="tiny muted">@{user.username}</span></span>
             </button>}>
             <MenuItem icon="user" to={`/u/${user.username}`}>Your profile</MenuItem>
+            <MenuItem icon="inbox" to="/inbox">Messages from TIMU</MenuItem>
             <MenuItem icon="bookmark" to="/saved">Saved posts</MenuItem>
             <MenuItem icon="file" to="/drafts">Drafts</MenuItem>
+            <MenuItem icon="userPlus" to="/invite">Invite friends</MenuItem>
             <MenuItem icon="award" to="/badges">Badges</MenuItem>
             <MenuItem icon="settings" to="/settings">Settings & privacy</MenuItem>
             <MenuItem icon={theme === 'dark' ? 'sun' : 'moon'} onClick={toggle}>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</MenuItem>
@@ -66,17 +67,17 @@ function Sidebar() {
 }
 
 function TopBar() {
-  const { unread, inboxUnread } = useRealtime();
+  const { unread } = useRealtime();
   const { user } = useAuth();
   return (
     <header className="topbar">
-      <Link to="/" aria-label="TIMU home"><Wordmark /></Link>
+      <div className="row gap-10"><Link to="/" aria-label="TIMU home"><Wordmark short /></Link></div>
       <div className="row gap-4">
         <Link to="/search" className="icon-btn" aria-label="Search"><Icon name="search" /></Link>
         {user ? (
           <>
             <Link to="/notifications" className="icon-btn" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}><Icon name="bell" /><Count n={unread} /></Link>
-            <Link to="/inbox" className="icon-btn" aria-label="Inbox"><Icon name="inbox" /><Count n={inboxUnread} /></Link>
+            <Link to={`/u/${user.username}`} aria-label="Your profile"><Avatar user={user} size={30} /></Link>
           </>
         ) : <Link to="/login" className="btn btn-primary btn-sm">Log in</Link>}
       </div>
@@ -85,10 +86,10 @@ function TopBar() {
 }
 
 function BottomBar() {
-  const { user } = useAuth();
-  const tab = (to, icon, label, end) => (
-    <NavLink to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')} aria-label={label}>
-      <Icon name={icon} size={24} /><span>{label}</span>
+  const { chatUnread } = useRealtime();
+  const tab = (to, icon, label, end, n = 0) => (
+    <NavLink to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')} aria-label={n ? `${label}, ${n} unread` : label}>
+      <Icon name={icon} size={24} /><span>{label}</span><Count n={n} />
     </NavLink>
   );
   return (
@@ -97,9 +98,7 @@ function BottomBar() {
       {tab('/timus', 'ghost', 'TIMUs')}
       <NavLink to="/create" aria-label="Post"><span className="create-fab"><Icon name="plus" size={24} stroke={2.4} /></span></NavLink>
       {tab('/advice', 'help', 'Advice')}
-      {user ? (
-        <NavLink to={`/u/${user.username}`} className={({ isActive }) => (isActive ? 'active' : '')} aria-label="Profile"><Avatar user={user} size={26} /><span>Profile</span></NavLink>
-      ) : tab('/login', 'user', 'Profile')}
+      {tab('/chats', 'chat', 'Chats', false, chatUnread)}
     </nav>
   );
 }

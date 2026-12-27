@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AppShell from './components/AppShell';
+import { ShareProvider } from './components/ShareSheet';
 import { PageLoading } from './components/ui';
 import { useAuth } from './context/AuthContext';
 import { Login, Signup, ForgotPassword, ResetPassword } from './pages/Auth';
@@ -10,8 +11,8 @@ import Explore, { Search } from './pages/Explore';
 import Create from './pages/Create';
 import PostPage from './pages/PostPage';
 import { CategoryPage, TagPage, PromptPage, Highlights } from './pages/CategoryPage';
-import { Communities, CommunityPage } from './pages/Communities';
-import { Inbox, ChatRoom, Notifications } from './pages/Inbox';
+import Chats from './pages/Chats';
+import { Inbox, Notifications } from './pages/Inbox';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import { Saved, Drafts, Badges } from './pages/Library';
@@ -19,6 +20,7 @@ import { Guidelines, Privacy, Terms, Support, NotFound } from './pages/Static';
 import Admin from './pages/Admin';
 import Leaderboard from './pages/Leaderboard';
 import Timus from './pages/Timus';
+import Invite, { Join } from './pages/Invite';
 import Advice, { AskAdvice } from './pages/Advice';
 
 /** Requires a signed-in, onboarded account. */
@@ -51,11 +53,13 @@ const P = (el) => <Protected>{el}</Protected>;
 
 export default function App() {
   return (
+    <ShareProvider>
     <Routes>
       <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
       <Route path="/signup" element={<GuestOnly><Signup /></GuestOnly>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/join/:username" element={<Join />} />
       <Route path="/welcome" element={<Protected allowNew><Onboarding /></Protected>} />
 
       {/* Home: TIMU and six doors into the app (full screen for visitors) */}
@@ -75,8 +79,6 @@ export default function App() {
         <Route path="/c/today-i-messed-up" element={<Navigate to="/timus" replace />} />
         <Route path="/advice" element={<Advice />} />
         <Route path="/advice/ask" element={P(<AskAdvice />)} />
-        <Route path="/communities" element={<Communities />} />
-        <Route path="/communities/:slug" element={<CommunityPage />} />
         <Route path="/u/:username" element={<Profile />} />
         <Route path="/search" element={<Search />} />
         <Route path="/create" element={P(<Create />)} />
@@ -84,6 +86,7 @@ export default function App() {
         <Route path="/inbox" element={P(<Inbox />)} />
         <Route path="/saved" element={P(<Saved />)} />
         <Route path="/drafts" element={P(<Drafts />)} />
+        <Route path="/invite" element={P(<Invite />)} />
         <Route path="/badges" element={P(<Badges />)} />
         <Route path="/guidelines" element={<Guidelines />} />
         <Route path="/privacy" element={<Privacy />} />
@@ -95,12 +98,14 @@ export default function App() {
       {/* Wide pages */}
       <Route element={<AppShell wide />}>
         <Route path="/explore" element={<Explore />} />
-        <Route path="/communities/:slug/chat" element={P(<ChatRoom />)} />
+        <Route path="/chats" element={P(<Chats />)} />
+        <Route path="/chats/:id" element={P(<Chats />)} />
         <Route path="/settings/*" element={P(<Settings />)} />
         {/* Staff moderation tools: reachable by direct URL only, not linked anywhere in the UI. */}
         <Route path="/admin" element={P(<Admin />)} />
         <Route path="/admin/:section" element={P(<Admin />)} />
       </Route>
     </Routes>
+    </ShareProvider>
   );
 }

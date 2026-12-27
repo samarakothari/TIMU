@@ -9,7 +9,7 @@ import { email, password, username, text } from '../lib/validate.js';
 import { selfUser } from '../lib/serialize.js';
 import { analyzeText } from '../lib/moderation.js';
 import { sendMail } from '../lib/mail.js';
-import { award } from '../lib/badges.js';
+import { award, checkBadges } from '../lib/badges.js';
 import { kickUser } from '../lib/realtime.js';
 
 const r = Router();
@@ -23,6 +23,7 @@ const signupSchema = z.object({
   displayName: text(1, 40, 'Display name'),
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter your date of birth.'),
   acceptTerms: z.literal(true, { errorMap: () => ({ message: 'Please accept the Community Guidelines and Terms to continue.' }) }),
+  invitedBy: z.string().max(40).optional().catch(undefined), // a username from an invite link; never a reason to refuse sign-up
 });
 
 r.post('/signup', ah(async (req, res) => {
@@ -52,6 +53,10 @@ r.post('/signup', ah(async (req, res) => {
   );
   await createSession(res, user.id, req.get('user-agent'));
   await award(user.id, 'welcome');
+  if (data.invitedBy) {
+    const host = await one(`UPDATE users SET invited_by=(SELECT id FROM users WHERE lower(username)=$2 AND status='active' AND NOT is_demo AND NOT is_editorial AND id<>$1) WHERE id=$1 RETURNING invited_by AS id`, [user.id, data.invitedBy.trim().toLowerCase()]);
+    if (host.id) checkBadges(host.id, ['first_invite', 'invite_5']);
+  }
   res.status(201).json({ user: selfUser(user) });
 }));
 
@@ -136,12 +141,13 @@ r.delete('/account', requireAuth, ah(async (req, res) => {
   await query(`UPDATE posts SET status='deleted' WHERE author_id=$1`, [uid]);
   await query(`UPDATE comments SET status='deleted' WHERE author_id=$1`, [uid]);
   await query(`UPDATE chat_messages SET status='deleted' WHERE author_id=$1`, [uid]);
-  for (const t of ['follows WHERE follower_id=$1 OR followee_id=$1', 'post_reactions WHERE user_id=$1', 'comment_reactions WHERE user_id=$1', 'bookmarks WHERE user_id=$1', 'community_members WHERE user_id=$1', 'category_follows WHERE user_id=$1', 'tag_follows WHERE user_id=$1', 'search_history WHERE user_id=$1', 'notifications WHERE user_id=$1 OR actor_id=$1', 'sessions WHERE user_id=$1']) {
+  await query(`UPDATE dm_messages SET status='deleted' WHERE sender_id=$1`, [uid]);
+  await query(`UPDATE users SET invited_by=NULL WHERE id=$1 OR invited_by=$1`, [uid]);
+  for (const t of ['daily_votes WHERE user_id=$1', 'follows WHERE follower_id=$1 OR followee_id=$1', 'post_reactions WHERE user_id=$1', 'comment_reactions WHERE user_id=$1', 'bookmarks WHERE user_id=$1', 'advice_answer_reactions WHERE user_id=$1', 'community_members WHERE user_id=$1', 'category_follows WHERE user_id=$1', 'tag_follows WHERE user_id=$1', 'search_history WHERE user_id=$1', 'notifications WHERE user_id=$1 OR actor_id=$1', 'sessions WHERE user_id=$1']) {
     await query(`DELETE FROM ${t}`, [uid]);
   }
   await query(`UPDATE users SET status='deleted', email=$2, username=$3, display_name='Deleted account', bio='', avatar_url=NULL, password_hash='deleted', interests='{}', muted_words='{}' WHERE id=$1`,
     [uid, `deleted+${uid}@deleted.timu`, `deleted_${uid.slice(0, 8)}`]);
-  await query(`UPDATE communities SET member_count=demo_members + (SELECT count(*) FROM community_members m WHERE m.community_id=communities.id AND m.status='active')`);
   await kickUser(uid);
   await destroySession(req, res);
   res.json({ ok: true });
