@@ -17,6 +17,7 @@ import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import { Saved, Drafts, Badges } from './pages/Library';
 import { Guidelines, Privacy, Terms, Support, NotFound } from './pages/Static';
+import { afterAuth } from './lib/draft';
 import Admin from './pages/Admin';
 import Leaderboard from './pages/Leaderboard';
 import Timus from './pages/Timus';
@@ -33,11 +34,21 @@ function Protected({ children, allowNew = false }) {
   return children;
 }
 
+/** Visitors can write a post straight away; they only need an account to publish it. */
+function OpenCreate() {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <PageLoading />;
+  if (user || location.search.includes('edit=')) return <Protected><Create /></Protected>;
+  return <Create />;
+}
+
 /** Guest-only pages (login/signup) bounce signed-in users home. */
 function GuestOnly({ children }) {
+  const location = useLocation();
   const { user, loading } = useAuth();
   if (loading) return <PageLoading />;
-  if (user) return <Navigate to={user.onboarded ? '/' : '/welcome'} replace />;
+  if (user) return <Navigate to={user.onboarded ? afterAuth(location.state?.from) : '/welcome'} replace />;
   return children;
 }
 
@@ -81,7 +92,7 @@ export default function App() {
         <Route path="/advice/ask" element={P(<AskAdvice />)} />
         <Route path="/u/:username" element={<Profile />} />
         <Route path="/search" element={<Search />} />
-        <Route path="/create" element={P(<Create />)} />
+        <Route path="/create" element={<OpenCreate />} />
         <Route path="/notifications" element={P(<Notifications />)} />
         <Route path="/inbox" element={P(<Inbox />)} />
         <Route path="/saved" element={P(<Saved />)} />

@@ -8,12 +8,10 @@ import { PageLoading, Empty, CrisisCard } from '../components/ui';
 import { ReactionBreakdown } from '../components/Reactions';
 import { api } from '../api/client';
 import { getSocket } from '../api/socket';
-import { useAuth } from '../context/AuthContext';
 
 export default function PostPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, loading } = useAuth();
   const [post, setPost] = useState(null);
   const [err, setErr] = useState(null);
   const [panel, setPanel] = useState(null);
@@ -49,9 +47,6 @@ export default function PostPage() {
       <PostCard post={post} onChange={setPost} onRemove={() => navigate('/')} full />
       <div className="pad-x mt-12 stack gap-12">
         {panel && <div className="vpanel-solo advice-page"><AdvicePanel question={post} panel={panel} onPanel={setPanel} /></div>}
-        {!loading && !user && !vent && (
-          <div className="join-card"><span aria-hidden="true">🤦</span><div className="grow"><b>Done something worse?</b><p className="small">Tell it here. You can post anonymously.</p></div><Link to="/signup" className="btn btn-primary btn-sm">Join TIMU</Link></div>
-        )}
         <ReactionBreakdown reactions={post.reactions} />
         {vent && (showSupport ? <CrisisCard onClose={() => setShowSupport(false)} /> : (
           <button className="notice info" style={{ width: '100%', textAlign: 'left' }} onClick={() => setShowSupport(true)}>

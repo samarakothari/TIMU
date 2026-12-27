@@ -5,6 +5,7 @@ import { Avatar, Switch, Modal, CrisisCard, PageLoading } from '../components/ui
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { clearDraft, readDraft, saveDraft } from '../lib/draft';
 import { TIMU_CATEGORY } from '../lib/constants';
 
 export default function Create() {
@@ -17,7 +18,8 @@ export default function Create() {
   const [existing, setExisting] = useState(null);
   const [cats, setCats] = useState([]);
   const [prompt, setPrompt] = useState(null);
-  const [f, setF] = useState({ title: '', body: '', tags: [], anon: false, categorySlug: params.get('category') || TIMU_CATEGORY });
+  const [f, setF] = useState({ title: '', body: '', tags: [], anon: false, categorySlug: params.get('category') || TIMU_CATEGORY, ...(editId ? {} : readDraft()?.post) });
+  useEffect(() => { if (user) clearDraft(); }, [user]);
   const [tagDraft, setTagDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -54,6 +56,12 @@ export default function Create() {
     setErr('');
     const tags = tagDraft.trim() ? [...new Set([...f.tags, tagDraft.trim().replace(/^#/, '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').slice(0, 30)])].filter(Boolean).slice(0, 6) : f.tags;
     if (!f.body.trim() && !f.title.trim()) { setErr('Write something first.'); return; }
+    if (!user) {
+      saveDraft({ post: { body: f.body, tags, anon: f.anon, categorySlug: f.categorySlug }, search: window.location.search });
+      toast('Almost there. Make an account and your post will be waiting.');
+      navigate('/signup');
+      return;
+    }
     setBusy(true);
     try {
       let r;
@@ -87,9 +95,9 @@ export default function Create() {
 
         <section className="card composer simple-composer">
           <div className="composer-head">
-            <Avatar user={f.anon ? { anon: true, emoji: '👻', color: '#8b5cf6' } : user} size={36} />
+            <Avatar user={f.anon ? { anon: true, emoji: '👻', color: '#8b5cf6' } : user || { emoji: '🤦', color: '#e84bd1' }} size={36} />
             <div className="grow" style={{ minWidth: 0 }}>
-              <b className="small">{f.anon ? 'Anonymous' : user?.displayName}</b>
+              <b className="small">{f.anon ? 'Anonymous' : user?.displayName || 'You'}</b>
               <div className="tiny muted">in{' '}
                 <select className="cat-select" value={f.categorySlug} onChange={(e) => set('categorySlug', e.target.value)} aria-label="Category">
                   {(cats.length ? cats : [{ slug: TIMU_CATEGORY, emoji: '🤦', name: 'Today I Messed Up' }]).map((c) => <option key={c.slug} value={c.slug}>{c.emoji} {c.name}</option>)}
