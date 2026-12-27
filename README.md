@@ -21,7 +21,7 @@ server/   Node 22 + Express API, Postgres (or embedded PGlite), socket.io real-t
 | Chats | One-to-one text chats in real time: username search, message requests, unread counts, typing, and TIMUs or advice sent as cards. Members only; every message is safety-checked and reportable |
 | Advice panel | Each Advice Corner question gets at least five answers in different voices, written by Claude and checked before showing. Failed or switched-off panels say so |
 | Daily TIMUs | 10 AI drafts a day across categories, reviewed at `/admin/daily`, posted by the labelled TIMU Originals account |
-| TIMU of the day | One story on Home, the same for everyone, with a “Been there / Could never” vote. Private accounts are never featured |
+| Hot take of the day | One funny opinion on Home, the same for everyone, changing at midnight in India. Four named characters always vote first; real people are counted separately. The list is in `server/src/lib/hotTakes.js` |
 | Sharing | Turn a TIMU or an advice answer into a story picture, send it on WhatsApp, or invite friends with a personal link (`/join/username`) that counts how many joined |
 | From TIMU | Messages from the TIMU team about reports, appeals and your account |
 | Notifications | Real-time, grouped, per-type preferences |
