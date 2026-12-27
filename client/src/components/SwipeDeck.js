@@ -13,7 +13,7 @@ import { Empty, Spinner } from './ui';
  * `feed` is a useInfinite() state. `renderItem(item, { onChange, onRemove, index })`
  * can replace the default post card (Advice Corner and the leaderboard use it).
  */
-export default function SwipeDeck({ feed, empty, hideCommunity, renderItem, noun = 'post' }) {
+export default function SwipeDeck({ feed, empty, renderItem, noun = 'post' }) {
   const { items, setItems, loadMore, hasMore, loading, initial, error, reload } = feed;
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
@@ -65,7 +65,7 @@ export default function SwipeDeck({ feed, empty, hideCommunity, renderItem, noun
         <AnimatePresence initial={false} custom={dir} mode="wait">
           <motion.div key={item.id} className="deck-slide" custom={dir} variants={variants} initial="enter" animate="center" exit="exit"
             transition={{ duration: 0.18, ease: 'easeOut' }} drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.5} dragSnapToOrigin onDragEnd={onDragEnd}>
-            {renderItem ? renderItem(item, { onChange, onRemove, index }) : <PostCard deck post={item} onChange={onChange} onRemove={onRemove} hideCommunity={hideCommunity} />}
+            {renderItem ? renderItem(item, { onChange, onRemove, index }) : <PostCard deck post={item} onChange={onChange} onRemove={onRemove} />}
           </motion.div>
         </AnimatePresence>
       </div>

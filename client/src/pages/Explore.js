@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Icon from '../components/Icon';
 import SearchBox from '../components/SearchBox';
 import SwipeDeck, { staticFeed } from '../components/SwipeDeck';
 import { Avatar, UserName, PageLoading, Empty, Tabs, Spinner } from '../components/ui';
 import { api, qs, mediaUrl } from '../api/client';
-import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { compact, plural } from '../lib/format';
+import { compact } from '../lib/format';
 import { REACTION_MAP, TIMU_CATEGORY } from '../lib/constants';
 
 export function MiniPost({ post }) {
@@ -25,32 +24,6 @@ export function MiniPost({ post }) {
         {top && top[1] > 0 && REACTION_MAP[top[0]] && <span>{REACTION_MAP[top[0]].emoji} {compact(post.reactions.total)}</span>}
         <span className="row gap-4"><Icon name="comment" size={14} />{compact(post.commentsCount)}</span>
       </div>
-    </Link>
-  );
-}
-
-export function CommunityCard({ c, onJoined }) {
-  const { user } = useAuth();
-  const { error } = useToast();
-  const navigate = useNavigate();
-  const [joined, setJoined] = useState(c.membership?.status === 'active');
-  const join = async (e) => {
-    e.preventDefault();
-    if (!user) return navigate('/login');
-    try {
-      if (joined) { await api.post(`/communities/${c.slug}/leave`); setJoined(false); }
-      else { await api.post(`/communities/${c.slug}/join`); setJoined(true); onJoined?.(c); }
-    } catch (err) { error(err); }
-  };
-  return (
-    <Link to={`/communities/${c.slug}`} className="comm-card">
-      <span className="comm-icon" style={{ '--c': c.color }}>{c.emoji}</span>
-      <span className="grow" style={{ minWidth: 0 }}>
-        <b className="row gap-6">{c.name}{c.isOfficial && <Icon name="check" size={14} style={{ color: 'var(--fuchsia)' }} title="Official community" />}</b>
-        <span className="small muted clamp-2">{c.description}</span>
-        <span className="tiny muted">{plural(c.memberCount, 'member')} · {plural(c.postCount, 'post')}</span>
-      </span>
-      {c.membership?.status !== 'banned' && <button className={`btn btn-sm ${joined ? 'btn-soft' : 'btn-dark'}`} onClick={join}>{joined ? 'Joined' : 'Join'}</button>}
     </Link>
   );
 }
@@ -92,7 +65,7 @@ export default function Explore() {
       </Section>
 
       <div className="pad-x shortcut-row">
-        <Link to="/advice" className="shortcut advice"><span className="em">🧭</span><span className="grow"><b>Advice Corner</b><span className="small muted">Anonymous questions, kind answers</span></span><Icon name="right" size={18} /></Link>
+        <Link to="/advice" className="shortcut advice"><span className="em">🧭</span><span className="grow"><b>Advice Corner</b><span className="small muted">Funny answers that actually help</span></span><Icon name="right" size={18} /></Link>
         <Link to="/leaderboard" className="shortcut"><span className="em">🏆</span><span className="grow"><b>Hall of Chaos</b><span className="small muted">The most-reacted TIMUs ever</span></span><Icon name="right" size={18} /></Link>
       </div>
 
@@ -102,11 +75,6 @@ export default function Explore() {
         </Section>
       )}
 
-      {d.communities?.length > 0 && (
-        <Section title="Communities" icon="✨" to="/communities">
-          <div className="grid-2 pad-x">{d.communities.slice(0, 4).map((c) => <CommunityCard key={c.slug} c={c} />)}</div>
-        </Section>
-      )}
       <div style={{ height: 40 }} />
     </main>
   );
@@ -133,8 +101,8 @@ export function Search() {
       setRes((x) => ({ ...x, posts: [...x.posts, ...r.posts], postsNextCursor: r.postsNextCursor }));
     } finally { setMore(false); }
   };
-  const tabs = [['all', 'All'], ['posts', 'Posts'], ['discussions', 'Discussions'], ['people', 'People'], ['communities', 'Communities'], ['categories', 'Categories'], ['tags', 'Hashtags']].map(([key, label]) => ({ key, label }));
-  const nothing = res && !['posts', 'people', 'communities', 'categories', 'tags'].some((k) => res[k]?.length);
+  const tabs = [['all', 'All'], ['posts', 'Posts'], ['discussions', 'Discussions'], ['people', 'People'], ['categories', 'Categories'], ['tags', 'Hashtags']].map(([key, label]) => ({ key, label }));
+  const nothing = res && !['posts', 'people', 'categories', 'tags'].some((k) => res[k]?.length);
   return (
     <main className="main-col">
       <div className="pad-x" style={{ paddingTop: 8 }}>
@@ -151,9 +119,9 @@ export function Search() {
         </div>
       )}
       <div className="pad-x mt-12 stack gap-16">
-        {!q && <Empty emoji="🔎" title="Search TIMU">Find posts, people, communities, categories and #hashtags.</Empty>}
+        {!q && <Empty emoji="🔎" title="Search TIMU">Find posts, people, categories and #hashtags.</Empty>}
         {loading && <div className="row center" style={{ padding: 30 }}><Spinner /></div>}
-        {!loading && nothing && <Empty emoji="🫧" title={`No results for “${q}”`}>Try different words, or check the spelling.</Empty>}
+        {!loading && nothing && <Empty emoji="🫧" title={`Nobody has messed up “${q}” yet`}>Try different words, or be the first.</Empty>}
         {!loading && res && (
           <>
             {res.categories?.length > 0 && <div className="grid-2">{res.categories.map((c) => <Link key={c.slug} to={`/c/${c.slug}`} className="cat-tile" style={{ '--c': c.color, minHeight: 90 }}><span className="em">{c.emoji}</span><h4>{c.name}</h4></Link>)}</div>}
@@ -166,7 +134,6 @@ export function Search() {
                 ))}
               </div>
             )}
-            {res.communities?.length > 0 && <div className="stack gap-8">{res.communities.map((c) => <CommunityCard key={c.slug} c={c} />)}</div>}
             {res.posts?.length > 0 && (
               <div>
                 {type === 'all' && <div className="eyebrow mb-8">Posts</div>}

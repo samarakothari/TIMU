@@ -67,7 +67,7 @@ const MILESTONES = [
   ['posts', 'Posts shared', [1, 10, 25, 50, 100]],
   ['comments', 'Comments left', [1, 10, 50, 100, 250]],
   ['helpful', 'Times your comments were marked helpful', [1, 10, 50, 100]],
-  ['communities', 'Communities joined', [1, 3, 5, 10]],
+  ['categories', 'Categories you’ve posted in', [1, 3, 5, 10]],
   ['prompts', 'Daily prompts answered', [1, 5, 15, 30]],
 ];
 

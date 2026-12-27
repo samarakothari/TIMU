@@ -158,7 +158,7 @@ export function Highlights() {
     <main className="main-col deck-page">
       <div className="pad-x">
         <h1 className="h-page mt-8">Weekly highlights</h1>
-        <p className="muted mt-4 mb-16">Posts the community found helpful, funny and worth talking about this week, one at a time.</p>
+        <p className="muted mt-4 mb-16">Posts people found helpful, funny and worth talking about this week, one at a time.</p>
         {items.length ? <Feed feed={staticFeed(items, setItems)} /> : <Empty emoji="🌤️" title="Highlights appear as the week goes on" />}
       </div>
     </main>

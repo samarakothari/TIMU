@@ -17,15 +17,12 @@ export default function Onboarding() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [cats, setCats] = useState([]);
-  const [comms, setComms] = useState([]);
   const [pickedCats, setPickedCats] = useState([]);
-  const [pickedComms, setPickedComms] = useState([]);
   const [look, setLook] = useState({ avatarEmoji: user?.avatarEmoji, avatarColor: user?.avatarColor, bio: '' });
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     api.get('/categories').then((d) => setCats(d.categories)).catch(() => {});
-    api.get('/communities').then((d) => setComms(d.items)).catch(() => {});
   }, []);
   const toggle = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -33,7 +30,7 @@ export default function Onboarding() {
     setBusy(true);
     try {
       await api.patch('/me/profile', { avatarEmoji: look.avatarEmoji, avatarColor: look.avatarColor, ...(look.bio ? { bio: look.bio } : {}) });
-      const r = await api.post('/me/onboarding', { categories: pickedCats, communities: pickedComms, interests: [] });
+      const r = await api.post('/me/onboarding', { categories: pickedCats, interests: [] });
       setUser(r.user);
       navigate('/', { replace: true });
     } catch (e) { error(e); } finally { setBusy(false); }
@@ -55,21 +52,6 @@ export default function Onboarding() {
       ok: pickedCats.length > 0,
     },
     {
-      title: 'Find your people', sub: 'Join communities around things you love. Each has its own feed and group chat.',
-      body: (
-        <div className="grid-2">
-          {comms.map((c) => (
-            <button key={c.slug} className={`option ${pickedComms.includes(c.slug) ? 'active' : ''}`} onClick={() => toggle(pickedComms, setPickedComms, c.slug)}>
-              <span className="comm-icon" style={{ '--c': c.color, width: 42, height: 42, fontSize: 22, borderRadius: 12 }}>{c.emoji}</span>
-              <span className="grow"><b>{c.name}</b><span className="clamp-2">{c.description}</span></span>
-              {pickedComms.includes(c.slug) && <Icon name="check" size={18} style={{ color: 'var(--fuchsia)' }} />}
-            </button>
-          ))}
-        </div>
-      ),
-      ok: true,
-    },
-    {
       title: 'Make it yours', sub: 'Pick a look for your profile. You can upload a photo later.',
       body: (
         <div className="stack gap-16">
@@ -79,7 +61,7 @@ export default function Onboarding() {
           <div className="field"><label htmlFor="bio">Short bio (optional)</label><input id="bio" className="input" maxLength={200} value={look.bio} onChange={(e) => setLook((l) => ({ ...l, bio: e.target.value }))} placeholder="Books, badminton and bad puns" /></div>
           <div className="notice info"><Icon name="shield" size={18} /><div><b>Your safety settings</b><br />{user?.isMinor
             ? 'Because you’re under 18, your profile starts private, you’re hidden from suggestions, and only people you follow can mention you. Change this anytime in Settings.'
-            : 'Your profile is public. You can go private, hide from suggestions or limit mentions in Settings.'} Nobody can send you private messages on TIMU.</div></div>
+            : 'Your profile is public. You can go private, hide from suggestions or limit mentions in Settings.'} Messages from people you don’t follow arrive as requests, and you choose who can message you.</div></div>
         </div>
       ),
       ok: true,

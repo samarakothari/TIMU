@@ -2,7 +2,7 @@
 
 **Your life. Your stories. Your people.**
 
-TIMU is a moderated social platform for people aged 13–22. People share wins, chaos and "today I messed up" moments, ask for advice, vent safely and find communities. They can post as themselves or anonymously, and anonymous never means unmoderated.
+TIMU is a moderated social platform for people aged 13–22. People share wins, chaos and "today I messed up" moments, ask for advice, vent safely and chat with friends. They can post as themselves or anonymously, and anonymous never means unmoderated.
 
 ```
 client/   React app (Create React App, React 19, React Router 7, framer-motion)
@@ -13,18 +13,21 @@ server/   Node 22 + Express API, Postgres (or embedded PGlite), socket.io real-t
 
 | Area | Highlights |
 | --- | --- |
-| Feeds | For You (follows, categories, communities, tags and your reactions, blended with freshness), Following, Trending, Latest. Category and purpose filters, new-post pill. Home shows one post at a time in a swipe deck, and the feed is endless: when a tab runs out it continues with trending, then latest posts, keeping your filters |
+| Feeds | For You (follows, categories, tags and your reactions, blended with freshness), Following, Trending, Latest. Category and purpose filters, new-post pill. Home shows one post at a time in a swipe deck, and the feed is endless: when a tab runs out it continues with trending, then latest posts, keeping your filters |
 | Spaces | Relationships, Drama, Memes & Humour, Hot Takes, Friendship, Confessions, School Life, Vent Space, Advice Corner, Life Lately. Each has its own feed, filters, trending tags and a follow button |
-| Posting | Text, photo, poll, advice, meme and experience posts. Every post must have one category (picked from a large selector at the top of the composer, changeable when editing; community posts need one too), optional searchable hashtags, a required purpose (venting, advice, am I wrong, sharing, laugh, discussion), tags, drafts, edit and delete, anonymous mode with a stable pseudonym per post |
+| Posting | Text, photo, poll, advice, meme and experience posts. Every post must have one category (picked from a large selector at the top of the composer, changeable when editing), optional searchable hashtags, a required purpose (venting, advice, am I wrong, sharing, laugh, discussion), tags, drafts, edit and delete, anonymous mode with a stable pseudonym per post |
 | Conversation | Threaded comments up to 5 levels, replies, mentions, comment reactions, edit and delete, sorting, live updates |
 | Reactions | Relatable, Helpful, Funny, Support, Interesting. No public popularity rankings |
-| Communities | 8 official communities plus user-created ones, with rules, members, moderators, bans, a mod queue, a mod log, and a text-only moderated group chat |
-| Inbox | Community group chats and messages from the TIMU team. **There are no 1:1 private messages.** |
+| Chats | One-to-one text chats in real time: username search, message requests, unread counts, typing, and TIMUs or advice sent as cards. Members only; every message is safety-checked and reportable |
+| Advice panel | Each Advice Corner question gets at least five answers in different voices, written by Claude and checked before showing. Failed or switched-off panels say so |
+| Daily TIMUs | 10 AI drafts a day across categories, reviewed at `/admin/daily`, posted by the labelled TIMU Originals account |
+| Counter | Promotional count from 2,800, labelled "promo" in the app; switches to real sign-ups once they overtake it |
+| From TIMU | Messages from the TIMU team about reports, appeals and your account |
 | Notifications | Real-time, grouped, per-type preferences |
-| Explore & search | Daily prompts, weekly highlights, trending discussions, communities, people (only discoverable accounts), tags, recent searches |
+| Explore & search | Daily prompts, weekly highlights, trending discussions, people (only discoverable accounts), tags, recent searches |
 | Gamification | Kindness and participation badges, private milestones, and private daily streaks (one free missed day per week, badges at 7/30/100 days, can be turned off in Settings, no reminder nags). No leaderboards |
 | Safety | See below |
-| Admin | Stats, report queue, appeals, support tickets, users, communities, categories, prompts, mod log. Staff only, and every action is logged |
+| Admin | Stats, report queue, appeals, support tickets, users, daily TIMUs, categories, prompts, mod log. Staff only, and every action is logged |
 
 ## Safety model
 
@@ -34,13 +37,13 @@ server/   Node 22 + Express API, Postgres (or embedded PGlite), socket.io real-t
   - Adults need approval to follow a minor.
 - **No unsolicited contact.**
   - There are no DMs and no disappearing messages.
-  - Chat exists only inside communities you have joined, is text-only, and is moderated and reportable.
+  - Chats: strangers arrive as a request capped at 3 messages, adults can only chat with under-18s who follow them, people choose who can message them, blocks work both ways, and there are no photos or disappearing messages.
   - Contact details (phone numbers, emails, social handles, addresses) are blocked everywhere.
 - **Automated screening** runs on every post, comment, chat message and profile.
   - It checks for slurs, harassment directed at someone, sexual content, threats, doxxing, school call-outs, attempts to unmask anonymous posters, and spam.
   - Content is allowed, flagged, held for review or blocked.
   - Self-harm signals show crisis resources and are escalated to the safety team.
-- **Reporting.** You can report any post, comment, profile, community or chat message.
+- **Reporting.** You can report any post, comment, profile, advice answer or chat message.
   - Three separate reports hide content automatically until a moderator reviews it.
   - Urgent reasons email `SAFETY_ALERT_EMAIL`.
   - Reporters are told the outcome; the reported person never learns who reported them.
@@ -109,7 +112,7 @@ cd server && npm run import:firestore -- --project <firebase-project-id>   # set
 cd server && npm test
 ```
 
-The tests cover auth, age checks, privacy defaults, posts, anonymity, moderation, reports, appeals, blocking, communities and support. They run on an in-memory database.
+The tests cover auth, age checks, privacy defaults, posts, anonymity, moderation, reports, appeals, blocking, chats, the advice panel and support. They run on an in-memory database.
 
 ## Deploy
 
