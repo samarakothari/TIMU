@@ -1,0 +1,120 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#9b3fe6}
+#stage{position:absolute;inset:0;overflow:hidden;background:#9b3fe6}#scene1,#scene2{position:absolute;inset:-40px;overflow:hidden}#scene1>*:not(#bg1):not(#flash){margin-left:40px;margin-top:40px}
+#bg1,#bg2{position:absolute;inset:-250px}
+.t{position:absolute;left:60px;right:60px;text-align:center;font-family:'Inter Display','Inter',sans-serif;font-weight:900;color:#fff;letter-spacing:-0.045em;line-height:1.04;
+  text-shadow:0 10px 0 rgba(60,0,80,.25),0 30px 80px rgba(40,0,60,.3);opacity:0}
+.big{font-size:128px}.mid{font-size:104px}
+.emo{font-family:'Noto Color Emoji';font-weight:400;letter-spacing:0;display:inline-block;margin-left:12px}
+.pill{display:inline-block;background:#fff;color:#7c3aed;border-radius:999px;padding:14px 34px;font-family:'Inter',sans-serif;font-weight:900;font-size:44px;letter-spacing:.12em;text-shadow:none;margin-bottom:28px}
+.small{font-family:'Inter',sans-serif;font-weight:700;font-size:50px;letter-spacing:-0.01em;opacity:.95;margin-top:30px;text-shadow:0 6px 30px rgba(40,0,60,.3)}
+.card{position:absolute;left:190px;width:700px;height:520px;top:330px;border-radius:56px;background:#fff;box-shadow:0 40px 100px rgba(40,0,70,.35);padding:56px 54px;font-family:'Inter',sans-serif;color:#1a0b2e;opacity:0}
+.card .who{display:flex;align-items:center;gap:18px;font-weight:700;font-size:34px;color:#6b5a80}
+.card .av{width:64px;height:64px;border-radius:50%;background:linear-gradient(140deg,#e879f9,#7c3aed)}
+.card .body{margin-top:34px;font-size:48px;font-weight:800;line-height:1.18;letter-spacing:-0.02em}
+.card .body b{color:#c026d3}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#wipe{position:absolute;left:50%;top:50%;border-radius:50%;background:linear-gradient(140deg,#b83ee0,#7c3aed);transform:translate(-50%,-50%)}
+#scene2{opacity:0}
+#brand{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff;font-family:'Inter Display','Inter',sans-serif}
+#word{font-weight:900;font-size:300px;letter-spacing:-0.06em;line-height:1;display:inline-flex;align-items:flex-end;text-shadow:0 18px 60px rgba(50,0,90,.35)}
+#dot{width:52px;height:52px;border-radius:50%;background:#fff;margin:0 0 34px 10px;display:inline-block}
+#sub{margin-top:34px;font-family:'Inter',sans-serif;font-weight:700;font-size:44px;letter-spacing:.18em;opacity:.92}
+#cta{margin:110px auto 0;display:inline-block;background:#fff;color:#1a0b2e;border-radius:999px;padding:36px 56px;font-family:'Inter',sans-serif;font-weight:800;font-size:42px;box-shadow:0 24px 70px rgba(40,0,70,.35)}
+.spark{position:absolute;width:120px;height:120px}
+</style></head><body><div id="stage">
+<div id="scene1">
+  <div id="bg1"></div>
+  <!-- 1: hook -->
+  <div class="t big" id="a" style="top:720px">timu just got<br>an upgrade<span class="emo">👀</span></div>
+  <!-- 2: swipe -->
+  <div class="card" id="c3"><div class="who"><span class="av"></span>anonymous</div><div class="body"><b>Today I messed up by</b> waving back at someone who was waving at the person behind me.</div></div>
+  <div class="card" id="c2"><div class="who"><span class="av"></span>anonymous</div><div class="body"><b>Today I messed up by</b> calling my teacher "mum". In front of the whole class.</div></div>
+  <div class="card" id="c1"><div class="who"><span class="av"></span>anonymous</div><div class="body"><b>Today I messed up by</b> replying "you too" when the waiter said enjoy your meal.</div></div>
+  <div class="t mid" id="b" style="top:1060px">swipe through timus<br>one at a time</div>
+  <!-- 3: advice -->
+  <div class="t mid" id="c" style="top:640px"><span class="pill">NEW</span><br>advice corner<div class="small">ask anything. totally anonymous.<br>get real answers.</div></div>
+  <!-- 4: cleaner -->
+  <div class="t big" id="d1" style="top:560px">cleaner.</div>
+  <div class="t big" id="d2" style="top:760px">calmer.</div>
+  <div class="t big" id="d3" style="top:960px">way less chaos.</div>
+  <div id="flash"></div>
+</div>
+<div id="wipe"></div>
+<div id="scene2">
+  <div id="bg2"></div>
+  <svg class="spark" id="s1" viewBox="0 0 100 100"><path d="M50 0 C55 38 62 45 100 50 C62 55 55 62 50 100 C45 62 38 55 0 50 C38 45 45 38 50 0Z" fill="#fff"/></svg>
+  <svg class="spark" id="s2" viewBox="0 0 100 100"><path d="M50 0 C55 38 62 45 100 50 C62 55 55 62 50 100 C45 62 38 55 0 50 C38 45 45 38 50 0Z" fill="#fff"/></svg>
+  <svg class="spark" id="s3" viewBox="0 0 100 100"><path d="M50 0 C55 38 62 45 100 50 C62 55 55 62 50 100 C45 62 38 55 0 50 C38 45 45 38 50 0Z" fill="#fff"/></svg>
+  <div id="brand"><div id="word">TIMU<span id="dot"></span></div><div id="sub">TODAY I MESSED UP</div><div id="cta">Download TIMU on the App Store now.</div></div>
+</div>
+</div>
+<script>
+window.DURATION=11.5;
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const easeOutBack=x=>{const c1=2.0,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const easeOutCubic=x=>1-Math.pow(1-x,3);
+const easeIn=x=>x*x*x;
+const easeInOut=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const COLS=['#d946ef','#a855f7','#ec4899','#c084fc','#7c3aed','#f0abfc'];
+function bg(t,el){const g=[];COLS.forEach((c,i)=>{const a=t*0.45+i*1.7;
+  g.push(`radial-gradient(circle at ${50+34*Math.sin(a*0.9+i)}% ${50+36*Math.cos(a*0.7+i*1.3)}%, ${c}cc 0%, transparent 55%)`)});
+  el.style.background=g.join(',')+`, linear-gradient(${140+t*10}deg, #b83ee0, #7c3aed)`;}
+// slam in at s, quick shrink-out at e
+function show(el,t,s,e,big=2.2){
+  if(t<s||t>e+0.22){el.style.opacity=0;return}
+  const p=clamp((t-s)/0.36),k=easeOutBack(p);
+  let sc=big-(big-1)*k,rot=(1-k)*7,op=clamp(p*3);
+  if(t>e){const q=clamp((t-e)/0.22);sc*=1-0.35*easeIn(q);op*=1-q}
+  el.style.opacity=op;el.style.transform=`scale(${sc}) rotate(${rot}deg)`;
+}
+function shake(t,at){const d=t-at;if(d<0||d>0.4)return[0,0,0];const a=1-d/0.4;return[Math.sin(d*90)*20*a,Math.cos(d*77)*12*a,Math.sin(d*60)*1.4*a]}
+window.render=function(t){
+  bg(t,$("bg1"));
+  $('bg1').style.transform=`scale(${1.05+0.03*Math.sin(t*1.3)})`;
+  // 1 hook 0-2.2
+  show($('a'),t,0.05,2.0,2.6);
+  // 2 swipe 2.2-4.8
+  show($('b'),t,2.35,4.55,1.8);
+  const cards=[$('c1'),$('c2'),$('c3')];
+  cards.forEach((c,i)=>{
+    const enter=clamp((t-2.2-i*0.06)/0.35),ke=easeOutCubic(enter);
+    // card i flies out left at 3.05 + i*0.55 (last one stays)
+    const outAt=3.05+i*0.55, po=i<2?clamp((t-outAt)/0.35):0, ko=easeIn(po);
+    // stack position: cards behind sit lower/smaller, move up as front leaves
+    const front=Math.min(i, Math.max(0,i-(t>3.05+0.3?1:0)-(t>3.6+0.3?1:0)));
+    const lift=clamp((t-3.2)/0.25)*(i>=1?1:0)+clamp((t-3.75)/0.25)*(i>=2?1:0);
+    const depth=i-lift;
+    const y=depth*38+(1-ke)*200, sc=1-depth*0.06;
+    const x=-ko*1300, r=-ko*22+(i===0?0:depth*(i%2?2:-2));
+    let op=ke*(t>4.55?1-clamp((t-4.55)/0.22):1);
+    c.style.opacity=op;c.style.zIndex=10-i;
+    c.style.transform=`translate(${x}px,${y}px) rotate(${r}deg) scale(${sc})`;
+  });
+  // 3 advice 4.85-6.75
+  show($('c'),t,4.85,6.6,1.9);
+  // 4 cleaner 6.9-8.6
+  show($('d1'),t,6.9,8.45,2.0);show($('d2'),t,7.3,8.45,2.0);show($('d3'),t,7.7,8.45,2.4);
+  const [sx,sy,sr]=[0,1,2].map(j=>shake(t,0.3)[j]+shake(t,7.95)[j]);
+  $('scene1').style.translate=`${sx}px ${sy}px`;$('scene1').style.rotate=`${sr}deg`;
+  const fd=t-7.95;$('flash').style.opacity=fd>0&&fd<0.18?0.45*(1-fd/0.18):0;
+  // wipe 8.6-9.05
+  const w=clamp((t-8.6)/0.45);$('wipe').style.width=$('wipe').style.height=easeInOut(w)*2400+'px';
+  $('wipe').style.opacity=t<9.3?1:clamp(1-(t-9.3)/0.25);
+  $('scene1').style.scale=1+easeInOut(w)*0.2;
+  // end 9.05-11.5
+  const s2=t-9.05;$('scene2').style.opacity=s2>0?1:0;bg(t,$('bg2'));
+  const pw=clamp(s2/0.45),kw=easeOutBack(pw);
+  $('word').style.transform=`scale(${s2>0?0.3+0.7*kw:0.3})`;$('word').style.opacity=clamp(pw*3);
+  const ps=clamp((s2-0.25)/0.35);$('sub').style.opacity=ps;$('sub').style.transform=`translateY(${(1-easeOutCubic(ps))*30}px)`;
+  const pc=clamp((s2-0.45)/0.4),kc=easeOutBack(pc);
+  $('cta').style.opacity=clamp(pc*3);$('cta').style.transform=`translateY(${(1-kc)*60}px) scale(${0.85+0.15*kc+(s2>1?0.025*Math.sin((s2-1)*6):0)})`;
+  [['s1',190,560,1.0,0.1],['s2',800,470,0.6,0.25],['s3',860,1330,0.75,0.4]].forEach(([id,x,y,sz,dl])=>{
+    const ps=clamp((s2-dl)/0.4),e=$(id),k=easeOutBack(ps);
+    e.style.left=x+'px';e.style.top=y+'px';e.style.opacity=ps;
+    e.style.transform=`scale(${sz*k*(1+0.12*Math.sin(t*5+x))}) rotate(${(1-k)*90+t*20}deg)`;});
+};
+render(0);
+</script></body></html>
