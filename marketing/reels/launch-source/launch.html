@@ -1,0 +1,295 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#07050b}
+#stage{position:absolute;inset:0;overflow:hidden;perspective:1900px;perspective-origin:50% 45%;background:#07050b}
+.bg{position:absolute;inset:0;overflow:hidden}
+.orb{position:absolute;left:50%;top:50%;border-radius:50%;filter:blur(110px);will-change:transform}
+#floor{position:absolute;left:-1200px;right:-1200px;top:1180px;height:2600px;transform-origin:50% 0;transform:rotateX(78deg);
+  background-image:linear-gradient(rgba(236,72,153,.35) 2px,transparent 2px),linear-gradient(90deg,rgba(168,85,247,.35) 2px,transparent 2px);background-size:120px 120px;
+  -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),transparent 70%)}
+#world{position:absolute;inset:0;transform-style:preserve-3d}
+.scene{position:absolute;inset:0;transform-style:preserve-3d;display:none}
+.a{position:absolute;left:50%;top:50%;transform-style:preserve-3d;will-change:transform,opacity}
+.t{font-family:'Inter Display','Inter',sans-serif;font-weight:900;letter-spacing:-.045em;line-height:1.0;color:#fff;white-space:nowrap;text-align:center}
+.g{background:linear-gradient(95deg,#ff7ac6 0%,#ec4899 30%,#c026d3 62%,#8b5cf6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gold{background:linear-gradient(95deg,#fff3b0,#fbbf24 45%,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font:600 44px 'Inter',sans-serif;letter-spacing:-.01em;color:rgba(255,255,255,.78);text-align:center;white-space:nowrap}
+.kick{font:800 30px 'Inter',sans-serif;letter-spacing:.22em;color:#fff;padding:16px 30px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(20px);box-shadow:0 0 40px rgba(236,72,153,.35)}
+.glass{background:linear-gradient(140deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border:1.5px solid rgba(255,255,255,.26);backdrop-filter:blur(22px);
+  box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35);border-radius:999px;color:#fff;font:800 38px 'Inter',sans-serif;padding:20px 34px;white-space:nowrap}
+.e{font-family:'Noto Color Emoji';font-weight:400;letter-spacing:0}
+.phone{width:430px;height:932px;border-radius:74px;padding:14px;background:linear-gradient(150deg,#55505c,#1b1820 40%,#2a2630 70%,#5b5563);
+  box-shadow:0 80px 140px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.16) inset,0 0 90px rgba(236,72,153,.22)}
+.scr{position:relative;width:402px;height:904px;border-radius:60px;overflow:hidden;background:#fff}
+.scr .sb{position:absolute;left:0;right:0;top:0;height:34px;display:flex;justify-content:space-between;align-items:center;padding:6px 38px 0;font:700 17px 'Inter',sans-serif;color:#111;z-index:3}
+.scr.dark{background:#0e0b12}.scr.dark .sb{color:#fff}
+.scr .isl{position:absolute;top:10px;left:50%;width:112px;height:30px;margin-left:-56px;border-radius:18px;background:#000;z-index:4}
+.scr .vw{position:absolute;left:0;top:34px;width:402px;height:870px;overflow:hidden}
+.scr .vw img{position:absolute;left:0;top:0;width:402px;height:870px;object-fit:cover;object-position:top}
+.scr .glare{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 32%);z-index:5;pointer-events:none}
+.browser{width:960px;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 80px 160px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.2),0 0 120px rgba(168,85,247,.3)}
+.browser .bar{height:52px;background:#f1eef4;display:flex;align-items:center;gap:10px;padding:0 20px}
+.browser .bar i{width:15px;height:15px;border-radius:50%;display:block}
+.browser .url{margin-left:22px;flex:1;height:32px;border-radius:10px;background:#fff;font:600 17px 'Inter',sans-serif;color:#555;display:flex;align-items:center;justify-content:center}
+.browser .bv{position:relative;width:960px;height:600px;overflow:hidden}
+.browser .bv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.ring{border-radius:50%;border:6px solid rgba(236,72,153,.9);box-shadow:0 0 60px rgba(236,72,153,.8),inset 0 0 60px rgba(168,85,247,.6)}
+.mini{width:250px;height:540px;border-radius:40px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.6),0 0 0 3px rgba(255,255,255,.15)}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:top}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+</style></head><body><div id="stage">
+<div class="bg" id="bg"></div><div id="floor"></div><div id="world"></div><div id="vig"></div><div id="flash"></div>
+</div>
+<script>
+window.DURATION = 45;
+const W = document.getElementById('world'), BG = document.getElementById('bg');
+const cl = (x) => Math.max(0, Math.min(1, x)), p = (t, a, d) => cl((t - a) / d), L = (a, b, k) => a + (b - a) * k;
+const eo = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x), eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const ob = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+function tf(el, o) {
+  const { x = 0, y = 0, dy = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1, op = 1, blur = 0 } = o;
+  el.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y + dy}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`;
+  el.style.opacity = op >= 1 ? '' : Math.max(0, op);
+  el.style.filter = blur > .3 ? `blur(${blur}px)` : '';
+}
+function mk(parent, html, cls = 'a') { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; }
+const IMG = (n) => `shots/${n}.png`;
+function phone(parent, shots, dark) {
+  const el = mk(parent, `<div class="phone"><div class="scr${dark ? ' dark' : ''}"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="isl"></div><div class="vw">${shots.map((s, i) => `<img src="${IMG(s)}" style="opacity:${i ? 0 : 1}">`).join('')}</div><div class="glare"></div></div></div>`);
+  el.imgs = [...el.querySelectorAll('.vw img')]; el.scr = el.querySelector('.scr'); return el;
+}
+// Slide between screens inside a phone: k goes 0 -> 1 from screen i to i+1
+function swap(ph, i, k) { ph.imgs.forEach((im, j) => { let x = 0, o = 0; if (j === i) { x = -402 * eio(k); o = 1; } else if (j === i + 1) { x = 402 * (1 - eio(k)); o = k > 0 ? 1 : 0; } im.style.transform = `translateX(${x}px)`; im.style.opacity = o; }); }
+function showOnly(ph, i) { ph.imgs.forEach((im, j) => { im.style.transform = ''; im.style.opacity = j === i ? 1 : 0; }); }
+// slam in from the camera
+const slam = (t, a, d = .32) => { const k = p(t, a, d); return { z: L(900, 0, eo(k)), op: cl(k * 3), s: L(1.15, 1, eo(k)) }; };
+const rise = (t, a, d = .55, dy = 80) => { const k = p(t, a, d); const o = { dy: dy * (1 - eo(k)), op: k, blur: 14 * (1 - eo(k)) }; Object.defineProperty(o, 'y', { value: o.dy, enumerable: false }); return o; };
+const pop = (t, a, d = .45) => { const k = p(t, a, d); return { s: k <= 0 ? .001 : ob(k), op: cl(k * 4) }; };
+
+// ---------- background ----------
+const orbs = [
+  ['#ec4899', 900, -300, -500], ['#8b5cf6', 1000, 350, 300], ['#f472b6', 700, -100, 700], ['#3b82f6', 900, 200, -200], ['#06b6d4', 800, -300, 500],
+].map(([c, s, x, y]) => { const d = document.createElement('div'); d.className = 'orb'; d.style.cssText += `width:${s}px;height:${s}px;margin:${-s / 2}px 0 0 ${-s / 2}px;background:${c}`; BG.appendChild(d); d.base = [x, y]; return d; });
+
+// ---------- scenes ----------
+const S = [];
+function scene(a, b, build, run, exit = 'zoom') { const el = mk(W, '', 'scene'); const o = { a, b, el, exit }; o.r = build(el) || {}; o.run = run; S.push(o); return o; }
+
+// S1 hook 0-4
+scene(0, 4, (el) => ({
+  w: [['EVERYONE', -290, 150, 0], ['HAS A', -140, 150, .5], ['MESS-UP.', 40, 205, 1, 1], ['NOW THERE’S', -170, 128, 2], ['A PLACE', -40, 128, 2.5], ['FOR IT.', 120, 205, 3, 1]].map(([s, y, f, at, g]) => { const d = mk(el, `<div class="t${g ? ' g' : ''}" style="font-size:${f}px">${s}</div>`); d.y = y; d.at = at; return d; }),
+  em: ['🤦', '😭', '💀', '😬', '🙈', '🫠'].map((e, i) => { const d = mk(el, `<div class="e" style="font-size:150px">${e}</div>`); d.i = i; return d; }),
+}), (r, t) => {
+  r.w.forEach((d, i) => { const s = slam(t, d.at); const out = i < 3 ? p(t, 1.9, .25) : 0; tf(d, { y: d.y + (i >= 3 ? 0 : 0), z: s.z - out * 1400, op: s.op * (1 - out), s: s.s }); });
+  r.em.forEach((d) => { const a = d.i * 1.05 + t * .35, R = 470; tf(d, { x: Math.cos(a) * R, y: Math.sin(a) * 760, z: -700 + Math.sin(a * 1.3) * 300, rz: Math.sin(t + d.i) * 15, op: .55 * p(t, .2 + d.i * .1, .6), blur: 6 }); });
+});
+
+// S2 brand 4-7
+scene(4, 7, (el) => ({
+  ring: mk(el, '<div class="ring" style="width:600px;height:600px"></div>'),
+  logo: mk(el, '<div class="t g" style="font-size:330px;letter-spacing:-.07em;filter:drop-shadow(0 0 50px rgba(236,72,153,.6))">TIMU</div>'),
+  sub: mk(el, '<div class="sub" style="font-size:52px">the all-new <b style="color:#fff">website</b> &amp; <b style="color:#fff">app</b></div>'),
+  ph: [phone(el, ['deck']), phone(el, ['home']), phone(el, ['thread'])],
+}), (r, t) => {
+  const rk = p(t, 4, .9); tf(r.ring, { s: L(.2, 2.6, eo(rk)), op: 1 - rk, z: -100 });
+  const up = eio(p(t, 5.5, .6));
+  const lk = p(t, 4, .6); tf(r.logo, { z: L(-2400, 0, eo(lk)), op: lk * 2, y: L(-40, -610, up), s: L(1, .62, up) });
+  const sk = rise(t, 4.5); tf(r.sub, { y: L(150, -455, up) + sk.y, op: sk.op, blur: sk.blur });
+  r.ph.forEach((ph, i) => { const k = eo(p(t, 5.6 + [.15, 0, .3][i], .7)), sp = (t - 5.6) * 4; const x = [-330, 0, 330][i], ry = [28, 0, -28][i] + Math.sin(t * 1.1) * 4;
+    tf(ph, { x: x * k, y: L(1500, 330, k), z: [-120, 80, -120][i], ry, rz: [6, 0, -6][i] * k, s: .82, op: k > 0 ? 1 : 0 }); });
+});
+
+// S3 website 7-11
+scene(7, 11, (el) => ({
+  kick: mk(el, '<div class="kick">NEW WEBSITE</div>'),
+  t1: mk(el, '<div class="t" style="font-size:90px">redesigned <span class="g">from scratch</span></div>'),
+  t2: mk(el, '<div class="t" style="font-size:104px">and the <span class="g">app</span>, too</div>'),
+  br: mk(el, `<div class="browser"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div class="url">timu.co.in</div></div><div class="bv"><img src="${IMG('web_home')}"><img src="${IMG('web_explore')}" style="opacity:0"><img src="${IMG('web_deck')}" style="opacity:0"></div></div>`),
+  chip: mk(el, '<div class="glass"><span class="e">🌐</span> timu.co.in</div>'),
+  ph: phone(el, ['home']),
+}), (r, t) => {
+  tf(r.kick, { y: -760, ...rise(t, 7, .5, 50) });
+  const sw = p(t, 9, .35);
+  const a = rise(t, 7.15); tf(r.t1, { y: -640 + a.y, op: a.op * (1 - sw), blur: a.blur + sw * 20 });
+  const b = rise(t, 9.05); tf(r.t2, { y: -640 + b.y, op: b.op, blur: b.blur });
+  const k = eo(p(t, 7, 1.0)), back = eio(p(t, 9, .8));
+  tf(r.br, { y: L(200, -60, k) - back * 120, z: L(-900, 0, k) - back * 260, rx: L(55, 10, k), ry: L(-35, -10, k) + (t - 7) * 3, s: .98, op: cl(k * 2) });
+  const imgs = r.br.querySelectorAll('.bv img'); const c1 = p(t, 8.0, .3), c2 = p(t, 8.75, .3);
+  imgs[1].style.opacity = c1; imgs[2].style.opacity = c2; imgs[1].style.transform = `translateY(${(1 - eo(c1)) * 60}px)`; imgs[2].style.transform = `translateY(${(1 - eo(c2)) * 60}px)`;
+  tf(r.chip, { x: -300, y: -440 + Math.sin(t * 2) * 10, z: 160, ...pop(t, 7.7) });
+  const pk = eo(p(t, 9.1, .8)); tf(r.ph, { x: L(900, 250, pk), y: L(700, 380, pk), z: 260, ry: L(-50, -18, pk) + Math.sin(t * 1.4) * 3, rz: L(14, 4, pk), s: .85, op: pk > 0 ? 1 : 0 });
+});
+
+// S4 browse 11-15
+scene(11, 15, (el) => ({
+  t1: mk(el, '<div class="t" style="font-size:112px">swipe through</div>'),
+  t2: mk(el, '<div class="t g" style="font-size:112px">one TIMU at a time</div>'),
+  ph: phone(el, ['deck', 'c_relationships', 'c_friendship']),
+  fin: mk(el, '<div style="width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 14px rgba(255,255,255,.25),0 0 50px #fff"></div>'),
+  re: ['🔥', '😂', '🤯', '😬', '😭'].map((e, i) => { const d = mk(el, `<div class="glass e" style="font-size:72px;padding:20px 24px;border-radius:44px">${e}</div>`); d.i = i; return d; }),
+}), (r, t) => {
+  const a = rise(t, 11), b = rise(t, 11.25);
+  tf(r.t1, { y: -760 + a.y, op: a.op, blur: a.blur }); tf(r.t2, { y: -640 + b.y, op: b.op, blur: b.blur });
+  const k = eo(p(t, 11, .9)); tf(r.ph, { y: L(900, 250, k), ry: L(55, -10, k) + Math.sin(t * 1.3) * 6, rx: 4, z: 40, s: 1.12 });
+  if (t < 12.5) showOnly(r.ph, 0); else if (t < 13.75) swap(r.ph, 0, p(t, 12.5, .4)); else swap(r.ph, 1, p(t, 13.75, .4));
+  const fk = t < 13.25 ? p(t, 12.15, .55) : p(t, 13.4, .55); tf(r.fin, { x: L(150, -170, eio(fk)), y: 220, z: 160, op: Math.sin(Math.PI * fk) });
+  r.re.forEach((d) => { const at = 11.6 + d.i * .18, k2 = p(t, at, 1.6); const side = d.i % 2 ? 1 : -1;
+    tf(d, { x: side * L(150, 380 + d.i * 12, eo(k2)), y: L(500, -200 - d.i * 70, eo(k2)), z: 250 + d.i * 30, rz: side * 12 * Math.sin(t * 3 + d.i), s: pop(t, at).s, op: k2 > 0 ? 1 - p(t, at + 1.9, .4) : 0 }); });
+});
+
+// S5 categories 15-19
+const CATS = [['💘', 'Relationships'], ['🤝', 'Friendship'], ['😂', 'Funny Moments'], ['📚', 'School Life'], ['🏠', 'Family'], ['😬', 'Awkward Moments'], ['🌪️', 'Everyday Chaos'], ['🎉', 'Social Life'], ['🍿', 'Drama'], ['🤫', 'Confessions'], ['🔥', 'Hot Takes'], ['🦆', 'Everything Else']];
+scene(15, 19, (el) => ({
+  t1: mk(el, '<div class="t" style="font-size:112px">a category</div>'),
+  t2: mk(el, '<div class="t g" style="font-size:112px">for every mess</div>'),
+  ph: phone(el, ['explore', 'c_memes', 'c_school-life']),
+  ch: CATS.map(([e, n], i) => { const d = mk(el, `<div class="glass"><span class="e">${e}</span> ${n}</div>`); d.i = i; return d; }),
+}), (r, t) => {
+  const a = rise(t, 15), b = rise(t, 15.25); tf(r.t1, { y: -760 + a.y, op: a.op, blur: a.blur }); tf(r.t2, { y: -640 + b.y, op: b.op, blur: b.blur });
+  const k = eo(p(t, 15, .8)); tf(r.ph, { y: L(800, 240, k), ry: Math.sin(t * .9) * 14, s: .98 });
+  if (t < 16.75) showOnly(r.ph, 0); else if (t < 17.75) swap(r.ph, 0, p(t, 16.75, .4)); else swap(r.ph, 1, p(t, 17.75, .4));
+  r.ch.forEach((d) => { const ang = d.i / CATS.length * Math.PI * 2 + (t - 15) * .75, row = (d.i % 4) - 1.5;
+    const x = Math.cos(ang) * 460, z = Math.sin(ang) * 380, y = 200 + row * 170 + Math.sin(ang * 2) * 30; const pk = pop(t, 15.2 + d.i * .07);
+    tf(d, { x, y, z, s: pk.s * L(.8, 1.08, (z + 380) / 760), op: pk.op * L(.45, 1, (z + 380) / 760) }); });
+});
+
+// S6 vent 19-22
+scene(19, 22, (el) => ({
+  kick: mk(el, '<div class="kick" style="box-shadow:0 0 40px rgba(59,130,246,.45)"><span class="e">🌧️</span> VENT SPACE</div>'),
+  t1: mk(el, '<div class="t" style="font-size:100px">need to vent?</div>'),
+  t2: mk(el, '<div class="t" style="font-size:100px;background:linear-gradient(95deg,#93c5fd,#a5b4fc,#c4b5fd);-webkit-background-clip:text;color:transparent">there’s a space for that</div>'),
+  sub: mk(el, '<div class="sub" style="font-size:40px">gentle, and kept separate from the chaos</div>'),
+  ph: phone(el, ['vent'], true),
+  dots: Array.from({ length: 26 }, (_, i) => { const d = mk(el, `<div style="width:${6 + i % 4 * 3}px;height:${6 + i % 4 * 3}px;border-radius:50%;background:#bfdbfe;box-shadow:0 0 16px #93c5fd"></div>`); d.i = i; return d; }),
+}), (r, t) => {
+  tf(r.kick, { y: -790, ...rise(t, 19, .6, 40) });
+  const a = rise(t, 19.2, .8), b = rise(t, 19.6, .8), c = rise(t, 20.2, .8);
+  tf(r.t1, { y: -670 + a.y, op: a.op, blur: a.blur }); tf(r.t2, { y: -560 + b.y, op: b.op, blur: b.blur }); tf(r.sub, { y: -465 + c.y, op: c.op, blur: c.blur });
+  const k = eio(p(t, 19, 1.2)); tf(r.ph, { y: L(700, 260, k) + Math.sin(t * 1.6) * 14, ry: Math.sin(t * .8) * 8, rx: 3, s: 1.04 });
+  r.dots.forEach((d) => { const ph = (d.i * 37 % 100) / 100; const yy = ((t * 60 + ph * 1900) % 1900) - 950; tf(d, { x: ((d.i * 173) % 1000) - 500, y: -yy, z: -200 + (d.i % 5) * 120, op: .55 * p(t, 19, .8) }); });
+});
+
+// S7 posting 22-25
+const TYPED = 'Today I messed up by…';
+scene(22, 25, (el) => ({
+  ty: mk(el, '<div class="t g" style="font-size:108px"></div>'),
+  sub: mk(el, '<div class="sub">post yours in seconds. anonymous if you want <span class="e">👻</span></div>'),
+  ph: phone(el, ['create']),
+  conf: ['🤦', '✨', '😭', '💀', '✨', '🫣'].map((e, i) => { const d = mk(el, `<div class="e" style="font-size:80px">${e}</div>`); d.i = i; return d; }),
+}), (r, t) => {
+  const n = Math.round(TYPED.length * p(t, 22.05, .95)); r.ty.firstChild.textContent = TYPED.slice(0, n) + (t < 23.2 && Math.floor(t * 4) % 2 ? '|' : '');
+  tf(r.ty, { y: -700, op: p(t, 22, .1) });
+  tf(r.sub, { y: -580, ...rise(t, 23.0) });
+  const k = eo(p(t, 22, .8)); tf(r.ph, { y: L(800, 230, k), ry: L(-40, 12, eio(p(t, 22, 3))), rx: 4, s: 1.1 });
+  // pulse on the real Post button in the screenshot
+  if (!r.ring) { r.ring = document.createElement('div'); r.ring.style.cssText = 'position:absolute;left:201px;top:703px;width:360px;height:70px;margin:-35px 0 0 -180px;border-radius:40px;border:5px solid #fff;box-shadow:0 0 40px #ec4899;z-index:6;opacity:0'; r.ph.scr.appendChild(r.ring); }
+  const pk = p(t, 24.0, .5); r.ring.style.opacity = Math.sin(Math.PI * pk); r.ring.style.transform = `scale(${L(.9, 1.25, pk)})`;
+  r.conf.forEach((d) => { const k2 = p(t, 24.1, 1); const ang = -Math.PI / 2 + (d.i - 2.5) * .45; tf(d, { x: Math.cos(ang) * 520 * eo(k2), y: 470 + Math.sin(ang) * 640 * eo(k2) + 300 * k2 * k2, z: 300, rz: d.i * 40 * k2, op: k2 > 0 ? 1 - p(t, 24.7, .3) : 0 }); });
+});
+
+// S8 interact 25-29
+const WORDS = [['react.', 25], ['comment.', 25.75], ['chat.', 26.5], ['send it to friends.', 27.25]];
+scene(25, 29, (el) => ({
+  w: WORDS.map(([s, at], i) => { const d = mk(el, `<div class="t${i === 3 ? ' g' : ''}" style="font-size:${i === 3 ? 104 : 140}px">${s}</div>`); d.at = at; d.i = i; return d; }),
+  p1: phone(el, ['post']), p2: phone(el, ['thread']),
+  em: ['🔥', '😂', '🤯', '😬', '😭', '💬', '😂', '🔥', '💀', '📤'].map((e, i) => { const d = mk(el, `<div class="e" style="font-size:${70 + i % 3 * 18}px">${e}</div>`); d.i = i; return d; }),
+}), (r, t) => {
+  r.w.forEach((d) => { const s = slam(t, d.at, .28), nx = WORDS[d.i + 1]; const out = nx ? p(t, nx[1], .15) : 0; tf(d, { y: -700, z: s.z + out * 600, op: s.op * (1 - out), s: s.s }); });
+  const k = eo(p(t, 25, .8)), f = eio(p(t, 27.2, .7));
+  tf(r.p1, { x: L(-260, -330, f), y: L(900, 250, k), z: L(0, -380, f), ry: 24 + Math.sin(t) * 3, s: .95, op: 1 - f * .4 });
+  tf(r.p2, { x: L(260, 0, f), y: L(1100, 230, eo(p(t, 25.25, .8))), z: L(-100, 220, f), ry: L(-24, -4, f) + Math.sin(t * 1.2) * 3, s: .98 });
+  r.em.forEach((d) => { const at = 25.1 + d.i * .3, k2 = p(t, at, 1.8); const x0 = ((d.i * 211) % 800) - 400;
+    tf(d, { x: x0 + Math.sin(t * 2 + d.i) * 40, y: L(950, -250, k2), z: 300 + (d.i % 3) * 80, s: pop(t, at).s, op: k2 > 0 && k2 < 1 ? Math.min(1, (1 - k2) * 3) : 0 }); });
+});
+
+// S9 advice 29-32
+scene(29, 32, (el) => ({
+  kick: mk(el, '<div class="kick" style="box-shadow:0 0 40px rgba(20,184,166,.45)"><span class="e">🧭</span> ADVICE CORNER</div>'),
+  t1: mk(el, '<div class="t" style="font-size:108px">five voices.</div>'),
+  t2: mk(el, '<div class="t" style="font-size:108px;background:linear-gradient(95deg,#5eead4,#2dd4bf,#a78bfa);-webkit-background-clip:text;color:transparent">one problem.</div>'),
+  sub: mk(el, '<div class="sub">funny, but actually useful</div>'),
+  ph: phone(el, ['advice']),
+  v: ['🔔', '⚖️', '🕶️', '🦝', '🧶'].map((e, i) => { const d = mk(el, `<div class="glass e" style="font-size:80px;padding:24px;border-radius:40px">${e}</div>`); d.i = i; return d; }),
+}), (r, t) => {
+  tf(r.kick, { y: -800, ...rise(t, 29, .5, 40) });
+  const a = slam(t, 29.0), b = slam(t, 29.5); tf(r.t1, { y: -680, ...a }); tf(r.t2, { y: -565, ...b });
+  tf(r.sub, { y: -470, ...rise(t, 30) });
+  const k = eo(p(t, 29, .8)); tf(r.ph, { y: L(800, 280, k), ry: L(30, -12, eio(p(t, 29, 3))), s: 1.04 });
+  r.v.forEach((d) => { const at = 29.8 + d.i * .22, k2 = eo(p(t, at, .7)); const ang = Math.PI * (1.15 - d.i * .075 * 4.3 / 1.3) ; const x = (d.i - 2) * 190, y = 690 - Math.abs(d.i - 2) * 50;
+    tf(d, { x: x * k2, y: L(300, y, k2) + Math.sin(t * 3 + d.i) * 10, z: 360, rz: (d.i - 2) * 6, s: pop(t, at).s }); });
+});
+
+// S10 leaderboard 32-35
+scene(32, 35, (el) => ({
+  troph: mk(el, '<div class="e" style="font-size:520px;filter:drop-shadow(0 0 80px rgba(251,191,36,.7))">🏆</div>'),
+  kick: mk(el, '<div class="kick" style="box-shadow:0 0 40px rgba(251,191,36,.5)">LEADERBOARD</div>'),
+  t1: mk(el, '<div class="t gold" style="font-size:150px">Hall of Chaos</div>'),
+  sub: mk(el, '<div class="sub">the most-reacted mess-ups take the crown</div>'),
+  ph: phone(el, ['leaderboard']),
+  rk: ['🥇', '🥈', '🥉'].map((e, i) => { const d = mk(el, `<div class="glass e" style="font-size:90px;padding:20px;border-radius:50%">${e}</div>`); d.i = i; return d; }),
+}), (r, t) => {
+  tf(r.troph, { y: 100, z: -700, rz: Math.sin(t * 2) * 6, s: L(.6, 1, eo(p(t, 32, .8))), op: .45 * p(t, 32, .5) });
+  tf(r.kick, { y: -800, ...rise(t, 32, .5, 40) });
+  tf(r.t1, { y: -670, ...slam(t, 32.0) }); tf(r.sub, { y: -550, ...rise(t, 32.5) });
+  const k = eo(p(t, 32, .8)); tf(r.ph, { y: L(800, 280, k), ry: Math.sin(t * 1.2) * 12, s: 1.04 });
+  r.rk.forEach((d) => { const at = 32.6 + d.i * .25; const x = [-370, 380, -380][d.i], y = [-120, 160, 520][d.i];
+    tf(d, { x, y: y + Math.sin(t * 2.4 + d.i) * 18, z: 260, ...pop(t, at) }); });
+});
+
+// S11 montage + updates 35-38
+const WALL = ['home', 'deck', 'explore', 'c_relationships', 'post', 'thread', 'advice', 'leaderboard', 'vent', 'create', 'chatlist', 'c_family', 'home_dark', 'c_memes', 'c_friendship', 'c_school-life'];
+const UPD = [['✨', 'redesigned'], ['💬', 'chats'], ['📤', 'send to friends'], ['🗂️', 'new categories'], ['🧭', 'advice corner'], ['🌙', 'dark mode']];
+scene(35, 38, (el) => ({
+  wall: (() => { const w = mk(el, ''); w.style.cssText += 'width:1200px;height:2400px'; WALL.forEach((s, i) => { const m = document.createElement('div'); m.className = 'mini'; m.style.cssText = `position:absolute;left:${(i % 4) * 300}px;top:${Math.floor(i / 4) * 600 + (i % 2) * 120}px`; m.innerHTML = `<img src="${IMG(s)}">`; w.appendChild(m); }); return w; })(),
+  t1: mk(el, '<div class="t" style="font-size:118px;text-shadow:0 10px 60px rgba(0,0,0,.8)">everything’s <span class="g">new.</span></div>'),
+  u: UPD.map(([e, n], i) => { const d = mk(el, `<div class="glass" style="font-size:58px;padding:28px 48px;background:#fff;color:#0e0b12;border:0;box-shadow:0 0 80px rgba(236,72,153,.7)"><span class="e">${e}</span> ${n}</div>`); d.i = i; return d; }),
+}), (r, t) => {
+  const k = p(t, 35, 3); tf(r.wall, { y: L(500, -300, k), z: -500, rx: 28, rz: -14, s: 1.0, op: p(t, 35, .3) });
+  tf(r.t1, { y: -700, ...slam(t, 35.0) });
+  r.u.forEach((d) => { const at = 35.5 + d.i * .4; const o = p(t, at, .12) * (1 - p(t, at + .38, .1)); tf(d, { y: 120, z: 300, s: L(1.3, 1, eo(p(t, at, .25))), op: d.i === 5 ? p(t, at, .12) : o }); });
+});
+
+// S12 reveal 38-45
+scene(38, 45, (el) => ({
+  ring: mk(el, '<div class="ring" style="width:700px;height:700px"></div>'),
+  logo: mk(el, '<div class="t g" style="font-size:340px;letter-spacing:-.07em;filter:drop-shadow(0 0 60px rgba(236,72,153,.7))">TIMU.</div>'),
+  tag: mk(el, '<div class="t" style="font-size:58px;letter-spacing:.24em">TODAY I MESSED UP.</div>'),
+  lw: mk(el, '<div class="t" style="font-size:104px">Turn your <span style="color:#fb7185">L</span> into a <span class="g">W</span>.</div>'),
+  y1: mk(el, '<div class="t" style="font-size:84px;color:rgba(255,255,255,.9)">Your mess-up.</div>'),
+  y2: mk(el, '<div class="t" style="font-size:84px;color:rgba(255,255,255,.9)">Your story.</div>'),
+  y3: mk(el, '<div class="t g" style="font-size:118px">Your TIMU.</div>'),
+  cta: mk(el, '<div class="glass" style="font-size:44px;padding:30px 52px;background:#fff;color:#0e0b12;border:0;box-shadow:0 0 60px rgba(236,72,153,.6)">Download TIMU on the App Store</div>'),
+  web: mk(el, '<div class="sub" style="font-size:40px">or visit <b style="color:#fff">timu.co.in</b></div>'),
+}), (r, t) => {
+  const rk = p(t, 38, 1); tf(r.ring, { y: -40, s: L(.2, 3, eo(rk)), op: 1 - rk });
+  const up = eio(p(t, 39.8, .6));
+  tf(r.logo, { y: L(-60, -560, up), ...slam(t, 38.0, .4), s: slam(t, 38.0, .4).s * L(1, .62, up) });
+  const tg = rise(t, 38.6); tf(r.tag, { y: L(150, -400, up) + tg.y, op: tg.op, blur: tg.blur, s: L(1, .8, up) });
+  tf(r.lw, { y: -170, ...slam(t, 40.0) });
+  tf(r.y1, { y: 40, ...rise(t, 41.5, .4, 50) }); tf(r.y2, { y: 150, ...rise(t, 42.0, .4, 50) }); tf(r.y3, { y: 290, ...slam(t, 42.5) });
+  tf(r.cta, { y: 560, ...pop(t, 43.2, .5), s: pop(t, 43.2, .5).s * (1 + .03 * Math.sin(t * 6)) }); tf(r.web, { y: 680, ...rise(t, 43.5) });
+}, 'none');
+
+// ---------- camera, background and beat flashes ----------
+const HITS = [0, .5, 1, 2, 2.5, 3, 4, 7, 11, 15, 22, 25, 25.75, 26.5, 27.25, 29, 29.5, 32, 35, 38, 40, 42.5];
+const BIG = [1, 3, 4, 25, 35, 38, 42.5];
+window.render = function (t) {
+  const calm = cl(p(t, 18.8, .5) - p(t, 22, .5));
+  orbs.forEach((o, i) => { const [x, y] = o.base; o.style.transform = `translate(${x + Math.sin(t * .4 + i * 2) * 200}px,${y + Math.cos(t * .33 + i) * 220}px)`;
+    o.style.opacity = (i >= 3 ? .25 + calm * .5 : .55 - calm * .4) * cl(t / .8); });
+  document.getElementById('floor').style.backgroundPosition = `0 ${t * 240}px`;
+  document.getElementById('floor').style.opacity = .7 * cl(t / 1) * (1 - calm * .6);
+  let shake = 0; HITS.forEach((h) => { const d = t - h; if (d >= 0 && d < .35) shake = Math.max(shake, (BIG.includes(h) ? 22 : 8) * (1 - d / .35)); });
+  W.style.transform = `translate(${Math.sin(t * 61) * shake}px,${Math.cos(t * 47) * shake}px) rotateZ(${Math.sin(t * .5) * .8}deg) rotateY(${Math.sin(t * .3) * 2}deg)`;
+  let fl = 0; BIG.forEach((h) => { const d = t - h; if (d >= 0 && d < .25) fl = Math.max(fl, .55 * (1 - d / .25)); }); document.getElementById('flash').style.opacity = fl;
+  S.forEach((s) => {
+    const vis = t >= s.a - .001 && t < s.b + (s.exit === 'zoom' ? .3 : 0);
+    s.el.style.display = vis ? 'block' : 'none'; if (!vis) return;
+    s.run(s.r, t);
+    if (s.exit === 'zoom') { const k = p(t, s.b - .12, .42); s.el.style.transform = k > 0 ? `translateZ(${eio(k) * 1100}px)` : ''; s.el.style.opacity = k > 0 ? 1 - eio(k) : ''; s.el.style.filter = k > 0 ? `blur(${k * 18}px)` : ''; }
+  });
+};
+window.ready = Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => document.fonts.ready);
+</script></body></html>
