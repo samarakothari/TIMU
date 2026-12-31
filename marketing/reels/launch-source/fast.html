@@ -127,8 +127,8 @@ function runCallout(c, t, at, y) { const k = p(t, at + .08, .38); tf(c, { z: 260
 const g1 = (() => { const f = (r, t, ko) => { runCaps(r.extra.c, t, 6); runCallout(r.extra.co, t, 4, 330); r.extra.co.style.opacity = t < 5 ? r.extra.co.style.opacity : (1 - eq(p(t, 5, .2))); if (t < 5) showOnly(r.ph, 0); else swap(r.ph, 0, eq(p(t, 5, .45))); };
   f.build = (el) => ({ c: caps(el, [[3, 'swipe through', 'mess-ups', '👉'], [4, 'react to the', 'chaos', '😂🔥'], [5, 'one TIMU', 'at a time']]), co: callout(el, 'deck', 14, 494, 362, 42, 2.45) });
   return group(3, 6, 3, ['deck', 'c_relationships'], false, f); })();
-const g2 = (() => { const f = (r, t) => { runCaps(r.extra.c, t, 8); runCallout(r.extra.co, t, 7, 120); };
-  f.build = (el) => ({ c: caps(el, [[6, 'send it to', 'your friends', '📤'], [7, '“this is', 'literally you”', '😭']]), co: callout(el, 'thread', 46, 118, 242, 230, 2.35) });
+const g2 = (() => { const f = (r, t) => { runCaps(r.extra.c, t, 8); runCallout(r.extra.co, t, 7, 260); };
+  f.build = (el) => ({ c: caps(el, [[6, 'send it to', 'your friends', '📤'], [7, '“this is', 'literally you”', '😭']]), co: callout(el, 'thread', 6, 350, 378, 314, 1.62) });
   return group(6, 8, 2, ['thread'], false, f); })();
 const g3 = (() => { const f = (r, t) => { runCaps(r.extra.c, t, 10); runCallout(r.extra.co, t, 9, 190); };
   f.build = (el) => ({ c: caps(el, [[8, 'stuck? ask', 'Advice Corner', '🧭'], [9, 'get five', 'funny answers']]), co: callout(el, 'advice', 30, 206, 330, 360, 1.95) });
