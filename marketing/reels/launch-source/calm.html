@@ -1,0 +1,142 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#07050b}
+#stage{position:absolute;inset:0;overflow:hidden;perspective:1900px;perspective-origin:50% 45%;background:#07050b}
+.bg{position:absolute;inset:0;overflow:hidden}
+.orb{position:absolute;left:50%;top:50%;border-radius:50%;filter:blur(110px);will-change:transform}
+#floor{position:absolute;left:-1200px;right:-1200px;top:1180px;height:2600px;transform-origin:50% 0;transform:rotateX(78deg);
+  background-image:linear-gradient(rgba(236,72,153,.35) 2px,transparent 2px),linear-gradient(90deg,rgba(168,85,247,.35) 2px,transparent 2px);background-size:120px 120px;
+  -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),transparent 70%)}
+#world{position:absolute;inset:0;transform-style:preserve-3d}
+.scene{position:absolute;inset:0;transform-style:preserve-3d;display:none}
+.a{position:absolute;left:50%;top:50%;transform-style:preserve-3d;will-change:transform,opacity}
+.t{font-family:'Inter Display','Inter',sans-serif;font-weight:900;letter-spacing:-.045em;line-height:1.0;color:#fff;white-space:nowrap;text-align:center}
+.g{background:linear-gradient(95deg,#ff7ac6 0%,#ec4899 30%,#c026d3 62%,#8b5cf6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gold{background:linear-gradient(95deg,#fff3b0,#fbbf24 45%,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font:600 44px 'Inter',sans-serif;letter-spacing:-.01em;color:rgba(255,255,255,.78);text-align:center;white-space:nowrap}
+.kick{font:800 30px 'Inter',sans-serif;letter-spacing:.22em;color:#fff;padding:16px 30px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(20px);box-shadow:0 0 40px rgba(236,72,153,.35)}
+.glass{background:linear-gradient(140deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border:1.5px solid rgba(255,255,255,.26);backdrop-filter:blur(22px);
+  box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35);border-radius:999px;color:#fff;font:800 38px 'Inter',sans-serif;padding:20px 34px;white-space:nowrap}
+.e{font-family:'Noto Color Emoji';font-weight:400;letter-spacing:0}
+.phone{width:430px;height:932px;border-radius:74px;padding:14px;background:linear-gradient(150deg,#55505c,#1b1820 40%,#2a2630 70%,#5b5563);
+  box-shadow:0 80px 140px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.16) inset,0 0 90px rgba(236,72,153,.22)}
+.scr{position:relative;width:402px;height:904px;border-radius:60px;overflow:hidden;background:#fff}
+.scr .sb{position:absolute;left:0;right:0;top:0;height:34px;display:flex;justify-content:space-between;align-items:center;padding:6px 38px 0;font:700 17px 'Inter',sans-serif;color:#111;z-index:3}
+.scr.dark{background:#0e0b12}.scr.dark .sb{color:#fff}
+.scr .isl{position:absolute;top:10px;left:50%;width:112px;height:30px;margin-left:-56px;border-radius:18px;background:#000;z-index:4}
+.scr .vw{position:absolute;left:0;top:34px;width:402px;height:870px;overflow:hidden}
+.scr .vw img{position:absolute;left:0;top:0;width:402px;height:870px;object-fit:cover;object-position:top}
+.scr .glare{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 32%);z-index:5;pointer-events:none}
+.browser{width:960px;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 80px 160px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.2),0 0 120px rgba(168,85,247,.3)}
+.browser .bar{height:52px;background:#f1eef4;display:flex;align-items:center;gap:10px;padding:0 20px}
+.browser .bar i{width:15px;height:15px;border-radius:50%;display:block}
+.browser .url{margin-left:22px;flex:1;height:32px;border-radius:10px;background:#fff;font:600 17px 'Inter',sans-serif;color:#555;display:flex;align-items:center;justify-content:center}
+.browser .bv{position:relative;width:960px;height:600px;overflow:hidden}
+.browser .bv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.ring{border-radius:50%;border:6px solid rgba(236,72,153,.9);box-shadow:0 0 60px rgba(236,72,153,.8),inset 0 0 60px rgba(168,85,247,.6)}
+.mini{width:250px;height:540px;border-radius:40px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.6),0 0 0 3px rgba(255,255,255,.15)}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:top}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+</style></head><body><div id="stage">
+<div class="bg" id="bg"></div><div id="floor"></div><div id="world"></div><div id="vig"></div><div id="flash"></div>
+</div>
+<script>
+window.DURATION = 15;
+const W = document.getElementById('world'), BG = document.getElementById('bg');
+const cl = (x) => Math.max(0, Math.min(1, x)), p = (t, a, d) => cl((t - a) / d), L = (a, b, k) => a + (b - a) * k;
+const eo = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x), eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const ob = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+function tf(el, o) {
+  const { x = 0, y = 0, dy = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1, op = 1, blur = 0 } = o;
+  el.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y + dy}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`;
+  el.style.opacity = op >= 1 ? '' : Math.max(0, op);
+  el.style.filter = blur > .3 ? `blur(${blur}px)` : '';
+}
+function mk(parent, html, cls = 'a') { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; }
+const IMG = (n) => `shots/${n}.png`;
+function phone(parent, shots, dark) {
+  const el = mk(parent, `<div class="phone"><div class="scr${dark ? ' dark' : ''}"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="isl"></div><div class="vw">${shots.map((s, i) => `<img src="${IMG(s)}" style="opacity:${i ? 0 : 1}">`).join('')}</div><div class="glare"></div></div></div>`);
+  el.imgs = [...el.querySelectorAll('.vw img')]; el.scr = el.querySelector('.scr'); return el;
+}
+// Slide between screens inside a phone: k goes 0 -> 1 from screen i to i+1
+function swap(ph, i, k) { ph.imgs.forEach((im, j) => { let x = 0, o = 0; if (j === i) { x = -402 * eio(k); o = 1; } else if (j === i + 1) { x = 402 * (1 - eio(k)); o = k > 0 ? 1 : 0; } im.style.transform = `translateX(${x}px)`; im.style.opacity = o; }); }
+function showOnly(ph, i) { ph.imgs.forEach((im, j) => { im.style.transform = ''; im.style.opacity = j === i ? 1 : 0; }); }
+// slam in from the camera
+const slam = (t, a, d = .32) => { const k = p(t, a, d); return { z: L(900, 0, eo(k)), op: cl(k * 3), s: L(1.15, 1, eo(k)) }; };
+const rise = (t, a, d = .55, dy = 80) => { const k = p(t, a, d); const o = { dy: dy * (1 - eo(k)), op: k, blur: 14 * (1 - eo(k)) }; Object.defineProperty(o, 'y', { value: o.dy, enumerable: false }); return o; };
+const pop = (t, a, d = .45) => { const k = p(t, a, d); return { s: k <= 0 ? .001 : ob(k), op: cl(k * 4) }; };
+
+// ---------- background ----------
+const orbs = [
+  ['#ec4899', 900, -300, -500], ['#8b5cf6', 1000, 350, 300], ['#f472b6', 700, -100, 700], ['#3b82f6', 900, 200, -200], ['#06b6d4', 800, -300, 500],
+].map(([c, s, x, y]) => { const d = document.createElement('div'); d.className = 'orb'; d.style.cssText += `width:${s}px;height:${s}px;margin:${-s / 2}px 0 0 ${-s / 2}px;background:${c}`; BG.appendChild(d); d.base = [x, y]; return d; });
+
+
+// ---------- calm 15 s cut: smooth eases, crossfades, no shake or flashes ----------
+const eq = (x) => x >= 1 ? 1 : 1 - Math.pow(1 - x, 4);           // ease-out quart
+const ef = (t, a, d = .8) => eq(p(t, a, d));
+const fadeUp = (t, a, d = .8, dy = 40) => { const k = ef(t, a, d); return { dy: dy * (1 - k), op: k }; };
+const S = [];
+function scene(a, b, build, run) { const el = mk(W, '', 'scene'); const o = { a, b, el }; o.r = build(el) || {}; o.run = run; S.push(o); }
+
+// A 0-3: hook
+scene(0, 3, (el) => ({
+  w: [['EVERYONE', -150, 150, .5], ['HAS A', 0, 150, 1.0], ['MESS-UP.', 175, 200, 1.5, 1]].map(([s, y, f, at, g]) => { const d = mk(el, `<div class="t${g ? ' g' : ''}" style="font-size:${f}px">${s}</div>`); d.y = y; d.at = at; return d; }),
+}), (r, t) => { r.w.forEach((d) => { const f = fadeUp(t, d.at, .7, 50); tf(d, { y: d.y + f.dy, op: f.op, s: L(.96, 1, ef(t, d.at, .7)) }); }); });
+
+// B 3-6.5: logo, then phones rise
+scene(3, 6.5, (el) => ({
+  logo: mk(el, '<div class="t g" style="font-size:320px;letter-spacing:-.07em;filter:drop-shadow(0 0 50px rgba(236,72,153,.5))">TIMU</div>'),
+  sub: mk(el, '<div class="sub" style="font-size:50px">the all-new <b style="color:#fff">website</b> &amp; <b style="color:#fff">app</b></div>'),
+  ph: [phone(el, ['deck']), phone(el, ['home']), phone(el, ['thread'])],
+}), (r, t) => {
+  const up = eio(p(t, 4.4, 1.1));
+  const lk = ef(t, 3.05, 1.0); tf(r.logo, { y: L(-40, -600, up), s: L(.9, 1, lk) * L(1, .62, up), op: lk });
+  const sk = fadeUp(t, 3.5, .8); tf(r.sub, { y: L(150, -440, up) + sk.dy, op: sk.op });
+  r.ph.forEach((ph, i) => { const k = ef(t, 4.5 + [.15, 0, .3][i], 1.2); const fl = Math.sin(t * 1.2 + i) * 10;
+    tf(ph, { x: [-320, 0, 320][i], y: L(1300, 330, k) + fl, z: [-120, 60, -120][i], ry: [22, 0, -22][i], rz: [5, 0, -5][i], s: .8 }); });
+});
+
+// C 6.5-11: one phone, three features
+const CAP = [['swipe through', 'one TIMU at a time', 6.5], ['send them to', 'your friends', 8.0], ['get advice that’s', 'actually funny', 9.5]];
+scene(6.5, 11, (el) => ({
+  caps: CAP.map(([a, b, at]) => { const d = mk(el, `<div style="text-align:center"><div class="t" style="font-size:100px">${a}</div><div class="t g" style="font-size:100px;margin-top:10px">${b}</div></div>`); d.at = at; return d; }),
+  ph: phone(el, ['deck', 'thread', 'advice']),
+}), (r, t) => {
+  r.caps.forEach((d, i) => { const nx = CAP[i + 1]; const ink = ef(t, d.at + (i ? .15 : 0), .6), out = nx ? p(t, nx[2] - .1, .35) : 0;
+    tf(d, { y: -680 + 30 * (1 - ink) - 30 * out, op: Math.min(ink, 1 - out) }); });
+  const k = ef(t, 6.5, 1.1); tf(r.ph, { y: L(900, 260, k) + Math.sin(t * 1.1) * 8, ry: Math.sin((t - 6.5) * .6) * 9, rx: 3, s: 1.08 });
+  if (t < 7.95) showOnly(r.ph, 0); else if (t < 9.45) swap(r.ph, 0, p(t, 7.95, .7)); else swap(r.ph, 1, p(t, 9.45, .7));
+});
+
+// D 11-15: brand and call to action
+scene(11, 15, (el) => ({
+  logo: mk(el, '<div class="t g" style="font-size:300px;letter-spacing:-.07em;filter:drop-shadow(0 0 60px rgba(236,72,153,.6))">TIMU.</div>'),
+  tag: mk(el, '<div class="t" style="font-size:54px;letter-spacing:.24em">TODAY I MESSED UP.</div>'),
+  lw: mk(el, '<div class="t" style="font-size:100px">Turn your <span style="color:#fb7185">L</span> into a <span class="g">W</span>.</div>'),
+  cta: mk(el, '<div class="glass" style="font-size:46px;padding:32px 56px;background:#fff;color:#0e0b12;border:0;box-shadow:0 0 60px rgba(236,72,153,.55)">Download TIMU on the App Store</div>'),
+  web: mk(el, '<div class="sub" style="font-size:40px">or visit <b style="color:#fff">timu.co.in</b></div>'),
+}), (r, t) => {
+  const lk = ef(t, 11.1, 1.0); tf(r.logo, { y: -430, s: L(.92, 1, lk), op: lk });
+  const g = fadeUp(t, 11.6, .8); tf(r.tag, { y: -250 + g.dy, op: g.op });
+  const h = fadeUp(t, 12.5, .8); tf(r.lw, { y: 0 + h.dy, op: h.op });
+  const c = ef(t, 13.2, .7); tf(r.cta, { y: 330 + 30 * (1 - c), s: L(.94, 1, c), op: c });
+  const w = fadeUp(t, 13.5, .7); tf(r.web, { y: 460 + w.dy, op: w.op });
+});
+
+window.render = function (t) {
+  orbs.forEach((o, i) => { const [x, y] = o.base; o.style.transform = `translate(${x + Math.sin(t * .25 + i * 2) * 160}px,${y + Math.cos(t * .2 + i) * 180}px)`; o.style.opacity = (i >= 3 ? .3 : .5) * cl(t / 1.2); });
+  const fl = document.getElementById('floor'); fl.style.backgroundPosition = `0 ${t * 90}px`; fl.style.opacity = .55 * cl(t / 1.5);
+  W.style.transform = `rotateY(${Math.sin(t * .25) * 1.2}deg)`;
+  S.forEach((s, i) => {
+    const vis = t >= s.a - .001 && t < s.b + .5; s.el.style.display = vis ? 'block' : 'none'; if (!vis) return;
+    s.run(s.r, t);
+    // crossfade: the outgoing scene fades and drifts back while the next fades in
+    const out = i < S.length - 1 ? eio(p(t, s.b - .1, .5)) : 0;
+    s.el.style.opacity = out > 0 ? 1 - out : ''; s.el.style.transform = out > 0 ? `translateZ(${-260 * out}px)` : '';
+  });
+};
+window.ready = Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => document.fonts.ready);
+</script></body></html>
