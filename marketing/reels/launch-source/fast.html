@@ -1,0 +1,152 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#07050b}
+#stage{position:absolute;inset:0;overflow:hidden;perspective:1900px;perspective-origin:50% 45%;background:#07050b}
+.bg{position:absolute;inset:0;overflow:hidden}
+.orb{position:absolute;left:50%;top:50%;border-radius:50%;filter:blur(110px);will-change:transform}
+#floor{position:absolute;left:-1200px;right:-1200px;top:1180px;height:2600px;transform-origin:50% 0;transform:rotateX(78deg);
+  background-image:linear-gradient(rgba(236,72,153,.35) 2px,transparent 2px),linear-gradient(90deg,rgba(168,85,247,.35) 2px,transparent 2px);background-size:120px 120px;
+  -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),transparent 70%)}
+#world{position:absolute;inset:0;transform-style:preserve-3d}
+.scene{position:absolute;inset:0;transform-style:preserve-3d;display:none}
+.a{position:absolute;left:50%;top:50%;transform-style:preserve-3d;will-change:transform,opacity}
+.t{font-family:'Inter Display','Inter',sans-serif;font-weight:900;letter-spacing:-.045em;line-height:1.0;color:#fff;white-space:nowrap;text-align:center}
+.g{background:linear-gradient(95deg,#ff7ac6 0%,#ec4899 30%,#c026d3 62%,#8b5cf6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gold{background:linear-gradient(95deg,#fff3b0,#fbbf24 45%,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font:600 44px 'Inter',sans-serif;letter-spacing:-.01em;color:rgba(255,255,255,.78);text-align:center;white-space:nowrap}
+.kick{font:800 30px 'Inter',sans-serif;letter-spacing:.22em;color:#fff;padding:16px 30px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(20px);box-shadow:0 0 40px rgba(236,72,153,.35)}
+.glass{background:linear-gradient(140deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border:1.5px solid rgba(255,255,255,.26);backdrop-filter:blur(22px);
+  box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35);border-radius:999px;color:#fff;font:800 38px 'Inter',sans-serif;padding:20px 34px;white-space:nowrap}
+.e{font-family:'Noto Color Emoji';font-weight:400;letter-spacing:0}
+.phone{width:430px;height:932px;border-radius:74px;padding:14px;background:linear-gradient(150deg,#55505c,#1b1820 40%,#2a2630 70%,#5b5563);
+  box-shadow:0 80px 140px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.16) inset,0 0 90px rgba(236,72,153,.22)}
+.scr{position:relative;width:402px;height:904px;border-radius:60px;overflow:hidden;background:#fff}
+.scr .sb{position:absolute;left:0;right:0;top:0;height:34px;display:flex;justify-content:space-between;align-items:center;padding:6px 38px 0;font:700 17px 'Inter',sans-serif;color:#111;z-index:3}
+.scr.dark{background:#0e0b12}.scr.dark .sb{color:#fff}
+.scr .isl{position:absolute;top:10px;left:50%;width:112px;height:30px;margin-left:-56px;border-radius:18px;background:#000;z-index:4}
+.scr .vw{position:absolute;left:0;top:34px;width:402px;height:870px;overflow:hidden}
+.scr .vw img{position:absolute;left:0;top:0;width:402px;height:870px;object-fit:cover;object-position:top}
+.scr .glare{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 32%);z-index:5;pointer-events:none}
+.browser{width:960px;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 80px 160px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.2),0 0 120px rgba(168,85,247,.3)}
+.browser .bar{height:52px;background:#f1eef4;display:flex;align-items:center;gap:10px;padding:0 20px}
+.browser .bar i{width:15px;height:15px;border-radius:50%;display:block}
+.browser .url{margin-left:22px;flex:1;height:32px;border-radius:10px;background:#fff;font:600 17px 'Inter',sans-serif;color:#555;display:flex;align-items:center;justify-content:center}
+.browser .bv{position:relative;width:960px;height:600px;overflow:hidden}
+.browser .bv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.ring{border-radius:50%;border:6px solid rgba(236,72,153,.9);box-shadow:0 0 60px rgba(236,72,153,.8),inset 0 0 60px rgba(168,85,247,.6)}
+.mini{width:250px;height:540px;border-radius:40px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.6),0 0 0 3px rgba(255,255,255,.15)}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:top}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+.cap{font:800 66px 'Inter',sans-serif;letter-spacing:-.02em;background:#fff;color:#0e0b12;padding:20px 38px;border-radius:26px;white-space:nowrap;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.cap.pk{background:linear-gradient(95deg,#ec4899,#a855f7);color:#fff}
+.full{position:absolute;inset:0}
+</style></head><body><div id="stage">
+<div class="bg" id="bg"></div><div id="floor"></div><div id="world"></div><div id="vig"></div><div id="flash"></div>
+</div>
+<script>
+window.DURATION = 15;
+const W = document.getElementById('world'), BG = document.getElementById('bg');
+const cl = (x) => Math.max(0, Math.min(1, x)), p = (t, a, d) => cl((t - a) / d), L = (a, b, k) => a + (b - a) * k;
+const eo = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x), eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const ob = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+function tf(el, o) {
+  const { x = 0, y = 0, dy = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1, op = 1, blur = 0 } = o;
+  el.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y + dy}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`;
+  el.style.opacity = op >= 1 ? '' : Math.max(0, op);
+  el.style.filter = blur > .3 ? `blur(${blur}px)` : '';
+}
+function mk(parent, html, cls = 'a') { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; }
+const IMG = (n) => `shots/${n}.png`;
+function phone(parent, shots, dark) {
+  const el = mk(parent, `<div class="phone"><div class="scr${dark ? ' dark' : ''}"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="isl"></div><div class="vw">${shots.map((s, i) => `<img src="${IMG(s)}" style="opacity:${i ? 0 : 1}">`).join('')}</div><div class="glare"></div></div></div>`);
+  el.imgs = [...el.querySelectorAll('.vw img')]; el.scr = el.querySelector('.scr'); return el;
+}
+// Slide between screens inside a phone: k goes 0 -> 1 from screen i to i+1
+function swap(ph, i, k) { ph.imgs.forEach((im, j) => { let x = 0, o = 0; if (j === i) { x = -402 * eio(k); o = 1; } else if (j === i + 1) { x = 402 * (1 - eio(k)); o = k > 0 ? 1 : 0; } im.style.transform = `translateX(${x}px)`; im.style.opacity = o; }); }
+function showOnly(ph, i) { ph.imgs.forEach((im, j) => { im.style.transform = ''; im.style.opacity = j === i ? 1 : 0; }); }
+// slam in from the camera
+const slam = (t, a, d = .32) => { const k = p(t, a, d); return { z: L(900, 0, eo(k)), op: cl(k * 3), s: L(1.15, 1, eo(k)) }; };
+const rise = (t, a, d = .55, dy = 80) => { const k = p(t, a, d); const o = { dy: dy * (1 - eo(k)), op: k, blur: 14 * (1 - eo(k)) }; Object.defineProperty(o, 'y', { value: o.dy, enumerable: false }); return o; };
+const pop = (t, a, d = .45) => { const k = p(t, a, d); return { s: k <= 0 ? .001 : ob(k), op: cl(k * 4) }; };
+
+// ---------- background ----------
+const orbs = [
+  ['#ec4899', 900, -300, -500], ['#8b5cf6', 1000, 350, 300], ['#f472b6', 700, -100, 700], ['#3b82f6', 900, 200, -200], ['#06b6d4', 800, -300, 500],
+].map(([c, s, x, y]) => { const d = document.createElement('div'); d.className = 'orb'; d.style.cssText += `width:${s}px;height:${s}px;margin:${-s / 2}px 0 0 ${-s / 2}px;background:${c}`; BG.appendChild(d); d.base = [x, y]; return d; });
+
+
+// ---------- fast cut: a cut on every beat, one simple smooth move per shot ----------
+const eq = (x) => x >= 1 ? 1 : 1 - Math.pow(1 - x, 4);
+const SH = [];
+function shot(a, b, build, run) { const el = mk(W, '', 'scene'); const o = { a, b, el }; o.r = build(el) || {}; o.run = run; SH.push(o); }
+const bgc = (el, css) => { const d = document.createElement('div'); d.className = 'full'; d.style.cssText += css; el.appendChild(d); return d; };
+const word = (el, txt, size, cls = '') => mk(el, `<div class="t ${cls}" style="font-size:${size}px">${txt}</div>`);
+const cap = (el, html, pk) => mk(el, `<div class="cap${pk ? ' pk' : ''}">${html}</div>`);
+// phone-local position of a point on a screenshot (css px of a 390x844 shot)
+const pt = (px, py) => [14 + px * 402 / 390 - 215, 48 + py * 402 / 390 - 466];
+function zoomOn(ph, k, [lx, ly], s0, s1, ty = 180) { const s = L(s0, s1, k); tf(ph, { x: -s * lx, y: ty - s * ly, s }); }
+const capIn = (d, t, a, y = -700) => { const k = eq(p(t, a, .22)); tf(d, { y: y + 40 * (1 - k), s: L(.9, 1, k), op: k }); };
+
+shot(0, .5, (el) => ({ bg: bgc(el, 'background:#ec4899'), w: word(el, 'EVERYONE', 200) }), (r, t) => tf(r.w, { s: L(1.12, 1, eq(p(t, 0, .4))) }));
+shot(.5, 1, (el) => ({ bg: bgc(el, 'background:#8b5cf6'), w: word(el, 'HAS A', 240) }), (r, t) => tf(r.w, { s: L(1.12, 1, eq(p(t, .5, .4))) }));
+shot(1, 2, (el) => ({ w: word(el, 'MESS-UP.', 186, 'g'), e: mk(el, '<div class="e" style="font-size:260px">😭</div>') }), (r, t) => {
+  tf(r.w, { y: -80, s: L(1.1, 1, eq(p(t, 1, .4))) * L(1, 1.05, p(t, 1.3, .7)) });
+  const k = eq(p(t, 1.25, .35)); tf(r.e, { y: 230, s: k <= 0 ? .001 : ob(cl((t - 1.25) / .35)) * .9, rz: Math.sin((t - 1.25) * 8) * 8 * (1 - p(t, 1.25, .7)), op: cl(k * 3) });
+});
+shot(2, 3, (el) => ({ logo: word(el, 'TIMU', 360, 'g'), sub: mk(el, '<div class="sub" style="font-size:54px">the <b style="color:#fff">all-new</b> app &amp; website</div>') }), (r, t) => {
+  tf(r.logo, { y: -60, s: L(1.18, 1, eq(p(t, 2, .5))) * L(1, 1.04, p(t, 2.4, .6)) });
+  const k = eq(p(t, 2.3, .35)); tf(r.sub, { y: 170 + 30 * (1 - k), op: k });
+});
+shot(3, 4, (el) => ({ ph: phone(el, ['deck', 'c_relationships']), c: cap(el, 'swipe through mess-ups 👉') }), (r, t) => {
+  const k = eq(p(t, 3, .45)); showOnly(r.ph, 0); tf(r.ph, { y: L(460, 300, k), ry: L(-14, -5, p(t, 3, 1)), s: L(1.32, 1.4, p(t, 3, 1)) }); capIn(r.c, t, 3.05);
+});
+shot(4, 5, (el) => ({ ph: phone(el, ['deck', 'c_relationships']), c: cap(el, 'one at a time') }), (r, t) => {
+  swap(r.ph, 0, eq(p(t, 4, .45))); tf(r.ph, { y: 300, ry: L(-5, 5, p(t, 4, 1)), s: L(1.4, 1.44, p(t, 4, 1)) }); capIn(r.c, t, 4.05);
+});
+shot(5, 6, (el) => ({ ph: phone(el, ['deck']), c: cap(el, 'react <span class="e">😂🔥😭</span>', 1) }), (r, t) => {
+  zoomOn(r.ph, eq(p(t, 5, 1)), pt(195, 514), 2.0, 2.35, 150); capIn(r.c, t, 5.05);
+});
+shot(6, 7, (el) => ({ ph: phone(el, ['thread']), c: cap(el, 'send it to friends <span class="e">📤</span>') }), (r, t) => {
+  const k = eq(p(t, 6, .45)); tf(r.ph, { y: L(460, 300, k), ry: L(12, 4, p(t, 6, 1)), s: L(1.32, 1.4, p(t, 6, 1)) }); capIn(r.c, t, 6.05);
+});
+shot(7, 8, (el) => ({ ph: phone(el, ['thread']), c: cap(el, '“this is literally you <span class="e">😭</span>”', 1) }), (r, t) => {
+  zoomOn(r.ph, eq(p(t, 7, 1)), pt(170, 300), 1.75, 2.0, 120); capIn(r.c, t, 7.05);
+});
+shot(8, 9, (el) => ({ ph: phone(el, ['advice']), c: cap(el, 'ask for advice <span class="e">🧭</span>') }), (r, t) => {
+  const k = eq(p(t, 8, .45)); tf(r.ph, { y: L(460, 300, k), ry: L(-12, -4, p(t, 8, 1)), s: L(1.32, 1.4, p(t, 8, 1)) }); capIn(r.c, t, 8.05);
+});
+shot(9, 10, (el) => ({ ph: phone(el, ['advice']), c: cap(el, 'get 5 funny answers', 1) }), (r, t) => {
+  zoomOn(r.ph, eq(p(t, 9, 1)), pt(195, 385), 1.6, 1.8, 170); capIn(r.c, t, 9.05);
+});
+shot(10, 11, (el) => ({ ph: phone(el, ['leaderboard']), c: cap(el, 'climb the Hall of Chaos <span class="e">🏆</span>') }), (r, t) => {
+  const k = eq(p(t, 10, .45)); tf(r.ph, { y: L(460, 300, k), ry: L(10, 3, p(t, 10, 1)), s: L(1.32, 1.4, p(t, 10, 1)) }); capIn(r.c, t, 10.05);
+});
+shot(11, 12, (el) => ({ ph: [phone(el, ['c_family']), phone(el, ['home']), phone(el, ['vent'], true)], c: cap(el, 'all new. all chaos.', 1) }), (r, t) => {
+  const k = eq(p(t, 11, .5)); r.ph.forEach((ph, i) => tf(ph, { x: [-330, 0, 330][i] + L(0, -60, p(t, 11, 1)), y: L(500 + i * 60, 260, k), z: i === 1 ? 60 : -100, ry: [18, 0, -18][i], s: .82 })); capIn(r.c, t, 11.05);
+});
+shot(12, 15, (el) => ({
+  logo: word(el, 'TIMU.', 310, 'g'), tag: mk(el, '<div class="t" style="font-size:54px;letter-spacing:.24em">TODAY I MESSED UP.</div>'),
+  lw: word(el, 'Turn your <span style="color:#fb7185">L</span> into a <span class="g">W</span>.', 100),
+  cta: mk(el, '<div class="cap" style="font-size:48px;padding:32px 56px;box-shadow:0 0 70px rgba(236,72,153,.6)">Download TIMU on the App Store</div>'),
+  web: mk(el, '<div class="sub" style="font-size:40px">or visit <b style="color:#fff">timu.co.in</b></div>'),
+}), (r, t) => {
+  tf(r.logo, { y: -430, s: L(1.15, 1, eq(p(t, 12, .45))) });
+  const g = eq(p(t, 12.25, .4)); tf(r.tag, { y: -250 + 30 * (1 - g), op: g });
+  const h = eq(p(t, 12.5, .35)); tf(r.lw, { y: 10, s: L(1.1, 1, h), op: h });
+  const c = eq(p(t, 13, .4)); tf(r.cta, { y: 330, s: L(.9, 1, c) * (1 + .02 * Math.sin((t - 13) * 6) * p(t, 13.4, .3)), op: c });
+  const w = eq(p(t, 13.25, .4)); tf(r.web, { y: 460 + 20 * (1 - w), op: w });
+});
+
+window.render = function (t) {
+  orbs.forEach((o, i) => { const [x, y] = o.base; o.style.transform = `translate(${x + Math.sin(t * .5 + i * 2) * 180}px,${y + Math.cos(t * .4 + i) * 200}px)`; o.style.opacity = i >= 3 ? .3 : .5; });
+  const fl = document.getElementById('floor'); fl.style.backgroundPosition = `0 ${t * 160}px`; fl.style.opacity = .5;
+  W.style.transform = '';
+  SH.forEach((s, i) => {
+    const vis = t >= s.a - 1e-6 && (t < s.b || i === SH.length - 1); s.el.style.display = vis ? 'block' : 'none'; if (!vis) return;
+    s.run(s.r, t);
+  });
+};
+window.ready = Promise.all([...document.images].map((i) => i.decode().catch(() => {}))).then(() => document.fonts.ready);
+</script></body></html>
